@@ -1,0 +1,16 @@
+.gradle/
+build/
+run/
+mods/
+gradle.properties
+*.jar
+*.log
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+.env
+.env.*
+out/
