@@ -1,0 +1,521 @@
+"""只读核对机斗 2.1.0 的原文、验收项、关联问题和证据。仅依赖 Python 标准库。"""
+
+import argparse
+import csv
+import hashlib
+import json
+import re
+import sys
+from collections import Counter, defaultdict
+from functools import lru_cache
+from pathlib import Path
+
+DOC = Path(__file__).resolve().parent
+ROOT = DOC.parent
+REF = ROOT / "参考资料"
+ASSETS = ROOT / "src/main/resources/assets/machinearena"
+RELEASE = ROOT / "交付"
+QA = Path("E:/AI-Video/.local/machine-arena-293/milestones")
+ORIGINAL = REF / "战斗设计/2.0原始评审.md"
+PROCEDURE = REF / "战斗设计/长期开发管理方案原文.md"
+SOUND = REF / "音效参考/README.md"
+GOALS = DOC / "00-原始设计目标.md"
+STANDARD = DOC / "01-验收标准.md"
+PROGRESS = DOC / "02-当前开发进度.md"
+ISSUES = DOC / "03-问题与未完成项.md"
+REVIEW = DOC / "05-自我评审记录.md"
+CROSSWALK = DOC / "06-原文逐句核对.md"
+EVIDENCE = DOC / "07-证据索引.md"
+MANIFEST = DOC / "迁移交付.sha256"
+DATA = REF / "复盘数据/2.1.0"
+LINK = re.compile(r"\]\(<?([^<>\n)]+)>?\)")
+MACHINES = "HAM CUT CEN ARC CRY MIX WIR LAS".split()
+SOUNDS = "hammer blade disc arc frost vortex wire laser".split()
+STATES = "未开始 开发中 已实现 已测试 待审片 未达标 已验收 用户确认".split()
+BASE = "217a537d44756776c60e4371fefa346f85a09b32"
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def same_items(where, actual, expected):
+    actual, expected = set(actual), set(expected)
+    missing = expected - actual
+    extra = actual - expected
+    require(not missing and not extra, f"{where} 缺少 {sorted(missing)}，多出 {sorted(extra)}")
+
+
+def digest(path):
+    checksum = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            checksum.update(chunk)
+    return checksum.hexdigest()
+
+
+def verify(path, expected):
+    require(digest(path) == expected, f"{path} 的 SHA-256 与归档记录不符")
+
+
+@lru_cache(maxsize=None)
+def lines(path):
+    return path.read_text(encoding="utf-8-sig").splitlines()
+
+
+def table(path, heading):
+    """只解析约定的 Markdown 表，返回首列、文件行号和余下各列。"""
+    width = 0
+    for number, line in enumerate(lines(path), 1):
+        if not line.startswith("|"):
+            width = 0
+            continue
+        cells = [field.strip() for field in line[1:-1].split("|")]
+        if cells[0] == heading:
+            width = len(cells)
+            continue
+        if not width or cells[0].startswith("---"):
+            continue
+        at = f"{path.name}:{number}"
+        require(line.endswith("|") and len(cells) == width, f"{at} 表格列数异常")
+        require(all(cell not in ("", "-", "—", "待填", "待补", "TODO") for cell in cells),
+                f"{at} 存在空项或占位符")
+        yield cells[0], at, cells[1:]
+
+
+def indexed(path, heading):
+    result = {}
+    for key, at, fields in table(path, heading):
+        require(key not in result, f"{at} 重复的 {key}")
+        result[key] = (at, *fields)
+    require(result, f"{path.name} 缺少 {heading} 表")
+    return result
+
+
+def expand(entry, at):
+    result = []
+    for word in entry.split():
+        if ".." not in word:
+            result.append(word)
+            continue
+        match = re.fullmatch(r"([A-Z-]+-)(\d\d)\.\.(\d\d)", word)
+        require(match and match[2] < match[3], f"{at} 无效编号范围 {word}")
+        result.extend(f"{match[1]}{n:02}" for n in range(int(match[2]), int(match[3]) + 1))
+    require(len(result) == len(set(result)), f"{at} 编号重复 {entry}")
+    return result
+
+
+def sequence(stem, count):
+    return [f"{stem}-{n:02}" for n in range(1, count + 1)]
+
+
+def standards():
+    goals = indexed(STANDARD, "编号")
+    for number, line in enumerate(lines(STANDARD), 1):
+        match = re.match(r"^- \*\*([A-Z-]+-\d+)\*\* (.+)", line)
+        if match:
+            key, body = match.groups()
+            require(key not in goals, f"{STANDARD.name}:{number} 重复的 {key}")
+            goals[key] = (f"{STANDARD.name}:{number}", body)
+    expected = [f"AI-{name}-01" for name in MACHINES[:-1] + ["ALL"]]
+    expected += sequence("AI-LAS", 7) + sequence("EVA", 2)
+    expected += [f"{name}-01" for name in "DEF DST CAM BAL TIME SND BODY HIT HP FX STR REG OBS".split()]
+    same_items(STANDARD.name, goals, expected)
+    for source in lines(PROCEDURE)[68:75]:
+        key, title = source.split("|")[1:3]
+        at, actual, _ = goals[key.strip()]
+        require(actual == title.strip(), f"{at} 与长期方案的 {key} 定义不符")
+    for key, actions in {
+        "AI-MIX-01": ("绕过冰面", "从侧面接近", "进吸附范围后开涡旋"),
+        "AI-WIR-01": ("布网后主动换到网另一侧", "引诱对手"),
+    }.items():
+        at, target, _ = goals[key]
+        require(all(action in target for action in actions), f"{at} {key} 缺少原场景的必要动作")
+    return goals
+
+
+def detail_groups():
+    # 与逐句索引分开维护，避免同时删掉索引和结果后漏报。
+    counts = {
+        "SCOPE": 3, "THR": 7, "HAZ": 6, "RISK": 6, "ARM": 5,
+        "CASE-H": 6, "CASE-C": 5, "CASE-I": 5, "CASE-D": 5,
+        "SPACE": 6, "VIEW": 4, "STYLE": 2, "BALANCE": 3, "LENGTH": 2,
+        "MODEL": 2, "RULE": 6, "SAMPLE": 4, "DRIVE": 1, "REACT": 8,
+        "WEAR": 12, "BREAK": 4, "ART": 6, "MIX": 11,
+    }
+    for stem, count in counts.items():
+        yield from sequence(stem, count)
+    for name in MACHINES:
+        for stem in ("TACT", "MOVE", "ATK", "GUARD", "BODY"):
+            yield f"{stem}-{name}"
+        yield from sequence(f"FX-{name}", 4 if name == "HAM" else 3)
+        yield from sequence(f"SND-{name}", 4)
+
+
+def load_details():
+    details = {}
+    for path in sorted((DOC / "细项").glob("*.md")):
+        for key, at, fields in table(path, "细项"):
+            require(key not in details, f"{at} 细项重复 {key}")
+            require(len(fields) == 7, f"{at} {key} 缺少细项列")
+            details[key] = (at, *fields)
+    same_items("七份细项", details, detail_groups())
+    return details
+
+
+def check_original(goals, details):
+    verify(ORIGINAL, "1598867138f45a3c7edbefea30e701367a140e436aa9a0c15d299d635c5e6fc9")
+    verify(PROCEDURE, "775d5a785a264822442d4c4e9711a1e1a2597e7fb10d52fe9e5ebe677b067f46")
+    raw = lines(ORIGINAL)
+    body = [str(n) for n, text in enumerate(raw, 1)
+            if text and not text.startswith(("#", "---", "|---"))
+            and (n == len(raw) or not raw[n].startswith("|---"))]
+    entries = indexed(CROSSWALK, "原文行")
+    same_items(CROSSWALK.name, entries, body)
+    require(list(entries) == body, f"{CROSSWALK.name} 原文行号顺序异常")
+    quotes = [line for line in lines(GOALS) if line.startswith("> ")]
+    quote_hash = hashlib.sha256("\n".join(quotes).encode()).hexdigest()
+    require(quote_hash == "51ad70309300f5b149c5c449d8b8bf5f817701a11fd5f6d6650141e521eed5f1",
+            f"{GOALS.name} 11 条直接引语与原始记录不符")
+    user = indexed(CROSSWALK, "00 原话")
+    same_items("用户原话映射", user, [quote[2:] for quote in quotes])
+    supplements = indexed(CROSSWALK, "补充依据")
+    require(len(supplements) == 3, "遗漏概念图、2.1 设计档案或长期方案")
+    known = set(goals) | set(details)
+    referenced = set()
+    for group in (entries, user, supplements):
+        for at, *fields in group.values():
+            for key in expand(fields[-1], at):
+                require(key in known, f"{at} 目标指向未知编号 {key}")
+                referenced.add(key)
+    same_items("原文及补充依据的验收覆盖", referenced, known)
+
+    def check_line(number, keys):
+        at, _, ids = entries[str(number)]
+        actual = expand(ids, at)
+        require([key for key in actual if key in keys] == keys,
+                f"{at} 原文第 {number} 行应按顺序关联 {' '.join(keys)}")
+
+    for start, kind in ((32, "FX"), (95, "SND")):
+        for number, name in enumerate(MACHINES, start):
+            words = raw[number - 1].split("|")[-2].strip().split("、")
+            keys = sequence(f"{kind}-{name}", len(words))
+            check_line(number, keys)
+            for key, word in zip(keys, words):
+                at, _, criterion, *_ = details[key]
+                require(criterion.startswith(word + "。"), f"{at} {key} 逐词核对失败，原文为 {word}")
+    for number, name in enumerate("HAM CUT MIX CRY CEN ARC WIR LAS".split(), 193):
+        check_line(number, [f"{stem}-{name}" for stem in ("TACT", "MOVE", "ATK", "GUARD")])
+    for number, key in enumerate(sequence("THR", 7), 270):
+        check_line(number, [key])
+        at, _, criterion, *_ = details[key]
+        require(criterion.startswith(raw[number - 1].split(". ", 1)[1]), f"{at} {key} 威胁问题被改写")
+    for number, scene in zip((208, 212, 216, 220), "HCID"):
+        original = raw[number - 1]
+        require(any(original in line for line in lines(GOALS)), f"00 缺原文第 {number} 行的完整场景")
+        parts = re.split("[，。]", original.rstrip("。"))
+        if scene == "C":
+            parts.insert(2, "同轮第二雷也避开")
+        keys = sequence(f"CASE-{scene}", len(parts))
+        check_line(number, keys)
+        for key, part in zip(keys, parts):
+            at, _, criterion, *_ = details[key]
+            require(criterion.startswith(part), f"{at} {key} 缺少原动作 {part}")
+    check_line(57, sequence("REACT", 5)[1:])
+    for number, indexes in enumerate(((1,), (2, 3), (4, 5, 6), (7, 8), (9, 10, 11)), 65):
+        check_line(number, [f"WEAR-{n:02}" for n in indexes])
+    check_line(104, ["MIX-03", "MIX-04", "MIX-05"])
+    require("压低周围的普攻声" in details["MIX-03"][2], "MIX-03 应在大招蓄力时压低普攻")
+    print(f"原文 {len(body)} 行、直接引语 {len(user)} 条，八机四维、七问、四场 21 步、25 项特效和 32 项音色已对应。")
+
+
+def check_handoff():
+    current = lines(PROGRESS)
+    require(any(BASE in line for line in current), "02 缺少完整回退提交")
+    require(any("这一阶段只涉及开发管理，保留2.1.0作为完整的回退基线。" in line for line in current),
+            "02 缺少本次用户授权边界")
+    tasks = indexed(PROGRESS, "工作内容")
+    same_items("02 本轮要求", tasks, ["原始目标", "战斗 AI", "智能闪避", "视觉效果", "声音设计",
+                                      "战斗场景", "问题清单", "参考资料", "自我评审", "防遗漏检查"])
+    require(lines(ROOT / "AGENTS.md")[2:12] == [line[2:] for line in lines(PROCEDURE)[312:322]],
+            "AGENTS.md 的十条长期原则与原方案不符")
+    for line in lines(PROCEDURE)[163:169]:
+        number, question = line.split(". ", 1)
+        prompt = f"{number}. **{question}** "
+        answers = [item[len(prompt):].strip() for item in current if item.startswith(prompt)]
+        require(len(answers) == 1 and answers[0], f"02 恢复六问缺答或重复 {question}")
+    require(any("30 个总项、216 个细项、26 个开放问题" in line for line in current), "02 交接数量与档案不符")
+
+
+def check_results(goals, details):
+    issues = {}
+    for label, at, (priority, description, close) in table(ISSUES, "编号与状态"):
+        number, status = label.split()
+        require(re.fullmatch(r"\d{3}", number) and number not in issues, f"{at} 问题编号错误或重复")
+        require(priority in ("P0", "P1", "P2") and status in ("未达标", "待审片", "未开始", "待复验"),
+                f"{at} 问题状态或优先级有误")
+        issues[number] = (at, priority, close)
+    same_items(ISSUES.name, issues, [f"{n:03}" for n in range(1, 27)])
+    for line in lines(PROCEDURE)[125:134]:
+        number, _, priority, _ = line.strip("|").split("|")
+        require(issues[number.strip()][1] == priority.strip(), f"原始优先级变动 {number}")
+
+    results = indexed(REVIEW, "编号")
+    same_items("总项与自评", results, goals)
+    for key, action in {"AI-MIX-01": "主动绕冰", "AI-WIR-01": "主动换侧"}.items():
+        require(action in results[key][2], f"05 的 {key} 缺原始战术目标 {action}")
+    cases = list(table(REVIEW, "实录与种子"))
+    require(len(cases) == 4, "05 缺少四组实录的反例")
+    for (_, at, (observed, needed)), action in zip(cases, ("主动转向", "根据绕行", "硬穿单列承伤", "离网再触只作补充")):
+        require(action in needed, f"{at} 实录复验条件缺少 {action}")
+    by_issue = defaultdict(set)
+    by_goal = defaultdict(set)
+    for key, (at, parent, criterion, current, refs, gap, state, numbers) in details.items():
+        require(parent in goals, f"{at} {key} 未定义总项 {parent}")
+        require(state in STATES, f"{at} 无效结论 {state}")
+        require(len({criterion, current, gap}) == 3, f"{at} 判据、实现和反例重复")
+        require(len(set(refs.split())) == len(refs.split()), f"{at} 重复证据")
+        if state == "未达标":
+            require(results[parent][1] == state, f"{at} {key} 未达标，{parent} 汇总遗漏")
+        for number in numbers.split():
+            require(number in issues and key not in by_issue[number], f"{at} 问题 {number} 失效或重复")
+            by_issue[number].add(key)
+            by_goal[parent].add(number)
+    same_items("有细项的总项", by_goal, goals)
+    same_items("有细项的问题", by_issue, issues)
+
+    reverse = indexed(ISSUES, "问题")
+    same_items("问题反查表", reverse, issues)
+    for key, (at, state, reason, numbers) in results.items():
+        require(state in STATES, f"{at} 无效结论 {state}")
+        require(numbers.split()[0].split("、") == sorted(by_goal[key]), f"{at} {key} 所列问题与细项不符")
+    for number, (at, parents, children) in reverse.items():
+        expected = {key for key in goals if number in by_goal[key]}
+        same_items(f"{at} {number} 总项反查", expand(parents, at), expected)
+        same_items(f"{at} {number} 细项反查", expand(children, at), by_issue[number])
+        mentioned = set(re.findall(r"[A-Z]+(?:-[A-Z]+)?-\d\d", issues[number][2]))
+        require(mentioned <= expected, f"{issues[number][0]} 关闭条件与总项反查不符")
+
+    counts = indexed(REVIEW, "范围")
+    for name, items, column in (("总项", results, 1), ("细项", details, -2)):
+        actual = Counter(row[column] for row in items.values())
+        at, *values = counts[name]
+        require([int(v) for v in values] == [actual[s] for s in STATES] + [len(items)], f"{at} 统计不符 {actual}")
+        require(not actual["用户确认"], f"{name} 缺 2.1.0 单项用户确认原话")
+        accepted = {key for key, row in items.items() if row[column] == "已验收"}
+        expected = {"TIME-01", "STR-01"} if name == "总项" else {"LENGTH-01", "LENGTH-02", "MODEL-01"}
+        same_items(f"2.1.0 {name}验收范围", accepted, expected)
+    print(f"总项 {len(goals)}，细项 {len(details)}，开放问题 {len(issues)}，"
+          f"总项关联 {sum(map(len, by_goal.values()))}，细项关联 {sum(map(len, by_issue.values()))}。")
+
+
+def check_sounds():
+    events = json.loads((ASSETS / "sounds.json").read_text(encoding="utf-8"))
+    samples = {key: [ASSETS / "sounds" / (name + ".ogg") for name in item["sounds"]]
+               for key, item in events.items()}
+    files = {p for paths in samples.values() for p in paths}
+    require(len(samples) == 64 and len(files) == 92, "2.1.0 音效事件或采样总数发生变化")
+    same_items("sounds.json 与音源目录", files, (ASSETS / "sounds").glob("*.ogg"))
+    special = {"blade": ["blade.engage", "blade.fire"], "disc": ["disc.fire", "disc.recall"]}
+    mapped = set()
+    for prefix, at, (title, *cells) in table(SOUND, "前缀"):
+        if len(cells) != 6:
+            continue  # 后面的量测表只有毫秒和能量列
+        require(prefix in SOUNDS and prefix not in mapped, f"{at} 机型重复或无效 {prefix}")
+        mapped.add(prefix)
+        words = lines(ORIGINAL)[94 + SOUNDS.index(prefix)].split("|")[-2].strip()
+        require(words in title, f"{at} 音色目标与原评审不符")
+        charge = "focus" if prefix == "laser" else "charge"
+        groups = [[f"{prefix}.{suffix}"] for suffix in ("drive", "move", "hit", charge, "impact")]
+        groups.append(special.get(prefix, []))
+        for cell, keys in zip(cells, groups):
+            linked = [(SOUND.parent / name).resolve() for name in LINK.findall(cell)]
+            expected = [path for key in keys for path in samples[key]]
+            require(linked == expected, f"{at} {prefix} {keys} 采样链接与事件定义不符")
+    same_items("音效参考机型", mapped, SOUNDS)
+    active = {key for key in samples if not key.endswith(".fire") and key != "laser.charge"}
+    active.update(("blade.fire", "disc.fire"))
+    linked = [(SOUND.parent / name).resolve() for name in LINK.findall(SOUND.read_text(encoding="utf-8"))
+              if name.endswith(".ogg")]
+    required = [path for key in active for path in samples[key]]
+    require(Counter(linked) == Counter(required), f"{SOUND.name} 重制事件采样缺失、错用或重复")
+    print(f"音效 {len(samples)} 个事件、{len(files)} 个 OGG，重制引用 {len(required)} 个采样。")
+    return active
+
+
+def check_machine_refs(key, at, refs):
+    kind, name, *_ = key.split("-")
+    if kind not in ("FX", "SND", "BODY") or name not in MACHINES:
+        return
+    scenes = {"HAM": "H", "LAS": "H", "CUT": "C", "ARC": "C",
+              "CRY": "I", "MIX": "I", "WIR": "D", "CEN": "D"}
+    words = refs.split()
+    same_items(f"{at} {key} 原片", set(words) & set("HCID"), [scenes[name]])
+    if kind == "SND":
+        expected = SOUNDS[MACHINES.index(name)]
+        prefixes = {word.split(".")[0] for word in words if "." in word and not word.startswith("case.")}
+        same_items(f"{at} {key} 音效机型", prefixes, [expected])
+
+
+def check_evidence(details, events, local):
+    paths = {}
+    clips = {row["源录制"][-1]: row["对局"] for row in csv.DictReader(lines(RELEASE / "2.1.0/实机对照.csv"))}
+    for key, at, (link, scope, description) in table(EVIDENCE, "证据代号"):
+        require(key not in paths and scope in ("仓库", "本机"), f"{at} 重复代号或无效位置 {key}")
+        href, = LINK.findall(link)
+        path = (DOC / href).resolve()
+        require(path.is_relative_to(ROOT) and path.name == link.split("]")[0].lstrip("["), f"{at} 证据错链")
+        if path.suffix == ".java":
+            require(path.stem == key, f"{at} {key} 源码文件名错误")
+        require((key in ("H", "C", "I", "D")) == (scope == "本机"), f"{at} 本机证据标记错误")
+        if scope == "本机":
+            require(path == RELEASE / "2.1.0" / (clips[key] + ".mp4"), f"{at} {key} 录像场次不符")
+        if scope == "仓库" or local:
+            require(path.is_file() and path.stat().st_size, f"{at} 证据不可用 {path}")
+        paths[key] = path
+    require(len(paths) == 75, "07 证据登记应为 71 个仓库文件和 4 段本机原片")
+    count = 0
+    for key, (at, _, _, _, refs, *_) in details.items():
+        check_machine_refs(key, at, refs)
+        repository_ref = False
+        for ref in refs.split():
+            count += 1
+            if ref in events:
+                repository_ref = True
+                continue
+            code, _, span = ref.partition(":")
+            require(code in paths, f"{at} {key} 未登记的证据 {ref}")
+            path = paths[code]
+            repository_ref |= path.suffix != ".mp4"
+            if ":" in ref:
+                require(path.suffix in (".md", ".csv", ".txt", ".java") and re.fullmatch(r"\d+(-\d+)?", span),
+                        f"{at} 无效行号 {ref}")
+                bounds = [int(n) for n in span.split("-")]
+                require(1 <= bounds[0] <= bounds[-1] <= len(lines(path)), f"{at} {key} 引用越界 {ref}")
+        require(repository_ref, f"{at} {key} 缺可随仓库恢复的证据")
+    print(f"证据索引 {len(paths)} 个代号，已核对 {count} 处细项引用。")
+
+
+def check_links(archives, local):
+    documents = [ROOT / "AGENTS.md", SOUND, *DOC.rglob("*.md")]
+    for path in documents:
+        for number, line in enumerate(lines(path), 1):
+            for name in LINK.findall(line):
+                at = f"{path.name}:{number}"
+                if re.match("^[A-Za-z]:/", name):
+                    if local:
+                        require(Path(name).exists(), f"{at} 外部原件缺失 {name}")
+                    continue
+                target = (path.parent / name).resolve()
+                require(target.is_relative_to(ROOT), f"{at} 相对链接越出仓库 {name}")
+                if not local and target in archives:
+                    continue
+                require(target.exists(), f"{at} 失效链接 {name}")
+
+
+def check_release(local):
+    verify(MANIFEST, "edf58401fcd9f340b8835de7a74aa20936c6d184ac46730dc17397e98bcdfb40")
+    archives = set()
+    for row in lines(MANIFEST):
+        checksum, name = row.split("  ", 1)
+        path = RELEASE / name
+        if path.suffix in (".mp4", ".png", ".jar", ".zip", ".wav"):
+            archives.add(path)
+            if not local:
+                continue
+        verify(path, checksum)
+    require(len(lines(MANIFEST)) == 207 and len(archives) == 142, "交付清单数量异常")
+    check_links(archives, local)
+    sources = [p for p in (ROOT / "src").rglob("*") if p.is_file()]
+    sources += [ROOT / "build.gradle.kts", ROOT / "settings.gradle.kts"]
+    inventory = []
+    for path in sorted(sources, key=Path.as_posix):
+        relative = path.relative_to(ROOT).as_posix()
+        checksum = digest(path)
+        inventory.append(f"{checksum}  {relative}\n")
+        if local:
+            verify(QA / "source-2.1.0" / relative, checksum)
+    fingerprint = hashlib.sha256("".join(inventory).encode()).hexdigest()
+    require(fingerprint == "88a41e072ce8e986ec1cb4a6b80f9645db26fe8f0f9f55e3d4ba1122e4f4fc20",
+            f"源码、资源或构建配置与 {BASE} 不符。复核旧档时使用此次管理提交的归档。")
+    print(f"2.1.0 基线 {len(sources)} 份，交付校验 {207 if local else 65}/207。")
+
+
+def check_local_sources(shots, trials):
+    movement = QA / "source-2.0.0-alpha.2/src/main/java/cn/aivideo/machinearena/Movement.java"
+    verify(movement, "2a0c0fd9050526fa41431525588d11b50643fee79409bc8b19327e7016d5a307")
+    require(any(movement.as_posix() in line for line in lines(EVIDENCE)), "07 缺少旧版 Movement 入口")
+    for trial in trials:
+        folder = QA / ("review200a2" if trial["出生位置"] == "固定" else "combat21")
+        if trial["版本"] == "2.1.0":
+            folder = RELEASE / "2.1.0"
+        verify(folder / trial["来源"], trial["来源SHA256"])
+    trace = QA / "combat21F3/run.log"
+    verify(trace, "631b50078c8f2aebbfa1b442b2f82d7a411c797b76832572d7ea6d2435274b80")
+    raw = trace.read_bytes().decode("gb18030", errors="replace").splitlines()
+    for row in shots:
+        number = int(row["日志行"])
+        fields = raw[number - 1].split("[ArenaQA] ")[-1].split()
+        require(fields[:2] == ["flight", "b21F3" + row["场"]], f"run.log:{number} 场次不符")
+        values = fields[2:8] + [{"true": "1", "false": "0"}[fields[8]]] + fields[9:]
+        archived = [float(value) for value in list(row.values())[3:]]
+        require(list(map(float, values)) == archived, f"run.log:{number} 弹道字段不符")
+    print("本机快照、场地来源及 108 条客户端弹道逐行核对通过。")
+
+
+def check_history(local):
+    plan = DATA / "whole21.txt"
+    selected = DATA / "关键弹道.csv"
+    arena = DATA / "场地实验口径.csv"
+    verify(plan, "7c5cd91e8abed44f79642b65c3261547dac9e00ff4dc50ef9b9504ea70026225")
+    verify(selected, "8dadff83569c084dda68247000d91b80f5a5880ec43202e7da484d11a023fc42")
+    verify(arena, "401bd2ee55537bc50676b97f0311dc2e6da938efce193c79deb59f12221710ae")
+    trials = list(csv.DictReader(lines(arena)))
+    shots = list(csv.DictReader(lines(selected)))
+    require([t["出生位置"] for t in trials] == ["固定"] * 5 + ["随限位"] * 3, "八档出生条件不符")
+    require(len(shots) == 108, "弹道选段条数不符")
+    verify(REF / "复盘数据/2.0.0-alpha.2/base1250.csv", trials[0]["来源SHA256"])
+    for trial, name in zip(trials[5:], ("走位与防御", "加一格走位", "加两格走位")):
+        verify(RELEASE / "2.1.0-alpha.2" / (name + ".csv"), trial["来源SHA256"])
+    if local:
+        check_local_sources(shots, trials)
+
+    # 录制时一刻可能对应多个慢动作帧，只在计划表中记一次起手。
+    scenes = {row["对局"]: row["源录制"][-1] for row in csv.DictReader(lines(RELEASE / "2.1.0/实机对照.csv"))}
+    starts = set()
+    for line in lines(plan):
+        scene, *values = line.split()
+        if scene in scenes.values():
+            for side, tick in zip("金蓝", values[9:11]):
+                if int(tick) >= 0:
+                    starts.add((scene, side, int(tick)))
+    pan = list(csv.DictReader(lines(RELEASE / "2.1.0/蓄力声像.csv")))
+    matched = {(scenes[row["对局"]], row["来源"], int(row["战斗刻"])) for row in pan}
+    require(len(starts) == 38 and len(matched) == 36 and starts - matched == {("H", "蓝", 1638), ("H", "蓝", 1928)},
+            "蓄力声像覆盖与计划不符")
+    print(f"历史场地 {len(trials)} 档，弹道 {len(shots)} 条，蓄力声像覆盖 {len(matched)}/{len(starts)}。")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--local", "--本机", action="store_true", help="同时核对本机交付、源码快照和外部 QA 原件")
+    args = parser.parse_args()
+    goals = standards()
+    details = load_details()
+    check_original(goals, details)
+    check_results(goals, details)
+    check_handoff()
+    events = check_sounds()
+    check_evidence(details, events, args.local)
+    check_history(args.local)
+    check_release(args.local)
+    print("档案一致性检查通过。观感、因果和用户确认需按原件另行判断。")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, OSError, KeyError, IndexError) as error:
+        print(f"检查失败，{error}", file=sys.stderr)
+        sys.exit(1)
