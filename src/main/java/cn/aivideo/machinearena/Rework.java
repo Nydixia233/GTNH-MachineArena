@@ -1,0 +1,466 @@
+package cn.aivideo.machinearena;
+
+import java.util.function.DoubleSupplier;
+
+import static cn.aivideo.machinearena.AttackShape.*;
+import static cn.aivideo.machinearena.Duel.*;
+
+/** State owned by one rework fighter. Both sides resolve before controls and damage are applied. */
+final class Rework {
+    private static final double SUCTION = 0.62;
+    private static final int UNIT = 400;
+    private static final int MAX_CHARGE = MAX_EU * UNIT;
+    private final Fighter self;
+    private final Loadout kit;
+    private final AttackFactory attacks;
+    private final DoubleSupplier rolls;
+    private int charge, strikes, decay, primed, nextRecovery;
+    private int outgoingHits, returningHits, conduction;
+    private boolean retaliate, slowed, frozen, shocked, pulled, slammed;
+    private int lastPeakCast = -1;
+    int boost, stacks;
+    private int burstStart = -100, lastContact = -100, burstDamage;
+    private boolean burstCritical;
+
+    Rework(Fighter self, double radius, DoubleSupplier rolls, int start) {
+        this.self = self;
+        this.kit = self.kind.kit;
+        this.rolls = rolls;
+        attacks = new AttackFactory(self, radius);
+        charge = (start + kit.startBonus()) * UNIT;
+    }
+
+    int energy() { return charge / UNIT; }
+
+    private void gain(int units) {
+        if (self.casting != SPECIAL) charge = Math.min(MAX_CHARGE, charge + units);
+    }
+
+    double reach() {
+        if (energy() == MAX_EU) return kit.specialReach;
+        if (kit == Loadout.HAMMER && stacks > 0) return kit.reach + 2;
+        return kit.reach(boost);
+    }
+
+    void advance(int tick, double gap) {
+        gain(kit.natural);
+        if (boost > 0) boost--;
+        if (kit == Loadout.MIXER) {
+            if (gap <= kit.reach) {
+                if (++primed >= 20) {
+                    if (stacks < 4) {
+                        stacks++;
+                        passive(tick);
+                    }
+                    primed = 0;
+                }
+                decay = 15;
+            } else {
+                primed = 0;
+                if (stacks > 0 && --decay <= 0) {
+                    stacks--;
+                    decay = 15;
+                }
+            }
+        }
+        if (kit == Loadout.CRYO && stacks > 0 && --decay <= 0) {
+            stacks--;
+            decay = 24;
+        }
+    }
+
+    void start() { charge = 0; }
+
+    int recovery() { return nextRecovery; }
+
+    boolean fire(int tick, Fighter enemy) {
+        if (kit == Loadout.CUTTER && tick == self.castStart + kit.windup + Loadout.OVERDRIVE
+                && self.released > 0 && self.stun == 0) {
+            attacks.swing(CROSS, enemy.motion, tick, 1, 3, kit.reach(1), 0);
+        }
+        if (self.casting == NONE || self.stun > 0) return false;
+        if (self.casting == SPECIAL) {
+            lock(tick, enemy.motion);
+            if (self.windup > 0) return false;
+            self.released++;
+            if (!release(tick, enemy.motion)) return false;
+            nextRecovery = kit == Loadout.CUTTER ? 1 : kit.interval / 2;
+            return true;
+        }
+        if (self.windup > 0) return false;
+        int interval = kit.interval(boost, stacks);
+        nextRecovery = interval - kit.preparation(boost, stacks) + (int) (rolls.getAsDouble() * 3) - 1;
+        Projectile basic = basic(tick, enemy.motion);
+        basic.roll = 1 + (rolls.getAsDouble() * 2 - 1) * 0.10;
+        if (kit == Loadout.CENTRIFUGE) {
+            basic.roll *= 0.74 + Math.min(0.24, clearance(enemy) * 0.024);
+        }
+        basic.critical = rolls.getAsDouble() < 0.125;
+        return true;
+    }
+
+    private Projectile basic(int tick, Movement target) {
+        strikes++;
+        int side = (strikes & 1) == 1 ? 1 : -1;
+        switch (kit) {
+            case HAMMER:
+                return attacks.mallet(target, tick, stacks > 0 ? kit.reach + 2 : kit.reach, stacks > 0);
+            case CUTTER:
+                if (boost > 0) {
+                    attacks.swing(ECHO, target, tick, 1, 6, kit.reach(boost), -side);
+                    if (stacks == 2) self.motion.recoil(-0.88);
+                }
+                return attacks.swing(SWEEP, target, tick, 0, 2, kit.reach(boost), side * (boost > 0 ? 2 : 1));
+            case CENTRIFUGE:
+                return attacks.disc(target, tick, 0, 0);
+            case ARC:
+                return attacks.ray(BOLT, target, tick, 0, 0, 0.79, 4.5);
+            case CRYO:
+                return attacks.swing(SPRAY, target, tick, 0, 9, kit.reach, 0);
+            case MIXER:
+                return attacks.swing(ROTOR, target, tick, 0, 2, kit.reach, side);
+            case WIRE:
+                return attacks.swing(WHIP, target, tick, 0, 4, kit.reach, side);
+            case LASER:
+                return attacks.ray(BEAM, target, tick, 0, 5, 0.34, 2);
+            default: throw new AssertionError(kit);
+        }
+    }
+
+    // Only the last part of the windup fixes the aim. A stun can still cancel a warning.
+    private void lock(int tick, Movement target) {
+        int wait = self.windup;
+        if (kit == Loadout.HAMMER && wait == 8) {
+            Projectile site = attacks.site(SLAM, target, tick, 1, wait, 5.2, 3.5);
+            self.motion.pull(site.atX(wait), site.atZ(wait), 2.1);
+        } else if (kit == Loadout.ARC && wait == 10) {
+            int phase = self.released + 1;
+            double lead = phase == 1 ? 0 : phase == 2 ? 8 : 4;
+            attacks.site(STORM, target, tick, phase, wait, phase == 3 ? 5.3 : 3.1, lead);
+        } else if (kit == Loadout.LASER && wait == 8) {
+            double width = 1.24 + 0.06 * stacks + 1.35 * dispersion(target);
+            attacks.ray(ETCH, target, tick, 1, wait, width, 4);
+        }
+    }
+
+    private boolean release(int tick, Movement target) {
+        switch (kit) {
+            case CUTTER:
+                boost = Loadout.OVERDRIVE;
+                self.bound = 0;
+                break;
+            case CENTRIFUGE:
+                outgoingHits = returningHits = 0;
+                for (int lane = -2; lane <= 2; lane++) attacks.disc(target, tick, lane + 3, lane);
+                break;
+            case ARC:
+                if (self.released < 3) {
+                    self.windup = Loadout.STORM_GAP;
+                    return false;
+                }
+                break;
+            case CRYO:
+                attacks.field(ICE, tick, 60, 5.3, target.x + 5 * (target.x - target.prevX),
+                    target.z + 5 * (target.z - target.prevZ));
+                break;
+            case MIXER:
+                attacks.field(VORTEX, tick, 80, attacks.reach(target, 7.6), self.motion.x, self.motion.z);
+                break;
+            case WIRE:
+                conduction = 0;
+                attacks.field(GRID, tick, 160, 8.5, target.x + self.motion.faceX * 3, target.z + self.motion.faceZ * 3);
+                break;
+            default: break;
+        }
+        return true;
+    }
+
+    int resolve(int tick, Fighter enemy) {
+        int total = 0;
+        slowed = frozen = shocked = pulled = slammed = false;
+        for (int index = 0; index < self.shots.size(); ) {
+            Projectile shot = self.shots.get(index);
+            int age = tick - shot.fired;
+            if (shot.finished >= 0 && age > shot.duration + lifetime(shot)) {
+                self.shots.remove(index);
+                self.shotRevision++;
+                continue;
+            }
+            index++;
+            if (shot.shape.sample(shot, self.motion, enemy.motion, tick)) {
+                self.shotRevision++;
+                self.stats.resolve(shot);
+                if (shot.hit) {
+                    shot.evaded = false;
+                    self.lastStrike = tick;
+                    if (shot.part > 0) {
+                        self.lastSpecial = tick;
+                        if (lastPeakCast != self.castStart && (shot.shape != STORM || shot.part == 3)) {
+                            self.peak = true;
+                            lastPeakCast = self.castStart;
+                        }
+                    }
+                    int amount = damage(shot, tick, enemy);
+                    if (enemy.motion.guard > 0) {
+                        int reduced = enemy.kit.guardDamage(shot.shape, amount);
+                        int left = Math.max(0, enemy.hp - total);
+                        enemy.stats.absorbed += Math.min(left, amount) - Math.min(left, reduced);
+                        amount = reduced;
+                    }
+                    if (shot.part > 0) self.stats.skillDamage += Math.min(amount, Math.max(0, enemy.hp - total));
+                    total += amount;
+                } else if (shot.shape == GRID) {
+                    conduction = 0;
+                }
+                if (!shot.hit && shot.evaded) {
+                    enemy.stats.dodges++;
+                    shot.evaded = false;
+                    if (shot.part > 0 && shot.shape.locked() && close(shot, enemy.motion)) enemy.lastGraze = tick;
+                }
+            }
+            if (age == shot.duration) {
+                if (shot.shape == DISC_OUT) attacks.recall(shot, tick);
+                if (shot.shape == DISC_BACK && shot.part == 0) collect(tick, shot.hit);
+                if (shot.shape == STORM && shot.part == 3) {
+                    attacks.field(ELECTRIC, tick, 36, 5.3, shot.atX(age), shot.atZ(age));
+                }
+            }
+        }
+        return total;
+    }
+
+    private int guardDamage(AttackShape shape, int amount) {
+        double block = kit.absorption;
+        if (shape == ETCH) block *= 0.75;
+        if (shape == SLAM && kit == Loadout.MIXER && stacks == 4) block *= 1.75;
+        return Math.max(1, (int) Math.round(amount * (1 - block)));
+    }
+
+    private int lifetime(Projectile shot) {
+        if (shot.shape == SLAM) return 28;
+        return shot.part > 0 ? 14 : 9;
+    }
+
+    private boolean close(Projectile shot, Movement target) {
+        double x = shot.atX(shot.duration), z = shot.atZ(shot.duration);
+        if (shot.shape == ETCH) return AttackShape.line(target, shot.x, shot.z, x, z, shot.radius + 1) >= 0;
+        return AttackShape.distance(target, x, z) <= shot.radius + 1;
+    }
+
+    private void collect(int tick, boolean hit) {
+        gain((hit ? 5 : 2) * UNIT);
+        if (hit) {
+            if (stacks < 3) stacks++;
+            passive(tick);
+        } else {
+            stacks = Math.max(0, stacks - 1);
+        }
+    }
+
+    private void passive(int tick) {
+        self.lastPassive = tick;
+        self.stats.passives++;
+    }
+
+    private int damage(Projectile shot, int tick, Fighter enemy) {
+        boolean basic = shot.part == 0;
+        double power = basic ? kit.power : 0;
+        int armor = enemy.kind.armor;
+        switch (shot.shape) {
+            case MALLET:
+                // A head-on blow carries more force than a glancing hit on a retreating target.
+                power *= Math.max(0.70, Math.min(1.32, 1.0 - 1.24 * drift(enemy)));
+                if (stacks > 0) {
+                    stacks--;
+                    power += 13;
+                    passive(tick);
+                }
+                break;
+            case SLAM:
+                double dx = shot.atX(shot.duration) - enemy.motion.x;
+                double dz = shot.atZ(shot.duration) - enemy.motion.z;
+                double distance = Math.max(0, Math.sqrt(Movement.square(dx, dz)) - 2.4);
+                distance = Math.min(shot.radius, distance * shot.radius / (shot.radius + enemy.kind.depth * 0.5 - 2.4));
+                power = enemy.kind.health * (0.12 - 0.067 * distance / shot.radius);
+                armor = 0;
+                slammed = true;
+                break;
+            case SWEEP:
+                // The edge needs room to accelerate. The third cut shears even thick armor.
+                power *= Math.min(1.14, 0.68 + clearance(enemy) * 0.155);
+                if (++stacks == 3) {
+                    armor = 0;
+                    power += Math.max(5, enemy.kind.armor - 1);
+                    stacks = 0;
+                    passive(tick);
+                }
+                break;
+            case ECHO: power = kit.power * 0.43; break;
+            case CROSS: power = kit.power * 2.4; break;
+            case DISC_OUT: case DISC_BACK:
+                if (!basic) {
+                    int hits = shot.shape == DISC_OUT ? ++outgoingHits : ++returningHits;
+                    power = hits <= 2 ? 22 : 5;
+                }
+                // A disc already touching the casing at the pivot cannot build up a second full hit.
+                if (shot.shape == DISC_BACK && tick == shot.fired + 1) power *= 0.68;
+                break;
+            case BOLT:
+                if (shot.part == Projectile.RETURN) power = 31;
+                else power *= 0.92 + Math.min(0.11, shot.travel * 0.01);
+                break;
+            case STORM:
+                power = enemy.kind.health * (shot.part == 1 ? 0.032 : shot.part == 2 ? 0.035 : 0.045);
+                armor = 0;
+                break;
+            case ELECTRIC:
+                power = 6;
+                break;
+            case SPRAY: case ICE:
+                if (basic) {
+                    double gap = clearance(enemy);
+                    power *= 0.90 + Math.min(0.005 * Math.max(0, gap - 5), 0.04);
+                }
+                if (!basic) {
+                    power = 20;
+                    slowed = true;
+                }
+                decay = 42;
+                stacks += basic ? 1 : 2;
+                if (stacks >= 8) {
+                    stacks -= 8;
+                    power += clearance(enemy) > 5 ? 10 : 11;
+                    armor = 0;
+                    frozen = true;
+                    passive(tick);
+                }
+                break;
+            case ROTOR:
+                power += 0.62 * stacks;
+                if (stacks == 4) armor = Math.max(0, armor - 8);
+                if (clearance(enemy) > 3) power *= 1.06;
+                break;
+            case VORTEX:
+                power = 12;
+                pulled = true;
+                break;
+            case WHIP:
+                power *= tension(enemy);
+                if (stacks < 3) stacks++;
+                break;
+            case GRID:
+                conduction++;
+                power = 8 + stacks * 6 - Math.min(4, Math.max(0, conduction - 3));
+                if (stacks >= 2 || conduction >= 4) armor = 0;
+                shocked = true;
+                if (stacks > 0) {
+                    stacks = 0;
+                    passive(tick);
+                }
+                break;
+            case BEAM:
+                power *= 1 - 0.2 * dispersion(enemy.motion);
+                if (stacks < 3) stacks++;
+                break;
+            case ETCH:
+                power = enemy.kind.health * (0.15 + 0.01 * stacks);
+                armor = 0;
+                if (stacks > 0) {
+                    stacks = 0;
+                    passive(tick);
+                }
+                break;
+            default: throw new AssertionError(shot.shape);
+        }
+        if (basic) {
+            gain(kit.onHit);
+            self.critical |= shot.critical;
+            power *= shot.roll * (shot.critical ? 1.14 : 1);
+        }
+        if (armor > 0) power *= 100.0 / (100 + 1.5 * armor);
+        if (tick > OVERCLOCK && basic) power *= 1 + Math.min(1.7, (tick - OVERCLOCK) / 400.0);
+        return Math.max(1, (int) Math.round(power));
+    }
+
+    private double tension(Fighter enemy) {
+        double gap = clearance(enemy);
+        double tension = gap > 9 ? 1.16 : gap < 3 ? 1.05 : 1;
+        // A fast advance can get inside the whip while the cable is still paying out.
+        if (drift(enemy) >= -0.20) return tension;
+        double speed = Math.hypot(enemy.motion.vx, enemy.motion.vz);
+        return tension * (1 - Math.min(0.5, Math.max(0, speed - 0.38) * 1.8));
+    }
+
+    private double drift(Fighter enemy) {
+        Movement m = enemy.motion;
+        return (m.x - m.prevX) * self.motion.faceX + (m.z - m.prevZ) * self.motion.faceZ;
+    }
+
+    private double clearance(Fighter enemy) {
+        return clearance(enemy.motion);
+    }
+
+    // At long range a wider focal spot trades pulse intensity for coverage on the final shot.
+    private double dispersion(Movement target) {
+        return Math.min(1, Math.max(0, (clearance(target) - 9.5) * 0.25));
+    }
+
+    private double clearance(Movement target) {
+        double distance = Math.sqrt(Movement.square(target.x - self.motion.x, target.z - self.motion.z));
+        return distance - self.kind.bodyRadius - target.kind.bodyRadius - 0.55;
+    }
+
+    void receive(int tick, Fighter attacker, int oldLoss, int newLoss) {
+        // A little residual field damage must not erase the main strike one tick later.
+        // Keep the true per-tick loss for HP, statistics, replays and on-damage triggers.
+        if (tick - lastContact > 6 || tick - burstStart > 11) {
+            burstStart = tick;
+            burstDamage = 0;
+            burstCritical = false;
+        }
+        lastContact = tick;
+        burstDamage += self.damage;
+        burstCritical |= self.hitCritical;
+        int max = self.kind.health;
+        int total = kit.onLoss * UNIT;
+        gain(newLoss * total / max - oldLoss * total / max);
+        if (kit == Loadout.HAMMER) stacks += newLoss * 8 / max - oldLoss * 8 / max;
+        if (kit == Loadout.ARC && newLoss * 6 / max > oldLoss * 6 / max) retaliate = true;
+
+        Rework hit = attacker.kit;
+        if (hit.pulled) self.motion.pull(attacker.motion.x, attacker.motion.z, SUCTION);
+        else self.motion.recoil(hit.slammed ? 0.94 : 0.045);
+        if (hit.shocked && boost == 0) {
+            self.motion.dodge = 0;
+            self.bound = 12;
+        }
+        boolean heated = boost > 0 || kit == Loadout.CENTRIFUGE && stacks >= 2
+            || kit == Loadout.MIXER && (stacks > 0 || self.motion.guard > 0);
+        if (hit.slowed) self.chill = heated ? 2 : 7;
+        if (hit.frozen) {
+            self.chill = heated ? 2 : 10;
+            if (self.casting != SPECIAL) self.stun = heated ? 2 : 5;
+        }
+        if (!hit.slammed) return;
+        self.stun = self.motion.guard > 0 ? 8 : 16;
+        if (self.casting == SPECIAL) {
+            attacker.stats.interrupts++;
+            self.interrupted = tick;
+            if (self.released == 0) charge = INTERRUPT_REFUND * UNIT;
+            if (self.shots.removeIf(shot -> shot.shape.locked() && shot.finished < 0)) self.shotRevision++;
+        }
+        self.casting = NONE;
+        self.windup = 0;
+    }
+
+    int displayedDamage() {
+        return burstDamage | (burstCritical ? 1 << 15 : 0);
+    }
+
+    void counter(int tick, Fighter other) {
+        if (!retaliate) return;
+        retaliate = false;
+        passive(tick);
+        attacks.ray(BOLT, other.motion, tick, Projectile.RETURN, 0, 1.15, 2);
+    }
+}

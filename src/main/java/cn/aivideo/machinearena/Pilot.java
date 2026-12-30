@@ -1,0 +1,191 @@
+package cn.aivideo.machinearena;
+
+import static cn.aivideo.machinearena.Movement.square;
+
+/** Each pilot uses the last completed positions. Neither side can see this tick's rival velocity. */
+final class Pilot {
+    static final double CHILLED = 0.70;
+    private final Movement body;
+    private final Loadout kit;
+    private final Avoidance avoidance;
+    private int turn, flank, burst, rest, retreat, escape, circleDelay;
+    private double exitX, exitZ;
+    private double variation, forward, side, pace;
+
+    Pilot(Movement body) {
+        this.body = body;
+        kit = body.kind.kit;
+        avoidance = new Avoidance(body);
+    }
+
+    private double roll() { return body.random.getAsDouble(); }
+
+    private void course(double lateralRoom) {
+        variation = roll() * 2 - 1;
+        flank = roll() < 0.5 ? 1 : -1;
+        if (Math.abs(lateralRoom) > 0.48 * body.limit) flank = lateralRoom > 0 ? 1 : -1;
+        turn = 27 + (int) (roll() * 33);
+        avoidance.reaction = body.kind.tactic.reaction + (int) (roll() * 3);
+    }
+
+    void steer(Duel.Fighter self, Duel.Fighter enemy, double gap, int tick) {
+        double center = -body.x * body.faceX - body.z * body.faceZ;
+        double cross = body.x * body.faceZ - body.z * body.faceX;
+        if (--turn <= 0) course(cross);
+        if (rest > 0) rest--;
+        if (burst > 0) burst--;
+        if (retreat > 0) retreat--;
+        if (circleDelay > 0) circleDelay--;
+        if (escape > 0) escape--;
+        Movement other = enemy.motion;
+        double across = (other.z - other.prevZ) * body.faceX - (other.x - other.prevX) * body.faceZ;
+        pace = body.kind.speed;
+        boolean charging = enemy.casting == Duel.SPECIAL;
+        boolean ready = self.casting == Duel.NONE && body.guard == 0 && body.dodge == 0;
+        switch (kit) {
+            case HAMMER:
+                if (ready && self.lastStrike == tick - 1 && gap < 3.6 && !charging) {
+                    retreat = 6 + (int) (roll() * 11);
+                    burst = 0;
+                }
+                if (ready && rest == 0 && (gap > 5 || charging && gap > 2)) {
+                    retreat = 0;
+                    burst = charging ? 13 : 10;
+                    rest = 54;
+                }
+                forward = gap - (charging ? 0.4 : 1.85 + variation * 1.1);
+                side = flank * 0.42 + across * 1.8;
+                if (burst > 0) {
+                    forward = 1.65;
+                    pace *= 1.99;
+                } else if (retreat > 0) {
+                    forward = -0.71;
+                    side = 0.84 * flank;
+                    pace *= 0.7;
+                } else if (gap > kit.reach) pace *= 1.4;
+                break;
+            case CUTTER:
+                boolean hot = self.kit.boost > 0;
+                if (ready && !hot && self.lastStrike == tick - 1 && gap < 3 && roll() < 0.28) {
+                    retreat = 9 + (int) (roll() * 6);
+                    flank = -flank;
+                }
+                if (hot) retreat = 0;
+                forward = retreat > 0 ? -1.12 : (gap - (hot ? 0.9 : 1.9 + variation * 0.8)) * 0.85;
+                side = flank * (hot ? 0.7 : 1.25) + across * 0.83;
+                if (gap > kit.reach && retreat == 0) pace *= 1.49;
+                else if (hot || retreat > 0) pace *= 1.16;
+                break;
+            case MIXER:
+                boolean pulling = active(self, AttackShape.VORTEX, tick) != null;
+                forward = (gap - (pulling ? 1.15 : 2.15 + 0.85 * variation)) * 0.89;
+                side = across * 1.82 + 0.85 * flank;
+                if (gap > kit.reach) pace *= gap > 8 ? 1.42 : 1.08;
+                if (gap < 2) pace *= 0.71;
+                if (self.chill > 0) pace *= 1.29;
+                if (pulling) pace *= 0.81;
+                break;
+            case CRYO:
+                forward = (gap - 7.4 - variation * 2.6) * 0.4;
+                side = flank * 0.94;
+                // Keep the ice sheet between the nozzle and the pursuer.
+                Projectile ice = active(self, AttackShape.ICE, tick);
+                if (ice != null) {
+                    double dx = ice.x - body.x, dz = ice.z - body.z;
+                    side = (dx * body.faceZ - dz * body.faceX) * 0.43 + flank * 0.28;
+                    forward = (gap - 8.4) * 0.55;
+                }
+                break;
+            case CENTRIFUGE:
+                forward = (gap - 10.4 - variation * 3.5) * 0.24;
+                side = flank * 1.36;
+                Projectile disc = active(self, AttackShape.DISC_BACK, tick);
+                if (disc != null && disc.variant == 0 && !disc.hit) {
+                    double offset = (disc.z - other.z) * body.faceX - (disc.x - other.x) * body.faceZ;
+                    side = Math.max(-1.6, Math.min(1.6, 2.4 * across - 0.55 * offset));
+                }
+                break;
+            case ARC:
+                forward = center * 0.18 + (gap - 9) * 0.05;
+                side = cross * 0.18 + 0.39 * flank;
+                pace *= charging ? 0.78 : 0.65;
+                break;
+            case WIRE:
+                forward = (gap - 8.8 - variation * 2.15) * 0.41;
+                side = flank;
+                Projectile grid = active(self, AttackShape.GRID, tick);
+                if (grid != null) {
+                    // Move around the perimeter to put a live segment in the path of pursuit.
+                    double angle = grid.variant * 0.001 + flank * AttackShape.TRIANGLE;
+                    double dx = grid.x + 10.6 * Math.cos(angle) - body.x;
+                    double dz = grid.z + 10.6 * Math.sin(angle) - body.z;
+                    forward = (dx * body.faceX + dz * body.faceZ) * 0.17 + (gap - 8) * 0.26;
+                    side = (dz * body.faceX - dx * body.faceZ) * 0.21 + flank * 0.41;
+                }
+                break;
+            case LASER:
+                if (ready && gap < 5.4 && rest == 0) {
+                    burst = 12;
+                    rest = 68;
+                    if (Math.abs(cross) > 2) flank = cross > 0 ? 1 : -1;
+                }
+                forward = (gap - 17 - variation * 3.1) * 0.27;
+                side = flank * (tick - self.lastStrike < 14 ? 1.26 : 0.53);
+                if (burst > 0) {
+                    pace *= 1.72;
+                    side = flank * 1.46;
+                }
+                break;
+            default: throw new AssertionError(kit);
+        }
+
+        forward = Math.max(-1.65, Math.min(2.6, forward));
+        double distance = Math.sqrt(square(body.x, body.z));
+        double rim = Math.max(0, (distance - body.limit + 5.5) / 5.5);
+        if (rim > 0) {
+            // A retreating pilot needs a tangent before it runs out of room.
+            if (!kit.melee() && forward < 0 && Math.abs(cross) > 3) {
+                flank = cross > 0 ? 1 : -1;
+                side += flank * 1.25 * rim;
+            }
+            forward += center / distance * rim * 2.35;
+            side += cross / distance * rim * 2.35;
+        }
+        if (self.casting == Duel.SPECIAL) pace *= kit == Loadout.LASER ? 0.18 : 0.44;
+        if (self.chill > 0) pace *= CHILLED;
+        if (self.bound > 0) pace *= 0.76;
+        double scale = pace / Math.max(0.65, Math.sqrt(square(forward, side)));
+        double dx = (forward * body.faceX - side * body.faceZ) * scale;
+        double dz = (forward * body.faceZ + side * body.faceX) * scale;
+        if (!kit.melee() && kit != Loadout.ARC && gap < 8 && distance > body.limit - 8.5
+                && circleDelay == 0 && ready && self.bound == 0) {
+            bypass(distance, cross);
+        }
+        if (escape > 0 && self.casting != Duel.SPECIAL && self.bound == 0) {
+            double speed = pace * (kit == Loadout.LASER ? 1.58 : 1.29);
+            dx = exitX * speed;
+            dz = exitZ * speed;
+        }
+        avoidance.drive(self, enemy, tick, dx, dz);
+    }
+
+    // Commit to a course in arena coordinates. A turn of the rival must not drag us back to the rim.
+    private void bypass(double distance, double cross) {
+        int sign = body.x * body.faceX + body.z * body.faceZ > 0 ? flank : -flank;
+        if (Math.abs(cross) > 2.4) sign = cross < 0 ? 1 : -1;
+        double inward = 0.49 + 0.35 * roll();
+        double tangent = sign * Math.sqrt(1 - inward * inward);
+        exitX = (-body.x * inward - body.z * tangent) / distance;
+        exitZ = (-body.z * inward + body.x * tangent) / distance;
+        escape = 20 + (int) (roll() * 13);
+        circleDelay = escape + 18 + (int) (roll() * 27);
+    }
+
+    private static Projectile active(Duel.Fighter self, AttackShape shape, int tick) {
+        for (int i = self.shots.size() - 1; i >= 0; i--) {
+            Projectile p = self.shots.get(i);
+            if (p.shape == shape && tick <= p.fired + p.duration) return p;
+        }
+        return null;
+    }
+}

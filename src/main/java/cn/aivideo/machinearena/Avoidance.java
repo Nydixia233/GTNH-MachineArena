@@ -1,0 +1,215 @@
+package cn.aivideo.machinearena;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static cn.aivideo.machinearena.AttackShape.*;
+import static cn.aivideo.machinearena.Movement.square;
+
+/** A local forecast of visible attacks. The forecast never samples a live hit or changes its aim. */
+final class Avoidance {
+    private static final int HORIZON = 11;
+    private static final double[] SLIDE = new double[HORIZON + 1];
+    static {
+        for (int i = 1; i <= HORIZON; i++) SLIDE[i] = 1 + Movement.DRAG * SLIDE[i - 1];
+    }
+    private static final double DIAGONAL = Math.sqrt(0.5);
+    private static final double[] DIRECTIONS = { 1, DIAGONAL, 0, -DIAGONAL, -1, -DIAGONAL, 0, DIAGONAL };
+    private final Movement body;
+    private final Footprint pose;
+    private final List<Window> windows = new ArrayList<>();
+    private int count, walkTicks;
+    private double moveX, moveZ;
+    int reaction;
+
+    Avoidance(Movement body) {
+        this.body = body;
+        pose = new Footprint(body.kind);
+    }
+
+    void drive(Duel.Fighter self, Duel.Fighter enemy, int tick, double dx, double dz) {
+        if (body.dodge == 0 && body.guard == 0 && self.casting != Duel.SPECIAL) {
+            if (walkTicks > 0 && self.bound == 0 && self.chill == 0) {
+                walkTicks--;
+                dx = moveX;
+                dz = moveZ;
+            } else {
+                walkTicks = 0;
+            }
+            if (!enemy.shots.isEmpty()) decide(self, enemy, tick, dx, dz);
+        }
+        if (body.guard > 0) body.accelerate(dx * 0.34, dz * 0.34, 0.32);
+        else if (body.dodge > 0) body.accelerate(moveX, moveZ, 0.72);
+        else if (walkTicks > 0 && self.casting != Duel.SPECIAL) body.accelerate(moveX, moveZ, 0.27);
+        else body.accelerate(dx, dz, 0.21);
+    }
+
+    private void decide(Duel.Fighter self, Duel.Fighter enemy, int tick, double dx, double dz) {
+        count = 0;
+        for (int i = 0; i < enemy.shots.size(); i++) {
+            Projectile p = enemy.shots.get(i);
+            // Retreating pilots and a spinning mixer can read a narrowing beam a tick sooner.
+            boolean early = p.shape == ETCH && (self.kind.tactic == Tactic.KITE || self.kind.kit == Loadout.MIXER);
+            if (p.finished >= 0 || tick - p.fired < (early ? reaction - 1 : reaction)) continue;
+            if (count == windows.size()) windows.add(new Window());
+            if (windows.get(count).predict(p, body, enemy.motion, tick)) count++;
+        }
+        if (count == 0) return;
+        double risk = 0;
+        Window primary = null;
+        for (int i = 0; i < count; i++) {
+            Window w = windows.get(i);
+            double exposure = riskAt(w, enemy.motion, dx, dz, false);
+            if (exposure == 0) continue;
+            risk += exposure;
+            if (primary == null || w.weight > primary.weight) primary = w;
+        }
+        if (primary == null) return;
+        boolean reserve = enemy.energy() >= 92 || enemy.casting == Duel.SPECIAL;
+        boolean ready = body.evadeIn == 0 && self.bound == 0;
+        Loadout kit = self.kind.kit;
+        boolean minor = primary.shot.part <= 0;
+        boolean dash = ready && kit.dashTicks > 0 && (!minor || !reserve) && primary.delay >= 2;
+        // Walking out of a field costs no cooldown. Do not turn away from every rapid melee hit.
+        boolean canWalk = primary.delay >= 4 || primary.shot.shape.field();
+        if (primary.shot.shape == SLAM && kit.guardTicks > 0) canWalk = false;
+        double speed = self.kind.speed * (self.chill > 0 ? Pilot.CHILLED : 1) * (self.bound > 0 ? 0.76 : 1);
+        if (canWalk && escape(enemy.motion, dx, dz, speed, risk, false)) {
+            walkTicks = Math.min(primary.delay, 6);
+            return;
+        }
+        if (!ready || minor && reserve) return;
+        if (dash && escape(enemy.motion, dx, dz, speed * kit.dashSpeed, risk, true)) {
+            primary.shot.evaded = true;
+            walkTicks = 0;
+            body.dodge = kit.dashTicks;
+            body.evadeIn = kit.defenseDelay + (int) (body.random.getAsDouble() * 24);
+            return;
+        }
+        if (kit.guardTicks > 0 && (!minor || primary.shot.shape.disc() || self.hp < self.kind.health / 3)) {
+            body.guard = kit.guardTicks;
+            body.evadeIn = kit.defenseDelay + (int) (body.random.getAsDouble() * 24);
+            walkTicks = 0;
+        }
+    }
+
+    private boolean escape(Movement other, double dx, double dz, double speed, double risk, boolean dash) {
+        double lowest = risk - 0.31;
+        if (dash) {
+            // A vortex can still pull us back before the next pulse. Reserve the dash for a clear exit.
+            for (int i = 0; i < count; i++) {
+                if (windows.get(i).shot.shape == VORTEX) lowest = Math.min(lowest, windows.get(i).weight - 0.31);
+            }
+        }
+        boolean chosen = false;
+        for (int dir = 0; dir < 8; dir++) {
+            double f = DIRECTIONS[dir] * speed, s = DIRECTIONS[(dir + 6) % 8] * speed;
+            double x = f * body.faceX - s * body.faceZ;
+            double z = f * body.faceZ + s * body.faceX;
+            // Prefer exits that continue the current plan and leave space for the next turn.
+            double score = 0.16 * (1 - (dx * x + dz * z) / (speed * speed));
+            double steps = dash ? body.kind.kit.dashTicks : 6;
+            double rail = Math.sqrt(square(body.x + x * steps, body.z + z * steps)) - body.limit;
+            if (rail > 1.5) continue;
+            score += Math.max(0, rail + 2) * 0.12;
+            for (int i = 0; i < count && score < lowest; i++) {
+                Window w = windows.get(i);
+                score += riskAt(w, other, x, z, dash);
+            }
+            if (score < lowest) {
+                lowest = score;
+                moveX = x;
+                moveZ = z;
+                chosen = true;
+            }
+        }
+        return chosen;
+    }
+
+    private double riskAt(Window w, Movement other, double dx, double dz, boolean dash) {
+        if (!crosses(w, other, dx, dz, dash)) return 0;
+        Projectile p = w.shot;
+        if (p.shape == SLAM && body.kind.kit.guardTicks == 0) {
+            // A smaller hit near the outer edge is still worth a retreat.
+            return w.weight - 0.69 * Math.max(0, Math.sqrt(square(pose.x - w.endX, pose.z - w.endZ)) - 2.4);
+        }
+        if (p.shape == VORTEX && !dash) {
+            double separation = Math.sqrt(square(pose.x - other.x, pose.z - other.z));
+            double margin = p.radius + body.kind.depth * 0.5 - separation;
+            return margin < 2.2 ? w.weight : w.weight + 0.24 * margin;
+        }
+        return w.weight;
+    }
+
+    private boolean crosses(Window w, Movement other, double dx, double dz, boolean dash) {
+        int time = w.delay;
+        // Include turn inertia, the rail and the minimum separation of two rotating machines.
+        double inertia = dash ? 0.39 : Math.min(2.65, time * 0.67);
+        double x = body.x + body.vx * inertia + dx * (time - inertia) + body.kickX * SLIDE[time];
+        double z = body.z + body.vz * inertia + dz * (time - inertia) + body.kickZ * SLIDE[time];
+        double len = Math.sqrt(square(x, z));
+        if (len > body.limit) {
+            x *= body.limit / len;
+            z *= body.limit / len;
+        }
+        double ox = other.x + (other.x - other.prevX) * Math.min(5, time);
+        double oz = other.z + (other.z - other.prevZ) * Math.min(5, time);
+        double range = Math.sqrt(square(ox - x, oz - z));
+        pose.faceX = range > 0 ? (ox - x) / range : body.faceX;
+        pose.faceZ = range > 0 ? (oz - z) / range : body.faceZ;
+        double separation = Math.max(range, body.kind.bodyRadius + other.kind.bodyRadius + 0.55);
+        pose.x = ox - pose.faceX * separation;
+        pose.z = oz - pose.faceZ * separation;
+        Projectile p = w.shot;
+        switch (p.shape) {
+            case GRID: return touchesGrid(p, pose);
+            case VORTEX: case ROTOR: return distance(pose, ox, oz) <= p.radius;
+            case SLAM: case STORM: case MALLET: case ELECTRIC: case ICE:
+                return distance(pose, w.endX, w.endZ) <= p.radius;
+            case SPRAY: return sector(pose, ox, oz, p.dx, p.dz, p.radius, p.shape.halfAngle());
+            case SWEEP: case ECHO: case CROSS: case WHIP:
+                return sector(pose, p.x, p.z, p.dx, p.dz, p.radius, p.shape.halfAngle());
+            default: return line(pose, w.x, w.z, w.endX, w.endZ, p.radius) >= 0;
+        }
+    }
+
+    /** Next sample for a field, closest pass for a missile, or the committed strike time. */
+    private static final class Window {
+        Projectile shot;
+        int delay;
+        double x, z, endX, endZ, weight;
+
+        boolean predict(Projectile p, Movement body, Movement owner, int tick) {
+            int age = tick - p.fired - 1;
+            int left = (int) p.duration - age;
+            if (left <= 0) return false;
+            shot = p;
+            delay = left;
+            x = p.x;
+            z = p.z;
+            endX = p.atX(p.duration);
+            endZ = p.atZ(p.duration);
+            if (p.shape.period > 0) {
+                delay = 1 + (p.shape.period - age % p.shape.period) % p.shape.period;
+            } else if (p.shape.disc() || p.shape == BOLT) {
+                boolean back = p.shape == DISC_BACK;
+                double vx = back ? (owner.x - x) / p.duration : p.dx;
+                double vz = back ? (owner.z - z) / p.duration : p.dz;
+                double fromX = x + vx * age, fromZ = z + vz * age;
+                double speedSq = square(vx, vz);
+                double nearest = ((body.x - fromX) * vx + (body.z - fromZ) * vz) / Math.max(0.001, speedSq);
+                if (nearest < -1 || nearest > HORIZON + 5) return false;
+                double arrival = nearest - (body.kind.depth * 0.5 + p.radius) / Math.sqrt(Math.max(0.001, speedSq));
+                delay = Math.min(left, Math.max(1, (int) Math.ceil(arrival)));
+                x = fromX + vx * (delay - 1);
+                z = fromZ + vz * (delay - 1);
+                endX = fromX + vx * Math.min(left, delay + 2);
+                endZ = fromZ + vz * Math.min(left, delay + 2);
+            }
+            if (delay > left || delay > HORIZON) return false;
+            weight = p.shape.locked() ? 8 : p.part > 0 ? 3 : 1;
+            if (p.shape == ETCH || p.shape == SLAM) weight += 3;
+            return true;
+        }
+    }
+}

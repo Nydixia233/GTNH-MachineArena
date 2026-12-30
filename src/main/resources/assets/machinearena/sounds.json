@@ -1,0 +1,414 @@
+{
+  "hammer.charge": {
+    "category": "block",
+    "sounds": [
+      "hammer_charge"
+    ]
+  },
+  "hammer.fire": {
+    "category": "block",
+    "sounds": [
+      "hammer_fire"
+    ]
+  },
+  "frost.charge": {
+    "category": "block",
+    "sounds": [
+      "frost_charge"
+    ]
+  },
+  "frost.fire": {
+    "category": "block",
+    "sounds": [
+      "frost_fire"
+    ]
+  },
+  "blade.charge": {
+    "category": "block",
+    "sounds": [
+      "blade_charge"
+    ]
+  },
+  "blade.fire": {
+    "category": "block",
+    "sounds": [
+      "blade_fire"
+    ]
+  },
+  "arc.charge": {
+    "category": "block",
+    "sounds": [
+      "arc_charge"
+    ]
+  },
+  "arc.fire": {
+    "category": "block",
+    "sounds": [
+      "arc_fire"
+    ]
+  },
+  "vortex.charge": {
+    "category": "block",
+    "sounds": [
+      "vortex_charge"
+    ]
+  },
+  "vortex.fire": {
+    "category": "block",
+    "sounds": [
+      "vortex_fire"
+    ]
+  },
+  "disc.charge": {
+    "category": "block",
+    "sounds": [
+      "disc_charge"
+    ]
+  },
+  "disc.fire": {
+    "category": "block",
+    "sounds": [
+      "disc_fire"
+    ]
+  },
+  "wire.charge": {
+    "category": "block",
+    "sounds": [
+      "wire_charge"
+    ]
+  },
+  "wire.fire": {
+    "category": "block",
+    "sounds": [
+      "wire_fire"
+    ]
+  },
+  "laser.charge": {
+    "category": "block",
+    "sounds": [
+      "laser_charge"
+    ]
+  },
+  "laser.fire": {
+    "category": "block",
+    "sounds": [
+      "laser_fire"
+    ]
+  },
+  "graze": {
+    "category": "block",
+    "sounds": [
+      "graze"
+    ]
+  },
+  "rupture": {
+    "category": "block",
+    "sounds": [
+      "rupture"
+    ]
+  },
+  "hammer.move": {
+    "category": "block",
+    "sounds": [
+      "v2_hammer_move",
+      "v21_hammer_move",
+      "v21_hammer_move_b"
+    ]
+  },
+  "frost.move": {
+    "category": "block",
+    "sounds": [
+      "v2_frost_move",
+      "v21_frost_move",
+      "v21_frost_move_b"
+    ]
+  },
+  "blade.move": {
+    "category": "block",
+    "sounds": [
+      "v2_blade_move",
+      "v21_blade_move",
+      "v21_blade_move_b"
+    ]
+  },
+  "arc.move": {
+    "category": "block",
+    "sounds": [
+      "v2_arc_move",
+      "v21_arc_move",
+      "v21_arc_move_b"
+    ]
+  },
+  "vortex.move": {
+    "category": "block",
+    "sounds": [
+      "v2_vortex_move",
+      "v21_vortex_move",
+      "v21_vortex_move_b"
+    ]
+  },
+  "disc.move": {
+    "category": "block",
+    "sounds": [
+      "v2_disc_move",
+      "v21_disc_move",
+      "v21_disc_move_b"
+    ]
+  },
+  "wire.move": {
+    "category": "block",
+    "sounds": [
+      "v2_wire_move",
+      "v21_wire_move",
+      "v21_wire_move_b"
+    ]
+  },
+  "laser.move": {
+    "category": "block",
+    "sounds": [
+      "v2_laser_move",
+      "v21_laser_move",
+      "v21_laser_move_b"
+    ]
+  },
+  "hammer.hit": {
+    "category": "block",
+    "sounds": [
+      "v2_hammer_hit",
+      "v2_hammer_hit_b"
+    ]
+  },
+  "frost.hit": {
+    "category": "block",
+    "sounds": [
+      "v2_frost_hit",
+      "v2_frost_hit_b"
+    ]
+  },
+  "blade.hit": {
+    "category": "block",
+    "sounds": [
+      "v2_blade_hit",
+      "v2_blade_hit_b"
+    ]
+  },
+  "arc.hit": {
+    "category": "block",
+    "sounds": [
+      "v2_arc_hit",
+      "v2_arc_hit_b"
+    ]
+  },
+  "vortex.hit": {
+    "category": "block",
+    "sounds": [
+      "v2_vortex_hit",
+      "v2_vortex_hit_b"
+    ]
+  },
+  "disc.hit": {
+    "category": "block",
+    "sounds": [
+      "v2_disc_hit",
+      "v2_disc_hit_b"
+    ]
+  },
+  "wire.hit": {
+    "category": "block",
+    "sounds": [
+      "v2_wire_hit",
+      "v2_wire_hit_b"
+    ]
+  },
+  "laser.hit": {
+    "category": "block",
+    "sounds": [
+      "v2_laser_hit",
+      "v2_laser_hit_b"
+    ]
+  },
+  "hammer.impact": {
+    "category": "block",
+    "sounds": [
+      "v2_hammer_impact"
+    ]
+  },
+  "frost.impact": {
+    "category": "block",
+    "sounds": [
+      "v2_frost_impact"
+    ]
+  },
+  "blade.impact": {
+    "category": "block",
+    "sounds": [
+      "v2_blade_impact"
+    ]
+  },
+  "arc.impact": {
+    "category": "block",
+    "sounds": [
+      "v2_arc_impact"
+    ]
+  },
+  "vortex.impact": {
+    "category": "block",
+    "sounds": [
+      "v2_vortex_impact"
+    ]
+  },
+  "disc.impact": {
+    "category": "block",
+    "sounds": [
+      "v2_disc_impact"
+    ]
+  },
+  "wire.impact": {
+    "category": "block",
+    "sounds": [
+      "v2_wire_impact"
+    ]
+  },
+  "laser.impact": {
+    "category": "block",
+    "sounds": [
+      "v2_laser_impact"
+    ]
+  },
+  "disc.recall": {
+    "category": "block",
+    "sounds": [
+      "v2_disc_recall"
+    ]
+  },
+  "blade.engage": {
+    "category": "block",
+    "sounds": [
+      "v2_blade_engage"
+    ]
+  },
+  "laser.focus": {
+    "category": "block",
+    "sounds": [
+      "v2_laser_focus"
+    ]
+  },
+  "hammer.drive": {
+    "category": "block",
+    "sounds": [
+      "v21_hammer_drive"
+    ]
+  },
+  "blade.drive": {
+    "category": "block",
+    "sounds": [
+      "v21_blade_drive"
+    ]
+  },
+  "frost.drive": {
+    "category": "block",
+    "sounds": [
+      "v21_frost_drive"
+    ]
+  },
+  "arc.drive": {
+    "category": "block",
+    "sounds": [
+      "v21_arc_drive"
+    ]
+  },
+  "vortex.drive": {
+    "category": "block",
+    "sounds": [
+      "v21_vortex_drive"
+    ]
+  },
+  "disc.drive": {
+    "category": "block",
+    "sounds": [
+      "v21_disc_drive"
+    ]
+  },
+  "wire.drive": {
+    "category": "block",
+    "sounds": [
+      "v21_wire_drive"
+    ]
+  },
+  "laser.drive": {
+    "category": "block",
+    "sounds": [
+      "v21_laser_drive"
+    ]
+  },
+  "case.heavy": {
+    "category": "block",
+    "sounds": [
+      "v21_case_heavy",
+      "v21_case_heavy_b"
+    ]
+  },
+  "case.light": {
+    "category": "block",
+    "sounds": [
+      "v21_case_light",
+      "v21_case_light_b"
+    ]
+  },
+  "case.glass": {
+    "category": "block",
+    "sounds": [
+      "v21_case_glass",
+      "v21_case_glass_b"
+    ]
+  },
+  "case.dash": {
+    "category": "block",
+    "sounds": [
+      "v21_case_dash",
+      "v21_case_dash_b"
+    ]
+  },
+  "case.brace": {
+    "category": "block",
+    "sounds": [
+      "v21_case_brace"
+    ]
+  },
+  "case.shield": {
+    "category": "block",
+    "sounds": [
+      "v21_case_shield"
+    ]
+  },
+  "case.block": {
+    "category": "block",
+    "sounds": [
+      "v21_case_block"
+    ]
+  },
+  "case.break": {
+    "category": "block",
+    "sounds": [
+      "v21_case_break"
+    ]
+  },
+  "case.miss": {
+    "category": "block",
+    "sounds": [
+      "v21_case_miss"
+    ]
+  },
+  "case.spill": {
+    "category": "block",
+    "sounds": [
+      "v21_case_spill"
+    ]
+  },
+  "case.boost": {
+    "category": "block",
+    "sounds": [
+      "v21_case_boost"
+    ]
+  }
+}

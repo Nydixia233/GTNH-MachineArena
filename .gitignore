@@ -1,0 +1,10 @@
+!.gitignore
+!*.gradle.kts
+!gradle.properties
+!src/**/*.java
+!src/main/resources/mcmod.info
+!src/main/resources/assets/**/*.png.mcmeta
+!src/main/resources/assets/machinearena/sounds/*.ogg
+.gradle/
+build/
+run/

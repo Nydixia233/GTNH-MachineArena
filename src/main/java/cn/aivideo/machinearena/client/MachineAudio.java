@@ -1,0 +1,269 @@
+package cn.aivideo.machinearena.client;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.audio.MovingSound;
+import net.minecraft.client.audio.SoundCategory;
+import net.minecraft.client.audio.SoundHandler;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.ResourceLocation;
+
+import cn.aivideo.machinearena.AttackShape;
+import cn.aivideo.machinearena.Duel;
+import cn.aivideo.machinearena.MachineEntity;
+import cn.aivideo.machinearena.Projectile;
+import cn.aivideo.machinearena.Weapon;
+
+import static cn.aivideo.machinearena.MachineEntity.*;
+
+/** One mix per viewed match. Channels originate on the machine or on the struck casing. */
+final class MachineAudio {
+    private final Minecraft mc;
+    private final Random variation = new Random();
+    private final List<Voice> voices = new ArrayList<>();
+    private final Channel gold = new Channel(), blue = new Channel();
+    private int previous, now, duckUntil = -1;
+    private boolean watching;
+    private ArenaCamera camera;
+    private int mixTick;
+
+    MachineAudio(Minecraft mc) {
+        this.mc = mc;
+    }
+
+    void stop() {
+        for (Voice voice : voices) voice.stop();
+        voices.clear();
+        gold.reset();
+        blue.reset();
+        duckUntil = -1;
+        camera = null;
+    }
+
+    void tick(MachineEntity left, MachineEntity right, int last, boolean viewing, ArenaCamera view) {
+        if ((!viewing && mc.thePlayer.getDistanceSqToEntity(left) > 400
+                && mc.thePlayer.getDistanceSqToEntity(right) > 400)
+                || mc.gameSettings.getSoundLevel(SoundCategory.MASTER) == 0
+                || mc.gameSettings.getSoundLevel(SoundCategory.BLOCKS) == 0) {
+            if (!voices.isEmpty()) stop();
+            return;
+        }
+        watching = viewing;
+        camera = view;
+        mixTick++;
+        previous = last;
+        now = left.value(TIME);
+        SoundHandler handler = mc.getSoundHandler();
+        voices.removeIf(v -> v.expired(handler));
+        if (left.value(CAST) == Duel.SPECIAL || right.value(CAST) == Duel.SPECIAL) duckUntil = now + 5;
+        if (left.value(SLOW_FRAME) >= 0) duckUntil = now + 4;
+        if (reached(Duel.OVERCLOCK + 1)) cue(left, "case.boost", 0.41f);
+        gold.update(left, right);
+        blue.update(right, left);
+    }
+
+    private boolean reached(int event) {
+        return previous < event && event <= now && now - event <= 2;
+    }
+
+    private float pitch(float base, float spread) {
+        return base + spread * (variation.nextFloat() - 0.5f);
+    }
+
+    private Voice play(MachineEntity source, String sound, float gain, float pitch, boolean loop) {
+        Voice v = new Voice(source, sound, gain, pitch, loop);
+        voices.add(v);
+        mc.getSoundHandler().playSound(v);
+        return v;
+    }
+
+    private void cue(MachineEntity source, String key, float gain) {
+        play(source, "machinearena:" + key, gain, pitch(1, 0.09f), false);
+    }
+
+    private final class Channel {
+        private Voice drive, charge;
+        private int guard, dash, lastMetal;
+
+        void reset() {
+            drive = charge = null;
+            guard = dash = 0;
+            lastMetal = -100;
+        }
+
+        void update(MachineEntity actor, MachineEntity target) {
+            Weapon weapon = actor.kind().weapon;
+            int end = actor.value(FINISH);
+            if (end >= 0) {
+                if (drive != null) drive.stop();
+                if (charge != null) charge.stop();
+                if (actor.destroyed()) {
+                    if (reached(end + BattleEffects.BREAK_TICK)) cue(actor, "rupture", 0.81f);
+                    if (reached(end + 12)) cue(actor, "case.spill", 0.44f);
+                }
+                if (now > end) return;
+            } else if (now >= -23 && (drive == null || drive.expired(mc.getSoundHandler()))) {
+                drive = play(actor, weapon.driveSound, 0.07f, 1, true);
+            }
+            if (now < 0) return;
+            if (reached(actor.value(CAST_START))) {
+                String sound = weapon == Weapon.LASER ? "machinearena:laser.focus" : weapon.chargeSound;
+                charge = play(actor, sound, 0.50f, 1, false);
+            }
+            if (reached(actor.value(INTERRUPT))) {
+                if (charge != null) charge.stop();
+                cue(actor, "case.break", 0.48f);
+            }
+            if (actor.lastGraze() >= 0 && reached(actor.lastGraze())) cue(actor, "graze", 0.42f);
+            if (actor.guard() > guard) cue(actor, weapon == Weapon.ARC ? "case.shield" : "case.brace", 0.41f);
+            if (actor.dodge() > dash) cue(actor, "case.dash", 0.28f);
+            guard = actor.guard();
+            dash = actor.dodge();
+            if (actor.boost() > 0 && reached(actor.value(CAST_START) + actor.kind().kit.windup)) {
+                play(actor, "machinearena:blade.engage", 0.67f, 1, false);
+            }
+            strike(actor, target, weapon);
+            if (reached(actor.value(HIT))) contact(actor);
+        }
+
+        private void contact(MachineEntity actor) {
+            boolean blocked = actor.guard() > 0;
+            boolean heavy = actor.value(DAMAGE) >= 42;
+            if (!heavy && now - lastMetal < (blocked ? 6 : 10)) return;
+            lastMetal = now;
+            if (blocked) {
+                cue(actor, "case.block", heavy ? 0.52f : 0.32f);
+                return;
+            }
+            Weapon weapon = actor.kind().weapon;
+            String shell = weapon == Weapon.FROST || weapon == Weapon.LASER ? "case.glass"
+                : actor.kind().height >= 7 ? "case.heavy" : "case.light";
+            float gain = heavy ? 0.33f : actor.value(DAMAGE) >= 14 ? 0.18f : 0.10f;
+            cue(actor, shell, gain * (duckUntil >= now && !heavy ? 0.53f : 1));
+        }
+
+        private void strike(MachineEntity actor, MachineEntity target, Weapon weapon) {
+            float accent = 0, contact = 0, rate = 1;
+            boolean field = false, volley = false;
+            float normal = now <= duckUntil ? 0.50f : 1;
+            // Several discs or samples can arrive together, particularly on a three-step film frame.
+            for (Projectile shot : actor.shots()) {
+                AttackShape shape = shot.shape;
+                if (reached(shot.fired)) {
+                    if (shape == AttackShape.DISC_BACK) {
+                        if (shot.variant == 0) cue(actor, "disc.recall", 0.23f * normal);
+                    } else if (shot.part <= 0) {
+                        play(actor, weapon.motionSound, 0.29f * normal, pitch(1, 0.16f), false);
+                    } else if (shape == AttackShape.DISC_OUT && shot.variant == 0 || shape == AttackShape.CROSS) {
+                        play(actor, weapon.fireSound, 0.52f, 0.88f, false);
+                    } else if (shape.field() && shape != AttackShape.ELECTRIC) {
+                        field = true;
+                        accent = 0.66f;
+                    }
+                }
+                if (shot.finished >= 0 && reached(shot.finished) && (shape.locked() || shape == AttackShape.CROSS)) {
+                    if (shot.hit) {
+                        accent = 0.82f;
+                        if (shape == AttackShape.STORM) {
+                            rate = 1.21f - 0.12f * shot.part;
+                            if (shot.part < 3) accent *= 0.77f;
+                        }
+                    } else {
+                        cue(actor, "case.miss", 0.38f);
+                    }
+                }
+                if (shot.contactTick < 0 || !reached(shot.contactTick)) continue;
+                if (shape.disc() && shot.part > 0) volley = true;
+                float gain = shape.period > 0 ? 0.16f : shape == AttackShape.ECHO ? 0.23f : 0.32f;
+                contact = Math.max(contact, gain);
+            }
+            if (volley && actor.value(SLOW_FRAME) == 0) accent = 0.66f;
+            if (accent > 0) {
+                play(field && weapon == Weapon.VORTEX ? actor : target, weapon.heavySound, accent, rate, false);
+            } else if (contact > 0) {
+                boolean proc = reached(actor.value(PASSIVE));
+                play(target, weapon.contactSound, contact * (proc ? 1.24f : normal), pitch(proc ? 1.09f : 1, 0.13f), false);
+            }
+        }
+    }
+
+    private final class Voice extends MovingSound {
+        private final MachineEntity source;
+        private final int started = mixTick;
+        private int age;
+
+        Voice(MachineEntity source, String name, float gain, float pitch, boolean loop) {
+            super(new ResourceLocation(name));
+            this.source = source;
+            volume = gain;
+            field_147663_c = pitch;
+            repeat = loop;
+            locate();
+        }
+
+        // An unloaded resource never receives update(). Allow vanilla's initial 20 ticks
+        // before retrying the loop after a sound system reload.
+        boolean expired(SoundHandler handler) {
+            return donePlaying || mixTick - started > 20 && !handler.isSoundPlaying(this);
+        }
+
+        void stop() {
+            if (donePlaying) return;
+            donePlaying = true;
+            repeat = false;
+            mc.getSoundHandler().stopSound(this);
+        }
+
+        @Override
+        public void update() {
+            if (donePlaying) return;
+            if (source.isDead || source.worldObj != mc.theWorld || mc.thePlayer == null) {
+                donePlaying = true;
+                repeat = false;
+                return;
+            }
+            age++;
+            if (repeat) {
+                float speed = (float) Math.min(1, Math.hypot(source.posX - source.lastTickPosX,
+                    source.posZ - source.lastTickPosZ) / source.kind().speed);
+                boolean active = source.boost() > 0 || source.dodge() > 0 || source.value(CAST) == Duel.SPECIAL;
+                float gain = 0.058f + 0.037f * speed + (active ? 0.034f : 0);
+                if (source.value(STUN) > 0 || now <= duckUntil) gain *= 0.42f;
+                float pitch = 0.80f + 0.19f * speed + (active ? 0.21f : 0);
+                if (source.value(HP) * 10 <= source.kind().health) {
+                    pitch += 0.08f * Math.sin(age * 0.69);
+                    gain *= 0.65f + 0.35f * Math.cos(age * 0.77);
+                }
+                field_147663_c += (pitch - field_147663_c) * 0.19f;
+                volume += (gain - volume) * 0.31f;
+            }
+            locate();
+        }
+
+        private void locate() {
+            if (!watching) {
+                xPosF = (float) source.posX;
+                yPosF = (float) (source.posY + source.kind().height * 0.42);
+                zPosF = (float) source.posZ;
+                return;
+            }
+            EntityPlayer player = mc.thePlayer;
+            double heading = Math.toRadians(camera == null ? player.rotationYaw : camera.rotationYaw);
+            double dx = source.posX - (camera == null ? player.posX : camera.posX);
+            double dz = source.posZ - (camera == null ? player.posZ : camera.posZ);
+            double right = -dx * Math.cos(heading) - dz * Math.sin(heading);
+            double pan = 0.61 * Math.tanh(right / 7);
+            // Vanilla still listens at the player during a broadcast. Rotate the screen's
+            // horizontal offset into the listener's frame and keep a constant attenuation.
+            double yaw = Math.toRadians(player.rotationYaw), pitch = Math.toRadians(player.rotationPitch);
+            double ahead = Math.sqrt(1 - pan * pan);
+            double planar = ahead * Math.cos(pitch);
+            xPosF = (float) (player.posX - 2.4 * (planar * Math.sin(yaw) + pan * Math.cos(yaw)));
+            zPosF = (float) (player.posZ + 2.4 * (planar * Math.cos(yaw) - pan * Math.sin(yaw)));
+            yPosF = (float) (player.posY - 2.4 * ahead * Math.sin(pitch));
+        }
+    }
+}

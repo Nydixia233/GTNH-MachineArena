@@ -1,0 +1,9 @@
+clip,rule_and_seed,first_tick,last_tick,states,flights,mismatches
+q80near,CLASSIC cryo arc 296,665,853,142,20,0
+q80dodge,CLASSIC cryo arc 296,691,855,147,18,0
+q80double,CLASSIC cryo arc 296,2033,2223,152,21,0
+q80strike,CLASSIC cutter hammer 1491,575,740,135,27,0
+q80end,CLASSIC cutter hammer 1491,2228,2409,146,17,0
+q80close,CLASSIC cryo arc 296,528,864,256,44,0
+q80evade,CLASSIC cryo arc 296,566,845,228,31,0
+q80evade2,CLASSIC cryo arc 296,1475,1823,303,48,0

@@ -1,0 +1,11 @@
+[
+  {
+    "modid": "machinearena",
+    "name": "GTNH 机器斗蛐蛐",
+    "version": "${version}",
+    "mcversion": "1.7.10",
+    "description": "GTNH 2.9.3 的多方块擂台。输入 /dq 选机、看战报或开启淘汰赛。旁观其他玩家的比赛可输入 /dq watch。",
+    "authorList": [],
+    "screenshots": []
+  }
+]
