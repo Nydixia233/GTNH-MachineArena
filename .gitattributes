@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.png binary
+*.ogg binary
+*.xlsx binary
+
+# 保留历史校验清单、实测表格与参考原件的字节。
+交付/** -text
+参考资料/** -text
+交付/**/*.csv whitespace=cr-at-eol
+参考资料/复盘数据/** whitespace=cr-at-eol

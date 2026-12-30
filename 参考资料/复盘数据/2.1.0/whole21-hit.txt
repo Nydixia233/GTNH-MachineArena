@@ -1,0 +1,3 @@
+H 317 hammer/laser 467 tick=291 HIT damage=219 distance=0.50 start=2.69,-4.79 drop=-0.66,-10.67 other=-3.63,-9.05 collision=-2.500,1.561
+H 909 hammer/laser 467 tick=996 HIT damage=135 distance=3.84 start=-6.51,-5.12 drop=-2.41,-16.49 other=-8.20,-13.20 collision=-2.500,-2.034
+H 1435 hammer/laser 467 tick=1641 HIT damage=220 distance=0.81 start=-4.77,-9.47 drop=-9.24,-15.91 other=-11.35,-13.30 collision=-2.500,0.520

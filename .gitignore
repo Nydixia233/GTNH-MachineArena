@@ -1,6 +1,5 @@
 !.gitignore
 !*.gradle.kts
-!gradle.properties
 !src/**/*.java
 !src/main/resources/mcmod.info
 !src/main/resources/assets/**/*.png.mcmeta
@@ -8,3 +7,29 @@
 .gradle/
 build/
 run/
+
+# 本机工具、隔离游戏实例与运行数据
+/.local/
+/.idea/
+/.vscode/
+/gradle.properties
+/local.properties
+*.iml
+*.log
+*.class
+/client/
+/server/
+/mods/
+/saves/
+/work/
+
+# 交付原件随本地工程保存。源码内的特效图集和音效属于构建输入。
+/交付/**/*.jar
+/交付/**/*.zip
+/交付/**/*.png
+/交付/**/*.jpg
+/交付/**/*.wav
+*.mp4
+*.mkv
+*.mov
+*.avi
