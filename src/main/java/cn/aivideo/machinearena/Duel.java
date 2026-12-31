@@ -247,6 +247,7 @@ public final class Duel {
         private void fire(int tick, Fighter enemy) {
             if (kit != null) {
                 if (kit.fire(tick, enemy)) {
+                    kit.lastFired = tick;
                     recover(kit.recovery());
                     casting = NONE;
                 }

@@ -19,6 +19,7 @@ final class Rework {
     private boolean retaliate, slowed, frozen, shocked, pulled, slammed;
     private int lastPeakCast = -1;
     int boost, stacks;
+    int lastFired = -1000;
     private int burstStart = -100, lastContact = -100, burstDamage;
     private boolean burstCritical;
 

@@ -8,12 +8,13 @@ final class Pilot {
     private final Movement body;
     private final Loadout kit;
     private final Avoidance avoidance;
+    final LaserPlan laser;
     final Observation rival = new Observation();
     boolean coordinated;
     Order order;
 
     enum Order {
-        BUSY, BASIC, SPECIAL, FINISH_DEFENSE, LOCKED_ATTACK, LETHAL
+        BUSY, BASIC, SPECIAL, FINISH_DEFENSE, LOCKED_ATTACK, LETHAL, REPOSITION, INTERRUPT_RISK
     }
     private int turn, flank, burst, rest, retreat, escape, circleDelay;
     private double exitX, exitZ;
@@ -22,6 +23,7 @@ final class Pilot {
     Pilot(Movement body) {
         this.body = body;
         kit = body.kind.kit;
+        laser = kit == Loadout.LASER ? new LaserPlan(body, rival) : null;
         avoidance = new Avoidance(body);
     }
 
@@ -55,6 +57,11 @@ final class Pilot {
         pace = body.kind.speed;
         boolean charging = rival.charging(coordinated ? avoidance.reaction : 1);
         boolean ready = self.casting == Duel.NONE && body.guard == 0 && body.dodge == 0;
+        if (laser != null && enemy.kind.kit.melee()) {
+            laser.steer(self, enemy, gap, tick, ready, variation, flank);
+            avoidance.drive(self, enemy, tick, laser.dx, laser.dz);
+            return;
+        }
         switch (kit) {
             case HAMMER:
                 if (ready && self.lastStrike == tick - 1 && gap < 3.6 && !charging) {
@@ -143,7 +150,7 @@ final class Pilot {
                     if (Math.abs(cross) > 2) flank = cross > 0 ? 1 : -1;
                 }
                 forward = (gap - 17 - variation * 3.1) * 0.27;
-                side = flank * (tick - self.lastStrike < 14 ? 1.26 : 0.53);
+                side = flank * (tick - self.kit.lastFired <= 14 ? 1.26 : 0.53);
                 if (burst > 0) {
                     pace *= 1.72;
                     side = flank * 1.46;
@@ -204,6 +211,7 @@ final class Pilot {
             if (shot.part == 0 && self.hp <= enemy.kind.kit.power * 1.5) return Order.LETHAL;
         }
         if (enemy.kind == Machine.HAMMER && rival.charging(avoidance.reaction)) return Order.LOCKED_ATTACK;
+        if (laser != null && enemy.kind.kit.melee()) return laser.opening(self, enemy, tick);
         return Order.SPECIAL;
     }
 

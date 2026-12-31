@@ -10,6 +10,9 @@ final class TacticalChecks {
         fullOnThisTick();
         defenseBeforeCharge();
         incomingBlow();
+        preemptiveWithdrawal();
+        shiftAfterShot(false);
+        shiftAfterShot(true);
     }
 
     private static Duel pair(boolean goldHammer, double gap) {
@@ -76,6 +79,43 @@ final class TacticalChecks {
         d.right.motion.evadeIn = 0;
         d.step();
         check(d.right.castStart < 0 && d.right.energy() == 100, "Ignored an existing hammer warning");
+    }
+
+    private static LaserPlan exit(int hazardSide, boolean spent) {
+        Duel d = pair(true, 14);
+        Movement m = d.right.motion;
+        if (hazardSide != 0) {
+            m.z = hazardSide * 4;
+            new AttackFactory(d.left, d.radius).site(AttackShape.SLAM, m, -2, 1, 8, 5.2, 0);
+            m.z = 0;
+        }
+        if (spent) m.pilot.rival.rushSeen = -20;
+        d.step();
+        return m.pilot.laser;
+    }
+
+    private static void preemptiveWithdrawal() {
+        LaserPlan free = exit(0, false);
+        LaserPlan later = exit(0, true);
+        check(free.contact < later.contact && free.mode == LaserPlan.Mode.WITHDRAW
+            && later.mode == LaserPlan.Mode.FIRE, "Recent hammer surge did not change the warning");
+        check(free.dx > 0 && Math.abs(free.dz) > 0.05, "Missed early diagonal retreat");
+        LaserPlan left = exit(1, false), right = exit(-1, false);
+        check(left.dz < 0 && right.dz > 0 && Math.abs(left.dz + right.dz) < 1e-6
+            && Math.abs(left.dx - right.dx) < 1e-6, "Exits did not mirror");
+        check(free.dz * exit(free.dz > 0 ? 1 : -1, false).dz < 0, "Forbidden exit still preferred");
+    }
+
+    private static void shiftAfterShot(boolean miss) {
+        Duel d = pair(true, 11);
+        d.left.motion.evadeIn = 40;
+        while (d.tick < 8) d.step();
+        check(d.right.kit.lastFired == 8 && d.right.lastStrike < 0, "Pulse recorded on contact instead of launch");
+        if (miss) d.left.motion.z += 10;
+        d.step();
+        check(d.right.motion.pilot.laser.shifting, "No immediate post-shot movement");
+        while (d.tick < 13) d.step();
+        check((d.right.lastStrike == 13) != miss && d.right.motion.pilot.laser.shifting, "Wrong pulse outcome");
     }
 
     private static void check(boolean condition, String message) {

@@ -3,7 +3,12 @@ package cn.aivideo.machinearena;
 /** Public rival state at the end of the previous combat tick. Positions and
  * existing warnings stay fixed until both pilots have submitted their orders. */
 final class Observation {
-    int casting, windup, energy, recovery, stun, guard, dodge, castAge;
+    private static final int HISTORY = 5;
+    private final double[] historyX = new double[HISTORY], historyZ = new double[HISTORY];
+    private int samples, cursor;
+    int casting, windup, energy, recovery, stun, guard, dodge, castAge, stacks;
+    int rushSeen = -1000;
+    double vx, vz;
 
     void read(Duel.Fighter rival, int tick) {
         casting = rival.casting;
@@ -14,6 +19,20 @@ final class Observation {
         dodge = rival.motion.dodge;
         castAge = casting == Duel.SPECIAL ? tick - rival.castStart : 0;
         recovery = Rules.REWORK.recoveryTime(tick - 1, rival.chill, rival.recoveryLeft());
+        stacks = rival.passiveProgress();
+        Movement m = rival.motion;
+        if (samples > 0) {
+            int start = samples == HISTORY ? cursor : 0;
+            vx = (m.x - historyX[start]) / samples;
+            vz = (m.z - historyZ[start]) / samples;
+        }
+        historyX[cursor] = m.x;
+        historyZ[cursor] = m.z;
+        cursor = (cursor + 1) % HISTORY;
+        if (samples < HISTORY) samples++;
+        // Infer a recent surge from visible displacement, never from the other pilot's timer.
+        if (rival.kind == Machine.HAMMER && tick - rushSeen > 40 && dodge == 0
+                && Movement.square(vx, vz) > 0.54 * 0.54) rushSeen = tick;
     }
 
     boolean charging(int reaction) {
