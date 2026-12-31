@@ -33,6 +33,10 @@ final class Rework {
 
     int energy() { return charge / UNIT; }
 
+    int naturalDelay() {
+        return (MAX_CHARGE - charge + kit.natural - 1) / kit.natural;
+    }
+
     private void gain(int units) {
         if (self.casting != SPECIAL) charge = Math.min(MAX_CHARGE, charge + units);
     }

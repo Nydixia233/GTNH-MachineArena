@@ -27,6 +27,8 @@ final class LaserPlan {
     private double chaseX, chaseZ, reach, separation;
     boolean shifting;
     private boolean settingUp;
+    private double closedX, closedZ;
+    int diverted = -1000;
     double dx, dz, contact, score;
     int margin, changed = -1;
     Mode mode = Mode.SEARCH;
@@ -103,7 +105,13 @@ final class LaserPlan {
         else if (contact <= 19) mode = Mode.WITHDRAW;
         else mode = gap >= 8 ? Mode.FIRE : Mode.SEARCH;
 
-        boolean urgent = room < 2 && body.x * headingX + body.z * headingZ > 0
+        if (changed >= 0 && tick - diverted > 14 && self.casting != Duel.SPECIAL && body.dodge == 0
+                && enemy.kind == Machine.HAMMER && closingLane(enemy.motion)) {
+            closedX = headingX;
+            closedZ = headingZ;
+            diverted = tick;
+        }
+        boolean urgent = diverted == tick || room < 2 && body.x * headingX + body.z * headingZ > 0
             || blocked(enemy, tick, headingX, headingZ);
         if (urgent || tick >= nextReview || self.kit.lastFired == tick - 1) {
             bias = variation * 0.6;
@@ -112,6 +120,18 @@ final class LaserPlan {
         }
         dx = headingX * pace;
         dz = headingZ * pace;
+    }
+
+    private boolean closingLane(Movement other) {
+        // Only visible lateral progress toward our lane counts. A head-on chase
+        // or being pushed against the rail is not an interception signal.
+        double lateral = headingZ * body.faceX - headingX * body.faceZ;
+        double across = rival.vz * body.faceX - rival.vx * body.faceZ;
+        if (gap > 10 || lateral * across < 0.13) return false;
+        double x = body.x + 4 * body.vx + 8 * headingX * pace - other.x - 12 * rival.vx;
+        double z = body.z + 4 * body.vz + 8 * headingZ * pace - other.z - 12 * rival.vz;
+        double threshold = separation + Math.min(gap + 0.5, reach + 0.75);
+        return square(x, z) <= threshold * threshold;
     }
 
     private void choose(Duel.Fighter enemy, int tick, int flank, boolean urgent) {
@@ -192,6 +212,7 @@ final class LaserPlan {
         }
         if (settingUp) value += 0.15 * range + 0.08 * unit(room12 / 6);
         if (shifting && gap < 8 && crossing == 0) value += 0.06 * lateral + 0.04 * range;
+        if (tick - diverted < 8 && x * closedX + z * closedZ > 0.6) value -= 0.42;
         if (room12 < 0.35 || crossing > 0 && near < -1.5 || blocked(enemy, tick, x, z)) value = -1;
         if (review != null) review.route(x, z, range, exit, fire, center, flow, value);
         return value;

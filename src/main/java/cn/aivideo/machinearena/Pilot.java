@@ -9,12 +9,14 @@ final class Pilot {
     private final Loadout kit;
     private final Avoidance avoidance;
     final LaserPlan laser;
+    final HammerPlan hammer;
     final Observation rival = new Observation();
     boolean coordinated;
     Order order;
 
     enum Order {
-        BUSY, BASIC, SPECIAL, FINISH_DEFENSE, LOCKED_ATTACK, LETHAL, REPOSITION, INTERRUPT_RISK
+        BUSY, BASIC, SPECIAL, FINISH_DEFENSE, LOCKED_ATTACK, LETHAL, REPOSITION, INTERRUPT_RISK,
+        SAVE_SWING, TOO_LATE
     }
     private int turn, flank, burst, rest, retreat, escape, circleDelay;
     private double exitX, exitZ;
@@ -24,6 +26,7 @@ final class Pilot {
         this.body = body;
         kit = body.kind.kit;
         laser = kit == Loadout.LASER ? new LaserPlan(body, rival) : null;
+        hammer = kit == Loadout.HAMMER ? new HammerPlan(body, rival) : null;
         avoidance = new Avoidance(body);
     }
 
@@ -60,6 +63,11 @@ final class Pilot {
         if (laser != null && enemy.kind.kit.melee()) {
             laser.steer(self, enemy, gap, tick, ready, variation, flank);
             avoidance.drive(self, enemy, tick, laser.dx, laser.dz);
+            return;
+        }
+        if (hammer != null && coordinated) {
+            hammer.steer(self, other, gap, tick, charging, ready, variation, flank);
+            avoidance.drive(self, enemy, tick, hammer.dx, hammer.dz);
             return;
         }
         switch (kit) {
@@ -192,7 +200,9 @@ final class Pilot {
     // Decide after the defensive move is known, before either body advances.
     void commit(Duel.Fighter self, Duel.Fighter enemy, int tick, boolean escaping) {
         if (!self.canStart()) return;
-        if (self.energy() < Duel.MAX_EU) {
+        if (hammer != null && hammer.savingSwing(self)) {
+            order = Order.SAVE_SWING;
+        } else if (self.energy() < Duel.MAX_EU) {
             order = Order.BASIC;
         } else if (escaping || body.dodge > 0 || body.guard > 0) {
             order = Order.FINISH_DEFENSE;
@@ -204,6 +214,7 @@ final class Pilot {
     }
 
     private Order opening(Duel.Fighter self, Duel.Fighter enemy, int tick) {
+        if (hammer != null && hammer.late()) return Order.TOO_LATE;
         for (int i = 0; i < enemy.shots.size(); i++) {
             Projectile shot = enemy.shots.get(i);
             if (shot.finished >= 0 || shot.fired >= tick) continue;
