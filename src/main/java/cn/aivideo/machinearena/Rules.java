@@ -4,7 +4,7 @@ package cn.aivideo.machinearena;
 public enum Rules {
     CLASSIC("经典规则", "classic "),
     TACTICAL("战术对战", ""),
-    REWORK("机斗 2.1", "rework ");
+    REWORK("机斗 2.2", "rework ");
 
     public final String title, prefix;
 

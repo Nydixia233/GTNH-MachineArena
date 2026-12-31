@@ -8,6 +8,13 @@ final class Pilot {
     private final Movement body;
     private final Loadout kit;
     private final Avoidance avoidance;
+    final Observation rival = new Observation();
+    boolean coordinated;
+    Order order;
+
+    enum Order {
+        BUSY, BASIC, SPECIAL, FINISH_DEFENSE, LOCKED_ATTACK, LETHAL
+    }
     private int turn, flank, burst, rest, retreat, escape, circleDelay;
     private double exitX, exitZ;
     private double variation, forward, side, pace;
@@ -19,6 +26,12 @@ final class Pilot {
     }
 
     private double roll() { return body.random.getAsDouble(); }
+
+    void observe(Duel.Fighter enemy, int tick) {
+        coordinated = kit == Loadout.LASER || kit == Loadout.HAMMER && enemy.kind == Machine.LASER;
+        rival.read(enemy, tick);
+        order = Order.BUSY;
+    }
 
     private void course(double lateralRoom) {
         variation = roll() * 2 - 1;
@@ -40,7 +53,7 @@ final class Pilot {
         Movement other = enemy.motion;
         double across = (other.z - other.prevZ) * body.faceX - (other.x - other.prevX) * body.faceZ;
         pace = body.kind.speed;
-        boolean charging = enemy.casting == Duel.SPECIAL;
+        boolean charging = rival.charging(coordinated ? avoidance.reaction : 1);
         boolean ready = self.casting == Duel.NONE && body.guard == 0 && body.dodge == 0;
         switch (kit) {
             case HAMMER:
@@ -151,7 +164,7 @@ final class Pilot {
             forward += center / distance * rim * 2.35;
             side += cross / distance * rim * 2.35;
         }
-        if (self.casting == Duel.SPECIAL) pace *= kit == Loadout.LASER ? 0.18 : 0.44;
+        if (!coordinated && self.casting == Duel.SPECIAL) pace *= 0.44;
         if (self.chill > 0) pace *= CHILLED;
         if (self.bound > 0) pace *= 0.76;
         double scale = pace / Math.max(0.65, Math.sqrt(square(forward, side)));
@@ -167,6 +180,31 @@ final class Pilot {
             dz = exitZ * speed;
         }
         avoidance.drive(self, enemy, tick, dx, dz);
+    }
+
+    // Decide after the defensive move is known, before either body advances.
+    void commit(Duel.Fighter self, Duel.Fighter enemy, int tick, boolean escaping) {
+        if (!self.canStart()) return;
+        if (self.energy() < Duel.MAX_EU) {
+            order = Order.BASIC;
+        } else if (escaping || body.dodge > 0 || body.guard > 0) {
+            order = Order.FINISH_DEFENSE;
+        } else {
+            order = opening(self, enemy, tick);
+        }
+        if (order == Order.BASIC || order == Order.SPECIAL) self.beginAttack(tick, order == Order.SPECIAL);
+        else self.waitForOpening();
+    }
+
+    private Order opening(Duel.Fighter self, Duel.Fighter enemy, int tick) {
+        for (int i = 0; i < enemy.shots.size(); i++) {
+            Projectile shot = enemy.shots.get(i);
+            if (shot.finished >= 0 || shot.fired >= tick) continue;
+            if (shot.shape.locked()) return Order.LOCKED_ATTACK;
+            if (shot.part == 0 && self.hp <= enemy.kind.kit.power * 1.5) return Order.LETHAL;
+        }
+        if (enemy.kind == Machine.HAMMER && rival.charging(avoidance.reaction)) return Order.LOCKED_ATTACK;
+        return Order.SPECIAL;
     }
 
     // Commit to a course in arena coordinates. A turn of the rival must not drag us back to the rim.

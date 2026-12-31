@@ -38,6 +38,14 @@ final class Avoidance {
             }
             if (!enemy.shots.isEmpty()) decide(self, enemy, tick, dx, dz);
         }
+        if (body.pilot.coordinated) {
+            body.pilot.commit(self, enemy, tick, walkTicks > 0);
+            if (self.casting == Duel.SPECIAL) {
+                double factor = body.kind.kit == Loadout.LASER ? 0.18 : 0.44;
+                dx *= factor;
+                dz *= factor;
+            }
+        }
         if (body.guard > 0) body.accelerate(dx * 0.34, dz * 0.34, 0.32);
         else if (body.dodge > 0) body.accelerate(moveX, moveZ, 0.72);
         else if (walkTicks > 0 && self.casting != Duel.SPECIAL) body.accelerate(moveX, moveZ, 0.27);
@@ -65,7 +73,8 @@ final class Avoidance {
             if (primary == null || w.weight > primary.weight) primary = w;
         }
         if (primary == null) return;
-        boolean reserve = enemy.energy() >= 92 || enemy.casting == Duel.SPECIAL;
+        Observation rival = body.pilot.rival;
+        boolean reserve = rival.energy >= 92 || rival.casting == Duel.SPECIAL;
         boolean ready = body.evadeIn == 0 && self.bound == 0;
         Loadout kit = self.kind.kit;
         boolean minor = primary.shot.part <= 0;

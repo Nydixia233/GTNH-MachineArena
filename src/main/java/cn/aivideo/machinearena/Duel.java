@@ -84,6 +84,10 @@ public final class Duel {
         double clearance = rules == Rules.REWORK ? a.kind.bodyRadius + b.kind.bodyRadius + 0.55
             : (left.kind.depth + right.kind.depth) * 0.5;
         double gap = Math.sqrt(Movement.square(a.x - b.x, a.z - b.z)) - clearance;
+        if (rules == Rules.REWORK) {
+            a.pilot.observe(right, tick);
+            b.pilot.observe(left, tick);
+        }
         boolean firstOpening = rules == Rules.CLASSIC || left.kind.tactic.opening(left, right, gap);
         boolean secondOpening = rules == Rules.CLASSIC || right.kind.tactic.opening(right, left, gap);
         left.prepare(gap, tick, firstOpening);
@@ -187,7 +191,8 @@ public final class Duel {
         }
 
         private void prepare(double gap, int tick, boolean opening) {
-            outOfRange = gap > (kit == null ? kind.reach : kit.reach());
+            boolean coordinated = kit != null && motion.pilot.coordinated;
+            if (!coordinated) outOfRange = gap > (kit == null ? kind.reach : kit.reach());
             waiting = false;
             stun = Math.max(0, stun - 1);
             chill = Math.max(0, chill - 1);
@@ -195,30 +200,43 @@ public final class Duel {
             bound = Math.max(0, bound - 1);
             if (kit == null) recharge(3);
             else kit.advance(tick, gap);
+            // Natural charge can change the available reach on this very tick.
+            if (coordinated) outOfRange = gap > kit.reach();
             if (stun > 0) return;
             if (rules.recovers(tick, chill)) recovery = Math.max(0, recovery - 1);
             if (casting != NONE) {
                 windup--;
-            } else if (recovery == 0 && !outOfRange) {
-                if (energy() == MAX_EU) {
-                    if (!opening && held < kind.tactic.patience) {
-                        held++;
-                        waiting = true;
-                        return;
-                    }
-                    held = 0;
-                    casting = SPECIAL;
-                    stats.casts++;
-                    castStart = tick;
-                    windup = rules.windup(kind);
-                    released = 0;
-                    charge = 0;
-                    if (kit != null) kit.start();
-                } else {
-                    casting = NORMAL;
-                    windup = normalWindup();
-                }
+            } else if (!coordinated && canStart()) {
+                if (energy() == MAX_EU && !opening && held < kind.tactic.patience) waitForOpening();
+                else beginAttack(tick, energy() == MAX_EU);
             }
+        }
+
+        boolean canStart() {
+            return casting == NONE && stun == 0 && recovery == 0 && !outOfRange;
+        }
+
+        int recoveryLeft() { return recovery; }
+
+        void waitForOpening() {
+            held++;
+            waiting = true;
+        }
+
+        void beginAttack(int tick, boolean special) {
+            if (!special) {
+                casting = NORMAL;
+                windup = normalWindup();
+                return;
+            }
+            held = 0;
+            casting = SPECIAL;
+            stats.casts++;
+            castStart = tick;
+            windup = rules.windup(kind);
+            released = 0;
+            charge = 0;
+            if (kit != null) kit.start();
         }
 
         private int normalWindup() {

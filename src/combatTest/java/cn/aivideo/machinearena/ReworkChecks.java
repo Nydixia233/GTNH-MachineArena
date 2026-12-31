@@ -20,6 +20,7 @@ final class ReworkChecks {
         fields();
         overdrive();
         comboAndInterruption();
+        TacticalChecks.run();
         castAndContact();
     }
 
