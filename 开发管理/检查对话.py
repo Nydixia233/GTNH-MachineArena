@@ -9,6 +9,24 @@ INDEX = DOC / "11-方案与长对话索引.md"
 ARCHIVE = ROOT / "参考资料/对话原文"
 
 
+def check_collaboration():
+    message = (ARCHIVE / "2026-12-31-05-多代理并行开发与隔离规范原文.md").read_text(encoding="utf-8")
+    heading = "## 多代理并行开发与隔离规范"
+    original = message[message.index(heading):].rstrip()
+    agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    if agents.count(heading) != 1 or original not in agents:
+        raise ValueError("AGENTS.md 协作规范须与授权来文逐字一致且只出现一次")
+    sections = re.split(r"^### ", original, flags=re.M)[1:]
+    sizes = [5, 8, 4, 5, 5]
+    if len(sections) != len(sizes):
+        raise ValueError("协作规范应有五节")
+    for section, size in zip(sections, sizes):
+        numbers = re.findall(r"^(\d+)\. ", section, re.M)
+        if list(map(int, numbers)) != list(range(1, size + 1)):
+            raise ValueError(f"协作条款编号有误 {section.splitlines()[0]}")
+    print("AGENTS.md 与来文一致，协作条款 5、8、4、5、5，共 27 条。")
+
+
 def check_archive():
     for path in (ROOT / "AGENTS.md", DOC / "02-当前开发进度.md"):
         if INDEX.name not in path.read_text(encoding="utf-8"):
@@ -38,3 +56,4 @@ def check_archive():
 
 if __name__ == "__main__":
     check_archive()
+    check_collaboration()
