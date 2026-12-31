@@ -15,7 +15,10 @@ ROOT = DOC.parent
 REF = ROOT / "参考资料"
 ASSETS = ROOT / "src/main/resources/assets/machinearena"
 RELEASE = ROOT / "交付"
-QA = Path("E:/AI-Video/.local/machine-arena-293/milestones")
+LOCAL = Path("E:/Minecraft Mod/GTNH-MachineArena-Local")
+INSTANCE = LOCAL / "machine-arena-293"
+QA = INSTANCE / "milestones"
+TOOLS = ROOT / "开发工具"
 ORIGINAL = REF / "战斗设计/2.0原始评审.md"
 PROCEDURE = REF / "战斗设计/长期开发管理方案原文.md"
 SOUND = REF / "音效参考/README.md"
@@ -398,7 +401,7 @@ def check_evidence(details, events, local):
 
 
 def check_links(archives, local):
-    documents = [ROOT / "AGENTS.md", SOUND, *DOC.rglob("*.md")]
+    documents = [ROOT / "AGENTS.md", TOOLS / "README.md", SOUND, *DOC.rglob("*.md")]
     for path in documents:
         for number, line in enumerate(lines(path), 1):
             for name in LINK.findall(line):
@@ -412,6 +415,43 @@ def check_links(archives, local):
                 if not local and target in archives:
                     continue
                 require(target.exists(), f"{at} 失效链接 {name}")
+
+
+def check_migration(local):
+    # 原验收页在发布校验清单内，按原相对路径到新索引查找。
+    migration = DOC / "迁移记录.md"
+    index = {Path(href) for href in LINK.findall(migration.read_text(encoding="utf-8"))}
+    prefix = "../../../../.local/machine-arena-293/"
+    references = set()
+    for page in RELEASE.glob("*/验收.md"):
+        for href in LINK.findall(page.read_text(encoding="utf-8-sig")):
+            if href.startswith(prefix):
+                target = INSTANCE / href[len(prefix):]
+                require(target in index, f"{page} 缺少迁移入口 {target}")
+                references.add((page, target))
+    require(len(references) == 16, "历史验收页迁移映射应有 16 处")
+    sources = [p for p in TOOLS.rglob("*") if p.suffix in {".py", ".java", ".gradle", ".kts"}]
+    require(len(sources) == 16, "2.1.0 复测工具应有 16 个源文件")
+    if not local:
+        return
+
+    verify(LOCAL / "archive/GTNH-MachineArena-0.4.1.bundle",
+           "6672a89a1a85163e2538855fb346dd0009c7373a7d6f8b89c6c293e689a67ef5")
+    for args, game in [("qa.args", "client"), ("lan/pilot/game.args", "lan/pilot/game"),
+                       ("lan/watch/game.args", "lan/watch/game")]:
+        values = [line.strip('"') for line in lines(INSTANCE / args)]
+        folder = values.index("--gameDir") + 1
+        require(Path(values[folder]) == INSTANCE / game, f"{args} 的游戏目录未切换")
+        require((INSTANCE / game / "mods").is_dir(), f"{game} 缺少实例依赖")
+    for name in ["client/saves/ArenaProbe/level.dat", "lan/server/game/arena-qa/level.dat",
+                 "client/mods/ArenaProbe-0.4.0.jar", "netcheck/build/libs/ArenaMeter-1.jar",
+                 "tools/ffmpeg-modern.exe"]:
+        require((INSTANCE / name).is_file(), f"本机测试输入缺失 {name}")
+
+    for path in sources:
+        source = INSTANCE / path.relative_to(TOOLS)
+        require(lines(source) == lines(path), f"本机工具与仓库版本不一致 {source}")
+    print("0.4.1 归档、16 处历史入口、复测工具和隔离环境路径核对通过。")
 
 
 def check_release(local):
@@ -509,6 +549,7 @@ def main():
     events = check_sounds()
     check_evidence(details, events, args.local)
     check_history(args.local)
+    check_migration(args.local)
     check_release(args.local)
     print("档案一致性检查通过。观感、因果和用户确认需按原件另行判断。")
 

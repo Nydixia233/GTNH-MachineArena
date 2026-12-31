@@ -1,0 +1,9 @@
+allprojects {
+    afterEvaluate { project ->
+        def qaRoot = gradle.startParameter.initScripts.find { it.name == 'probe.gradle' }.parentFile.parentFile
+        sourceSets.main.java.setSrcDirs([new File(qaRoot,'v040/probe')])
+        sourceSets.main.resources.setSrcDirs([])
+        dependencies.add("compileOnly",files(new File(qaRoot,'v040/compile-camera.jar')))
+        base.archivesName.set('ArenaProbe')
+    }
+}

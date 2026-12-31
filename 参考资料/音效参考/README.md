@@ -39,7 +39,7 @@
 | wire | 497 | 777 | 37 | 0.08% |
 | laser | 1800 | 1190 | 101 | 0.74% |
 
-中心盘折返音长约 297 ms，超载接合 937 ms。新录入运转与出手变奏的合成参数见 [本机原脚本](E:/AI-Video/.local/machine-arena-293/milestones/combat21/foley21.py) 第 64～108 行。[历史采样检测](../../交付/2.1.0-alpha.3/39条音效检测.csv)
+中心盘折返音长约 297 ms，超载接合 937 ms。新录入运转与出手变奏的合成参数见 [本机原脚本](<E:/Minecraft Mod/GTNH-MachineArena-Local/machine-arena-293/milestones/combat21/foley21.py>) 第 64～108 行。[历史采样检测](../../交付/2.1.0-alpha.3/39条音效检测.csv)
 
 ## 八场完整实录的声道复核
 

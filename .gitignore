@@ -33,3 +33,7 @@ run/
 *.mkv
 *.mov
 *.avi
+
+# 复测工具在本机隔离实例中运行。
+/开发工具/**/__pycache__/
+/开发工具/milestones/combat21/foley21/
