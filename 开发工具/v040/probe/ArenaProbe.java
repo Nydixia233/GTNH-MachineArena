@@ -8,6 +8,7 @@ import blockrenderer6343.client.renderer.ImmediateWorldSceneRenderer;
 import blockrenderer6343.client.world.TrackedDummyWorld;
 import cpw.mods.fml.common.*;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
+import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import net.minecraft.block.Block;
@@ -42,6 +43,13 @@ public class ArenaProbe {
     private int startX, startY, travel, duration;
     private long started;
     private GameCapture video;
+    // Kept optional so legacy probes still compile against compile-camera.jar.
+    public interface MatchLog {
+        void serverFrame(MinecraftServer server);
+        void sample(Minecraft mc, int index, ArenaCamera camera);
+        void finish();
+    }
+    private volatile MatchLog match;
     private static final class Frame {
         final byte[] bytes;
         int index;
@@ -60,7 +68,8 @@ public class ArenaProbe {
         Frame pending;
         int buffer;
         long start;
-        int last=-1, unique, written, longestGap;
+        int last=-1, unique, written, longestGap, noBuffer, sameSlot;
+        long lastNanos;
         volatile boolean stopped;
 
         GameCapture(File root, String name,int width,int height) throws IOException {
@@ -106,30 +115,34 @@ public class ArenaProbe {
                     }
                 }
                 int exit=encoder.waitFor();
-                log("encoded "+name+" code="+exit+" frames="+written+" unique="+unique+" largestGap="+longestGap);
+                log("encoded "+name+" code="+exit+" frames="+written+" unique="+unique+" largestGap="+longestGap
+                    +" last="+last+" noBuffer="+noBuffer+" sameSlot="+sameSlot);
             } catch(Exception failure){
                 log("failure writing "+name+" "+failure);
             } finally {stopped=true;}
         }
 
-        void frame(){
+        int frame(){
             long now=System.nanoTime();
             if(start==0){start=now;log("sync "+name+" "+soundBytes()+" start");}
             int index=(int)((now-start)*60L/1000000000L);
-            if(stopped||index<=last)return;
+            if(stopped)return -1;
+            if(index<=last){sameSlot++;return -1;}
             Frame space=free.poll();
-            if(space==null)return;
+            if(space==null){noBuffer++;return -1;}
             GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER,gpu[buffer]);
             GL11.glReadPixels(0,0,width,height,GL12.GL_BGRA,GL11.GL_UNSIGNED_BYTE,0L);
             buffer=1-buffer;
             readPending();
             GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER,0);
-            if(index-last>2)log("video gap "+name+" "+last+"-"+index);
+            if(index-last>1)log("video gap "+name+" "+last+"-"+index);
             longestGap=Math.max(longestGap,index-last);
             space.index=index;
             unique++;
             pending=space;
             last=index;
+            lastNanos=now;
+            return index;
         }
         void readPending(){
             if(pending==null)return;
@@ -141,7 +154,7 @@ public class ArenaProbe {
             pending=null;
         }
         void finish(){
-            log("sync "+name+" "+soundBytes()+" end "+last);
+            log("sync "+name+" "+soundBytes()+" end "+last+" startNs="+start+" lastNs="+lastNanos+" sampleNs="+System.nanoTime());
             buffer=1-buffer;
             readPending();
             GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER,0);
@@ -224,8 +237,8 @@ public class ArenaProbe {
         if (Boolean.getBoolean("machinearena.qa")) FMLCommonHandler.instance().bus().register(this);
     }
 
-    private static void log(String s) { System.out.println("[ArenaQA] " + s); }
-    private static long soundBytes() {
+    static void log(String s) { System.out.println("[ArenaQA] " + s); }
+    static long soundBytes() {
         return new File(System.getenv("ARENA_CAPTURE")).length();
     }
     private static void callScreen(GuiScreen gui, String normal, String srg, int x, int y, boolean dragging) throws Exception {
@@ -243,6 +256,14 @@ public class ArenaProbe {
         e.printStackTrace();
         try (PrintWriter p = new PrintWriter(new File(root,"error.txt"), "UTF-8")) {e.printStackTrace(p);} catch (IOException ignored) {}
     }
+    // Read the published pair before ArenaCommand advances or removes it.
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void snapshot(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        MatchLog active = match;
+        if (active != null) active.serverFrame(MinecraftServer.getServer());
+    }
+
     @SubscribeEvent
     public void server(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || prepared) return;
@@ -324,7 +345,8 @@ public class ArenaProbe {
                 log("ready");
                 return;
             }
-            if(video!=null)state(mc);
+            if(match!=null)match.sample(mc,-1,null);
+            else if(video!=null)state(mc);
             File request = new File(root,"request.txt");
             File scriptFile=new File(root,"script.txt");
             if(scriptFile.isFile())runScript(scriptFile);
@@ -351,14 +373,24 @@ public class ArenaProbe {
                     }
                     if(cmd.equals("mute")){mc.gameSettings.setSoundLevel(SoundCategory.MASTER,0);continue;}
                     if(cmd.startsWith("limit ")){mc.gameSettings.limitFramerate=Integer.parseInt(cmd.substring(6));continue;}
-                    if(cmd.startsWith("record ")){
+                    if(cmd.startsWith("record ")||cmd.startsWith("record22 ")){
                         if(video!=null)throw new IOException("recording busy");
-                        video=new GameCapture(root,cmd.substring(7),mc.displayWidth,mc.displayHeight);
+                        String name=cmd.substring(cmd.indexOf(' ')+1);
+                        MatchLog next=null;
+                        if(cmd.startsWith("record22 ")){
+                            next=Class.forName("cn.aivideo.machinearena.client.MatchTrace").asSubclass(MatchLog.class)
+                                .getConstructor(String.class).newInstance(name);
+                        }
+                        loggedTick=observedTick=Integer.MIN_VALUE;
+                        video=new GameCapture(root,name,mc.displayWidth,mc.displayHeight);
+                        match=next;
                         continue;
                     }
                     if(cmd.equals("endvideo")){
                         if(video!=null)video.finish();
+                        if(match!=null)match.finish();
                         video=null;
+                        match=null;
                         continue;
                     }
                     if(cmd.equals("close")){mc.displayGuiScreen(null); continue;}
@@ -445,6 +477,7 @@ public class ArenaProbe {
                         if(button==null)throw new IllegalStateException("Missing button callback");
                         button.setAccessible(true);
                         int id=Integer.parseInt(cmd.substring(6));
+                        boolean clicked=false;
                         for(Field f:GuiScreen.class.getDeclaredFields()){
                             if(f.getType()!=List.class)continue;
                             f.setAccessible(true);
@@ -454,11 +487,14 @@ public class ArenaProbe {
                                 GuiButton value=(GuiButton)b;
                                 if(value.id==id && value.enabled && value.visible) {
                                     button.invoke(mc.currentScreen,value);
+                                    clicked=true;
+                                    log("clicked "+id);
                                     break;
                                 }
                             }
                             break;
                         }
+                        if(!clicked)throw new IllegalStateException("Unavailable button "+id);
                         continue;
                     }
                     if(cmd.startsWith("/")){
@@ -483,7 +519,15 @@ public class ArenaProbe {
         }
         if(e.phase!=TickEvent.Phase.END)return;
         Minecraft mc=Minecraft.getMinecraft();
-        if(video!=null){video.frame();if(mc.theWorld!=null)markFight(mc);}
+        if(video!=null){
+            try{
+                int index=video.frame();
+                if(index>=0&&mc.theWorld!=null){
+                    if(match!=null)match.sample(mc,index,currentCamera());
+                    else markFight(mc);
+                }
+            }catch(Throwable failure){fail(failure);}
+        }
         if(pending!=null) {
             String name=pending;
             pending=null;

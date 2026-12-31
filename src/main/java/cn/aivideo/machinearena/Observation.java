@@ -8,7 +8,7 @@ final class Observation {
     private int samples, cursor;
     int casting, windup, energy, recovery, stun, guard, dodge, castAge, stacks;
     int rushSeen = -1000;
-    int basicAge, boost;
+    int basicAge, boost, lastFreeEnergy;
     double vx, vz;
 
     void read(Duel.Fighter rival, int tick) {
@@ -17,6 +17,9 @@ final class Observation {
         casting = rival.casting;
         windup = rival.windup;
         energy = rival.energy();
+        // Spending the meter must not turn an imminent heavy strike into a
+        // safe opening before its wind-up has been recognized.
+        if (casting != Duel.SPECIAL) lastFreeEnergy = energy;
         stun = rival.stun;
         guard = rival.motion.guard;
         dodge = rival.motion.dodge;

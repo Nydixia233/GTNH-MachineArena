@@ -1,0 +1,13 @@
+id,seed,gold,blue,ko,goldHp,blueHp,koSeconds,winner,escape,drive,farBeams,farHits,beam,beamHits,pending,charges,etchHit,etchMiss,koCharge,board,one,two,boardCorrect,motionCorrect
+U01,343020,hammer,laser,2069,170,0,108.45,hammer,14,13,10,10,55,54,1,3,1,2,0,B03,hammer,laser,1,2
+U02,194530,laser,hammer,1959,204,0,102.95,laser,15,14,12,12,52,52,0,3,2,1,0,B09,hammer,laser,1,2
+U03,937040,hammer,laser,1901,0,186,100.05,laser,13,11,7,7,52,52,0,2,2,0,0,B08,laser,hammer,1,2
+U04,803192,laser,hammer,1875,301,0,98.75,laser,14,13,9,9,49,49,0,3,3,0,0,B07,hammer,laser,1,2
+U05,48514,hammer,laser,1959,0,299,102.95,laser,16,14,10,10,52,52,0,3,2,1,0,B05,laser,hammer,1,2
+U06,359579,laser,hammer,2144,238,0,111.4167,laser,15,10,11,11,58,57,0,3,1,2,0,B10,hammer,laser,1,2
+U07,384956,cutter,laser,1865,222,0,98.25,cutter,9,6,5,5,51,45,0,3,1,1,1,B01,cutter,laser,1,1
+U08,38384,laser,cutter,1937,0,140,101.85,cutter,5,4,3,3,52,46,0,3,1,2,0,B04,cutter,laser,1,1
+U09,130513,cutter,laser,1835,547,0,96.35,cutter,7,5,5,5,49,45,0,3,0,3,0,B12,laser,cutter,1,1
+U10,563523,laser,mixer,2068,0,300,108.4,mixer,12,10,4,4,55,55,0,3,0,3,0,B02,mixer,laser,1,2
+U11,35574,mixer,laser,1931,0,311,101.95,laser,11,7,9,9,52,52,0,3,2,1,0,B11,laser,mixer,1,2
+U12,917685,laser,mixer,2041,0,401,107.05,mixer,7,3,3,3,55,54,1,3,0,3,0,B06,laser,mixer,1,2

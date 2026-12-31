@@ -14,7 +14,7 @@ public final class DefenseAudit {
         this.routes = routes;
         System.out.println(routes
             ? "case,tick,actor,option,selected,move,x,z,delay,first,direct,follow,worst,stun,restricted,control,"
-                + "cooldown,position,edgeRisk,risk,gap,room,strike,reply,counter,net"
+                + "cooldown,position,edgeRisk,risk,gap,room,strike,reply,counter,net,roomTick"
             : "case,tick,actor,hp,energy,rivalEU,rivalCast,route,move,order,count,expected,worst,counter,strike,"
                 + "reply,eligible,readyAfterExit,started,fired,landed,firstHurt,firstLoss,atStartLoss,atHitLoss,atHitDealt,roomAtHit,"
                 + "nextDodge,through,actualEnd,totalLoss,totalDealt,bound,guard,stun,etch,etchHit,survived,"
@@ -25,11 +25,27 @@ public final class DefenseAudit {
         for (int i = 0; i < plan.count; i++) {
             DefensePlan.Path p = plan.paths[i];
             System.out.printf(Locale.ROOT, "%s,%d,%s,%d,%b,%s,%.5f,%.5f,%d,%s,%d,%d,%d,%d,%b,"
-                    + "%.3f,%.3f,%.3f,%.3f,%.3f,%.4f,%.4f,%d,%d,%.3f,%.3f%n",
+                    + "%.3f,%.3f,%.3f,%.3f,%.3f,%.4f,%.4f,%d,%d,%.3f,%.3f,%d%n",
                 name, tick, actor.kind.key, i, i == plan.selected, p.move, p.x, p.z, p.delay,
                 p.first == null ? "-" : p.first.shape, p.direct, p.follow, p.worst, p.stun, p.restricted,
                 p.control, p.cooldown, p.position, p.edgeRisk, p.risk, p.gap, p.room, p.strike, p.reply,
-                p.counter, p.risk - p.counter);
+                p.counter, p.risk - p.counter, tick + p.roomAt - 1);
+        }
+    }
+
+    // Read each completed decision once. Reused paths from an earlier tick are stale.
+    private void recordTurn(Duel.Fighter fighter, int tick) {
+        DefensePlan plan = fighter.motion.pilot.defense;
+        if (plan != null && plan.evaluated == tick) {
+            options(fighter.direction == 1 ? "gold" : "blue", fighter, tick, plan);
+        }
+    }
+
+    private void timeline(Duel duel) {
+        while (duel.endedAt < 0) {
+            DecisionAudit.next(duel);
+            recordTurn(duel.left, duel.tick);
+            recordTurn(duel.right, duel.tick);
         }
     }
 
@@ -116,10 +132,9 @@ public final class DefenseAudit {
     }
 
     private void reserve(String name, Supplier<Duel> setup) {
-        Duel sample = setup.get();
-        DefenseChecks.control(sample.left, sample.right, 1400, 19);
-        DecisionAudit.next(sample);
-        int through = sample.tick + sample.left.motion.evadeIn;
+        // The isolated energy boundary is valid only through the inserted
+        // pulse. ReserveAudit replays actual later attacks and cooldowns.
+        int through = 1403;
         run(name, setup.get(), true, AUTO, through);
         run(name + "-keep", setup.get(), true, HOLD, through);
         run(name + "-spend", setup.get(), true, 19, through);
@@ -133,10 +148,20 @@ public final class DefenseAudit {
                 false, AUTO, 108 - ages[i]);
         }
         for (int sign : new int[] { -1, 1 }) {
-            run("H12-" + sign, DefenseChecks.pulse(sign, 6, 28, 0), true, AUTO, 1428);
-            run("H12-far-" + sign, DefenseChecks.pulse(sign, 6, 28, 0), true, sign < 0 ? 26 : 24, 1428);
-            run("H13-late-" + sign, DefenseChecks.pulse(sign, 35, 28, 0), true, AUTO, 1438);
-            run("H13-early-" + sign, DefenseChecks.pulse(sign, 6, 3, 0), true, AUTO, 1428);
+            // The reference reply is due at 1400 + 41. Count every earlier
+            // impact, including attacks started after the opponent recovers.
+            int last = 1440;
+            run("H12-" + sign, DefenseChecks.pulse(sign, 6, 28, 0), true, AUTO, last);
+            run("H12-selection-" + sign, DefenseChecks.counterControl(sign, true), true, AUTO, last);
+            run("H12-wait-" + sign, DefenseChecks.counterControl(sign, false), true, AUTO, last);
+            run("H12-far-" + sign, DefenseChecks.pulse(sign, 6, 28, 0), true, sign < 0 ? 26 : 24, last);
+            if (!routes) {
+                for (int option = 17; option <= 32; option++) {
+                    run("H12-exit-" + sign + "-" + option, DefenseChecks.pulse(sign, 6, 28, 0), true, option, last);
+                }
+            }
+            run("H13-late-" + sign, DefenseChecks.pulse(sign, 35, 28, 0), true, AUTO, last);
+            run("H13-early-" + sign, DefenseChecks.pulse(sign, 6, 3, 0), true, AUTO, last);
             for (int mode = 1; mode <= 3; mode++) {
                 boolean grid = (mode & 1) != 0, beam = (mode & 2) != 0;
                 String name = "THR04-" + sign + "-" + mode;
@@ -148,7 +173,7 @@ public final class DefenseAudit {
         for (int energy : new int[] { 91, 92, 100 }) {
             reserve("H14-" + energy, () -> DefenseChecks.pulse(-1, 6, 28, energy));
         }
-        reserve("H14-casting", DefenseChecks::charging);
+        reserve("H14-cues", DefenseChecks::overlappingCues);
         run("H15-low", DefenseChecks.critical(false), true, AUTO, 1403);
         run("H15-high", DefenseChecks.critical(true), true, AUTO, 1403);
         run("H15-high-keep", DefenseChecks.critical(true), true, HOLD, 1403);
@@ -159,6 +184,13 @@ public final class DefenseAudit {
     }
 
     public static void main(String[] args) {
+        if (args.length > 0 && args[0].equals("timeline")) {
+            if (args.length != 4) throw new IllegalArgumentException("timeline gold blue seed");
+            Duel duel = DecisionAudit.prefix(Machine.byName(args[1]), Machine.byName(args[2]),
+                Integer.parseInt(args[3]), -1);
+            new DefenseAudit(true).timeline(duel);
+            return;
+        }
         DefenseAudit audit = new DefenseAudit(args.length > 0 && args[0].equals("routes"));
         if (args.length < 2) audit.suite();
         for (int i = 1; i < args.length; i++) {

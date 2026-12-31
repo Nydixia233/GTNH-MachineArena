@@ -1,6 +1,6 @@
 # 机斗开发工具
 
-这些是本轮从 2.1.0 历史测试环境选出的 16 份工具源码。它们独立于模组的 `src` 和发行 JAR。对应工作副本位于 [本机 QA](<E:/Minecraft Mod/GTNH-MachineArena-Local/machine-arena-293/>) 下的相同相对路径，测试输入、存档和构建产物留在本机。
+本目录保留 2.1.0 历史测试环境的 16 份工具源码，另收录 [2.2 第一阶段工具](./milestones/combat22/)。它们独立于模组的 `src` 和发行 JAR。对应工作副本位于 [本机 QA](<E:/Minecraft Mod/GTNH-MachineArena-Local/machine-arena-293/>) 下的相同相对路径，测试输入、存档和构建产物留在本机。
 
 ## 接手与复查
 
@@ -28,8 +28,30 @@ python -X utf8 -B "$arenaQA/milestones/combat21/take_audit21.py" F3H F3C F3I F3D
 
 启动器按本机目录布局工作，获准测试后从隔离目录的副本运行。单人和联机测试均会临时切换模组，按新代号采集，退出后核对原实例及存档。复查策略与观感时使用 [2.1.0 交付](../交付/2.1.0/验收.md) 和日志。依赖旧采集的历史剪辑脚本只保留算法与参数，重做剪辑需另行采集。
 
-## 第一阶段对照与实机
+## 第一阶段的复查入口
 
-[实测与本机目录](../开发管理/2.2.0-第一阶段实测.md)给出 W、归档和样本。[DecisionAudit](./milestones/combat22/DecisionAudit.java) 用 `javac --release 8 -encoding UTF-8 -cp "<dev.jar>" -d "<独立目录>"` 编译。Windows 上 `java -cp "<独立目录>;<dev.jar>" cn.aivideo.machinearena.DecisionAudit hammer laser 467` 输出逐战斗刻。对调机型即换边。追加 `-1/286/291 -1/990/996 -1/1637/1641` 可用同一前缀比较蓝方原动作与延后闪避冷却。追加 `frames` 或 `film` 输出对应实机计划，按场次代号存为 txt。
+[实测](../开发管理/2.2.0-第一阶段实测.md)里的 W 是本机 QA 的 `milestones/combat22`。本节以 [rc.10 交审页](../交付/2.2.0-rc.10/验收.md) 为准。解压交付中的 `逐刻与验证.zip` 后先读 `说明.md`。原始实验按目录保留输入，当前工具与 W 根目录 25 份源码逐一核过，旧工具备份见 W/old-tools-rc10/backup-sha256.txt。
 
-[verify_capture.py](./milestones/combat22/verify_capture.py) 参数为探针 run.log、计划目录和场次代号列表。用 [sync22.py](./milestones/combat22/sync22.py) 合并 QA 原声和整局，参数为 QA 副本目录、任务名、计划目录、ffmpeg-modern.exe、源码 sounds 目录和独立空输出目录。依赖 NumPy、SciPy 和 NVENC。音样位置和起手波形共同校准，只去掉探针录制的局外部分。原件、重试与未筛选清单分开保留。
+在独立项目副本执行 `check reobfJar`，保留 `build/libs` 中的开发 JAR 和 `build/classes/java/combatTest`。开发 JAR 用于离线运行，游戏加载普通 JAR。以下 PowerShell 示例从仓根读取源码，以已冻结编译产物为输入，每次在临时目录创建独立工具类路径。
+
+```powershell
+$arenaProject = 'E:/Minecraft Mod/GTNH-MachineArena-Local/machine-arena-293/milestones/combat22/p15finish10/project'
+$arenaJar = "$arenaProject/build/libs/GTNH-MachineArena-2.2.0-rc.10-dev.jar"
+$arenaInputs = "$arenaJar;$arenaProject/build/classes/java/combatTest"
+$arenaOut = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString()))
+$arenaJava = Get-ChildItem '开发工具/milestones/combat22' -Filter '*.java' -File | Where-Object Name -ne 'MatchTrace.java'
+javac --release 8 -encoding UTF-8 -cp $arenaInputs -d $arenaOut.FullName $arenaJava.FullName
+if ($LASTEXITCODE) { throw '审计工具编译失败' }
+$arenaCp = "$($arenaOut.FullName);$arenaInputs"
+java -cp $arenaCp cn.aivideo.machinearena.DecisionAudit hammer laser 467
+```
+
+- [DecisionAudit](./milestones/combat22/DecisionAudit.java) 输出双方逐战斗刻，调换机型即换边。追加 `-1/286/291 -1/990/996 -1/1637/1641` 在对应蓝方窗口延后主动防御。复现 2.1.0 时用旧 dev JAR 单独编译本工具。追加 `frames` 或 `film` 得兼容的 15 字段计划。追加 `frames REWORK` 或 `film REWORK` 得 34 字段计划，尾行按两个长度字段附带战报，本批共 56～59 字段。按场号保存为 ASCII 文本。两版共用旧轨迹的分支从仓根用 [replay_prefix.py](./milestones/combat22/replay_prefix.py) 传旧 dev JAR、新 dev JAR、全新目录，干预发生在隔离副本。
+- 同一类路径下替换类名及尾部参数。[Choices](./milestones/combat22/Choices.java) 传 `hammer laser 467` 取决策，另加 `routes` 取候选出口。[Branches](./milestones/combat22/Branches.java) 传 `1439/1/346/380/skipNotice` 同时保留原路和只忽略首拍识别的分支。[Encounters](./milestones/combat22/Encounters.java) 传 `57500 8750` 复查扩展池双向。[ThreatAudit](./milestones/combat22/ThreatAudit.java) 传 `1250 <新反击表> <新预测表> all` 保存全部可比段，省略 `all` 只保存首次误判。两份输出均需使用新路径，标准输出另存分招汇总。其他专项命令的字段以同目录 Java 主入口为准。
+- [DefenseAudit](./milestones/combat22/DefenseAudit.java) 传 `timeline hammer laser 4889`，逐刻读本次确实评估过的防御候选。按 case（金 gold、蓝 blue）、tick、actor、option 对照 ticks.csv 与 choice.csv。第 2039 刻查蓝方的 selected、direct、control、edgeRisk、risk、counter、net，另用 `routes 4889/1/2039/laser` 单点复核。评分与随后真实失血分别查候选表和 reserveTrace、reserveTrades。W/p15defTrace10 的 timeline 对应 V22H、V22R、U01～12、K01～04。切割、搅拌沿用旧防御过程，动作可从 ticks 的 dodge、guard 读取。W/p15defTrace10/inputs 为本次 20 份工具复编快照，定向重放与 W/p15finalTools10/recheck/directed.csv 的 80 行、W/p15field10/direct-routes.csv 的 971 行逐字节一致。
+- W/p15finalTools10 单独编译 20 个 Java 工具为 33 个类。复跑 8 份 CSV、4 份兼容计划和 22 份扩展计划。之后增加的全量预测开关在 W/p15lastForecast10 复编并核对原三参输出。探针另在 W/p15probeC 的项目副本用 `-I <工具目录>/probe22.gradle -ParenaDevJar=<dev.jar绝对路径> reobfJar` 编译 [MatchTrace](./milestones/combat22/MatchTrace.java) 与 [ArenaProbe](./v040/probe/ArenaProbe.java)。旧接口用 [probe.gradle](./v040/probe.gradle) 单编探针。保留 tools/milestones/combat22 和 tools/v040 的相对结构。
+
+## 隔离实机和原声
+
+- 解压证据后可直接运行 `python -X utf8 -B tools/milestones/combat22/verify_capture.py --require-server p15archive10/telemetry/Show10.log p15qa10/plans K03`。换日志和场号核 Replay10、Scene10、Gui10。[verify_capture](./milestones/combat22/verify_capture.py) 对 Pair10 省略服务端要求，Old 同时改用 baseRuns 计划。New10 的 N04、N11 分开核，分别报 `render countdown or finishing blow missing` 和 `client countdown or finishing blow missing`。逐键缺口查 `p15archive10/verified/*-checked.csv` 的 missingState、missingFrame、missingBoth，首录查 `p15qa10/proof/New10-checked.csv`。先核实键，再读缺刻、重复槽和尾部记录。相同来源的状态和画面不能叠加为覆盖率。
+- [sync22](./milestones/combat22/sync22.py) 需 NumPy、SciPy 和 FFmpeg，依次传原始采集目录、组名、计划目录、FFmpeg 路径、含原始 OGG 的 sounds 目录和独立输出目录。输入含组名文本、`milestones/<组名>/run.log`、各场原始 MP4 和 `goals_<组名>.wav`，输出整场、锚点和同步表。W/qa/old 与 W/qa/new 留存原件。声画对时按采集槽号，离线复演按战斗刻，演出模式另用 FilmPlan。

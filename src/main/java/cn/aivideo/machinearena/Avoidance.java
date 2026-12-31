@@ -36,7 +36,7 @@ final class Avoidance {
             } else {
                 walkTicks = 0;
             }
-            if (!enemy.shots.isEmpty()) decide(self, enemy, tick, dx, dz);
+            if (!enemy.shots.isEmpty() || body.pilot.expectMallet) decide(self, enemy, tick, dx, dz);
         }
         if (body.pilot.coordinated) {
             body.pilot.commit(self, enemy, tick, walkTicks > 0);
@@ -67,7 +67,9 @@ final class Avoidance {
             }
             if (path.move == DefensePlan.Move.DASH) {
                 body.dodge = path.duration;
-                plan.paths[0].first.evaded = true;
+                Projectile threat = plan.paths[0].first;
+                if (threat.fired < tick) threat.evaded = true;
+                else body.pilot.evadedMalletAt = threat.fired;
             } else {
                 body.guard = path.duration;
             }

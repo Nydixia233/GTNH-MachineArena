@@ -1,0 +1,5 @@
+name,gold,blue,seed,mode,startFrame,frames,audioStart,anchors,maxResidualMs
+V22H,hammer,laser,467,normal,151,6855,81.444252,10,28.17
+V22R,laser,hammer,467,normal,152,6450,201.989093,11,8.05
+V22FH,hammer,laser,467,film,150,5286,315.791644,10,7.99
+V22FR,laser,hammer,467,film,151,5286,410.19034,11,10.66

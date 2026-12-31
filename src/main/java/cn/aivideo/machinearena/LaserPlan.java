@@ -22,6 +22,9 @@ final class LaserPlan {
 
     private final Movement body;
     private final Observation rival;
+    private int pressedFor, expectBasicAt = -1;
+    private boolean lifting, stayMobile;
+    int ignoreClosureAt = -1; // Isolate one observed cut in a replay.
     private int burst, rest, crossing, crossRest, nextReview, committed, fullAt = -1;
     private double gap, room, pace, headingX, headingZ, bestX, bestZ, bias;
     private double chaseX, chaseZ, reach, separation;
@@ -43,7 +46,7 @@ final class LaserPlan {
         return Math.max(0, Math.min(1, value));
     }
 
-    private double contactTime(Machine opponent, int tick) {
+    private double travelTime(Machine opponent, int tick) {
         if (gap <= reach) return 0;
         double closing = (body.vx - rival.vx) * body.faceX + (body.vz - rival.vz) * body.faceZ;
         double chase = opponent.speed * 1.4;
@@ -53,17 +56,33 @@ final class LaserPlan {
             double surge = opponent.speed * 1.99;
             eta = Math.min(eta, Math.min(toGo, 10 * surge) / surge + Math.max(0, toGo - 10 * surge) / chase);
         }
-        return Math.max(eta, Math.max(rival.stun, rival.guard) - 1);
+        return eta;
+    }
+
+    // A mallet is a plausible next move when the hammer is ready and
+    // close. Avoid committing to a charge on that forecast if it could
+    // kill us. Spending the visible gauge invalidates the prediction.
+    private void anticipateMallet(Duel.Fighter self, int tick) {
+        boolean expected = tick == expectBasicAt && rival.energy == rival.lastFreeEnergy;
+        lifting = expected || rival.casting == Duel.NORMAL && rival.basicAge >= 2;
+        int impact = tick + DefensePlan.basicTime(Loadout.HAMMER);
+        stayMobile = expected && self.hp <= Rework.malletDamage(self.kind, rival.stacks, impact - 1);
+        if (lifting || rival.casting == Duel.SPECIAL || rival.stun > 1 || rival.recovery > 1 || gap > reach) return;
+        if (rival.energy < Duel.MAX_EU || self.hp <= Rework.malletDamage(self.kind, rival.stacks, impact)) {
+            expectBasicAt = tick + 1;
+        }
     }
 
     void steer(Duel.Fighter self, Duel.Fighter enemy, double distance, int tick, boolean ready,
-               double variation, int flank) {
+               boolean charging, double variation, int flank) {
         gap = distance;
         room = body.limit - Math.sqrt(square(body.x, body.z));
         separation = body.kind.bodyRadius + enemy.kind.bodyRadius + 0.55;
-        reach = enemy.kind.kit.reach;
+        reach = enemy.kind.kit.reach(rival.boost);
         if (enemy.kind == Machine.HAMMER && rival.stacks > 0) reach += 2;
-        contact = contactTime(enemy.kind, tick);
+        if (enemy.kind == Machine.HAMMER) anticipateMallet(self, tick);
+        contact = travelTime(enemy.kind, tick);
+        if (gap > reach) contact = Math.max(contact, Math.max(rival.stun, rival.guard) - 1);
         if (self.energy() < 100) fullAt = -1;
         else if (fullAt < 0) fullAt = tick;
         shifting = tick - self.kit.lastFired <= 16;
@@ -73,21 +92,25 @@ final class LaserPlan {
         if (crossing > 0) crossing--;
         if (crossRest > 0) crossRest--;
 
+        pressedFor = gap <= enemy.kind.kit.reach ? pressedFor + 1 : 0;
         boolean pressed = contact < 16;
         boolean opening = rival.casting == Duel.NORMAL || tick - rival.rushSeen < 33
             || rival.stun > 0 || rival.recovery > 12 || gap > 4;
         if (enemy.kind == Machine.HAMMER) {
-            opening = rival.guard > 5 || rival.casting == Duel.NORMAL && rival.windup <= 1
+            opening = rival.guard > 5 || rival.casting == Duel.NORMAL && rival.basicAge >= 2 && rival.windup <= 1
                 || rival.recovery >= 21 || tick - rival.rushSeen < 38 && gap >= 2.5;
         }
-        if (ready && self.bound == 0 && crossRest == 0 && pressed && gap < 11 && rest == 0 && opening && room > 7
+        // Do not lose a fourth escape window to the same basic attack cadence.
+        boolean mobile = ready || pressedFor >= 3 * Loadout.LASER.interval
+            && self.casting == Duel.NORMAL && body.guard == 0 && body.dodge == 0;
+        if (mobile && self.bound == 0 && crossRest == 0 && pressed && gap < 11 && rest == 0 && opening && room > 7
                 && (!settingUp || self.energy() == 100)) {
             crossing = 20 + (int) (body.random.getAsDouble() * 13);
             crossRest = crossing + 18 + (int) (body.random.getAsDouble() * 27);
             nextReview = tick;
         }
-        if (ready && rest == 0 && contact < 19 && crossing >= 7
-                && (gap > 1 || crossing < 17 || rival.casting == Duel.SPECIAL || rival.guard > 5)) {
+        if (mobile && rest == 0 && contact < 19 && crossing >= 7
+                && (gap > 1 || crossing < 17 || charging || rival.guard > 5)) {
             burst = 12;
             rest = 68;
             nextReview = tick;
@@ -105,7 +128,7 @@ final class LaserPlan {
         else if (contact <= 19) mode = Mode.WITHDRAW;
         else mode = gap >= 8 ? Mode.FIRE : Mode.SEARCH;
 
-        if (changed >= 0 && tick - diverted > 14 && self.casting != Duel.SPECIAL && body.dodge == 0
+        if (tick != ignoreClosureAt && changed >= 0 && tick - diverted > 14 && self.casting != Duel.SPECIAL && body.dodge == 0
                 && enemy.kind == Machine.HAMMER && closingLane(enemy.motion)) {
             closedX = headingX;
             closedZ = headingZ;
@@ -212,13 +235,21 @@ final class LaserPlan {
         if (crossing == 0 && gap < 8) {
             // Use the cool part of the cycle to slip around the rival and leave a lane inside the rail.
             value = 0.62 * center + 0.12 * flow + 0.26 * lateral;
-            if (enemy.kind == Machine.HAMMER && rival.casting == Duel.NORMAL) {
+            if (enemy.kind != Machine.HAMMER && rest <= 4 && crossRest <= 4 && room > 7) {
+                // Turn toward an open lane before the next crossing so old momentum costs less.
+                value += 0.15 * range;
+            }
+            if (enemy.kind == Machine.HAMMER && lifting) {
                 value += 0.41 * (-x * body.faceX - z * body.faceZ);
             }
         }
         if (contact <= 19 && gap >= 8 && room > 5 && crossing == 0) {
             double backward = -x * body.faceX - z * body.faceZ;
             value += 0.24 * Math.min(backward, lateral);
+        }
+        if (enemy.kind != Machine.HAMMER && crossing > 0) {
+            // Preserve a firing lane through a sustained sweep or vortex.
+            value += 0.30 * range + 0.15 * exit;
         }
         if (settingUp) value += 0.15 * range + 0.08 * unit(room12 / 6);
         if (shifting && gap < 8 && crossing == 0) value += 0.06 * lateral + 0.04 * range;
@@ -241,21 +272,55 @@ final class LaserPlan {
         return false;
     }
 
+    // Assume a normal, unguarded pulse, not a critical. Guard decreases once
+    // before each movement, including the order tick and the impact tick.
+    private boolean canWinRace(Duel.Fighter self, Duel.Fighter enemy, int tick, int strike, int marks) {
+        int pulse = DefensePlan.basicTime(Loadout.LASER);
+        if (pulse >= strike || strike >= Loadout.LASER.windup || tick + strike > Duel.LIMIT
+                || rival.guard > pulse + 1 || !self.kit.malletLethal(tick + strike, marks)) return false;
+        double power = Loadout.LASER.power * (1 - 0.2 * Rework.dispersion(gap));
+        return enemy.hp <= Rework.amount(power, enemy.kind.armor, tick + pulse, true);
+    }
+
     Pilot.Order opening(Duel.Fighter self, Duel.Fighter enemy, int tick) {
         int held = tick - fullAt;
         if (enemy.kind == Machine.HAMMER) {
-            if (rival.casting == Duel.SPECIAL) return Pilot.Order.INTERRUPT_RISK;
-            // The gauge is public only in whole EU. A nearly full hammer can be
-            // a few ticks faster than this estimate, especially during an approach.
-            int energy = (int) Math.ceil((100 - rival.energy) * 400.0 / Loadout.HAMMER.natural);
+            int energy = Rework.estimatedDelay(rival.lastFreeEnergy, Loadout.HAMMER);
             int available = Math.max(Math.max(rival.recovery, rival.guard), Math.max(rival.stun, rival.dodge)) - 1;
-            if (rival.casting == Duel.NORMAL) available = rival.windup + Loadout.HAMMER.interval - 8;
+            if (lifting) {
+                int lift = rival.basicAge >= 2 ? rival.windup : Loadout.HAMMER.preparation(0, 0);
+                available = lift + Loadout.HAMMER.interval - Loadout.HAMMER.preparation(0, 0);
+            }
+            if (!lifting && energy >= Loadout.LASER.windup && gap <= Loadout.LASER.reach) {
+                // A hammer can start an ordinary attack while guarding. Its
+                // recovery is paused while it is stunned, not while guarding.
+                int ready = Math.max(0, rival.stun - 1) + Math.max(0, rival.recovery - 1);
+                int melee = Math.max(ready, (int) Math.ceil(travelTime(enemy.kind, tick)));
+                int strike = melee + DefensePlan.basicTime(Loadout.HAMMER);
+                // Keep the charge and take a pulse if it can land before a probable lethal reply.
+                // For a longer recovery only count an unboosted blow, and only
+                // if we're in range or already entering it on the observed course.
+                Movement other = enemy.motion;
+                double closing = (body.x - body.prevX - (other.x - other.prevX)) * body.faceX
+                    + (body.z - body.prevZ - (other.z - other.prevZ)) * body.faceZ;
+                boolean close = gap - 4 * Math.max(0, closing) <= Loadout.HAMMER.reach
+                    && strike < Loadout.LASER.windup;
+                boolean imminent = melee <= ThreatForecast.HORIZON;
+                int marks = imminent ? rival.stacks : 0;
+                if (imminent || close) {
+                    if (self.hp <= Rework.malletDamage(self.kind, marks, tick + strike)) {
+                        return strike > DefensePlan.basicTime(Loadout.LASER) ? Pilot.Order.BASIC : Pilot.Order.LETHAL;
+                    }
+                    if (canWinRace(self, enemy, tick, strike, marks)) return Pilot.Order.BASIC;
+                }
+            }
             double speed = Machine.HAMMER.speed * (tick - rival.rushSeen > 42 ? 1.99 : 1.4);
             int approach = (int) Math.ceil((gap - Loadout.HAMMER.specialReach + bias) / speed);
             margin = Math.max(energy, Math.max(available, approach)) + Loadout.HAMMER.windup - Loadout.LASER.windup;
             if (margin < 0 || margin < 2 && held < 12 || margin < 6 && gap < 5 && held < 6) return Pilot.Order.INTERRUPT_RISK;
         }
         if (gap < 6 && held < 16 && (crossing > 0 || burst > 0 || rest < 8 && room > 7)) return Pilot.Order.REPOSITION;
+        if (stayMobile && gap <= Loadout.LASER.reach) return Pilot.Order.BASIC;
         return Pilot.Order.SPECIAL;
     }
 }

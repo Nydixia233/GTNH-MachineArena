@@ -1,0 +1,13 @@
+version,actor,side,games,wins,behind,afterWin,lastHeavyHitWhenBehindAndWon,lastHeavyWasKo,interruptedEnemyAfterBehindAndWon,medianFromLastHeavyToWin,oldHammerComebackSameSeat,oldStillBehind,oldBehindWins,oldBehindDraws,oldWithoutBehindWins,oldWithoutBehindDraws
+2.1.0,hammer,1,1250,508,404,78,78,6,62,202.5,78,78,78,0,0,0
+2.1.0,hammer,-1,1250,496,377,67,67,2,57,202,67,67,67,0,0,0
+2.1.0,hammer,0,2500,1004,781,145,145,8,119,202,145,145,145,0,0,0
+2.1.0,laser,1,1250,748,94,27,27,18,0,0,,,,,,
+2.1.0,laser,-1,1250,739,90,11,11,9,0,0,,,,,,
+2.1.0,laser,0,2500,1487,184,38,38,27,0,0.0,,,,,,
+rc.10,hammer,1,1250,474,507,12,12,0,1,61.0,78,31,1,0,28,1
+rc.10,hammer,-1,1250,442,508,8,8,1,0,63.5,67,28,0,0,22,0
+rc.10,hammer,0,2500,916,1015,20,20,1,1,61.5,145,59,1,0,50,1
+rc.10,laser,1,1250,806,209,25,25,3,0,167,,,,,,
+rc.10,laser,-1,1250,772,218,15,15,1,0,163,,,,,,
+rc.10,laser,0,2500,1578,427,40,40,4,0,165.5,,,,,,

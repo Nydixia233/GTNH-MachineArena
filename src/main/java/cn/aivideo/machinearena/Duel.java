@@ -30,6 +30,7 @@ public final class Duel {
     public int endedAt = -1;
     public int slowFrame = -1;
     private int lastPeak = NEVER;
+    private final boolean observeBeforeOrders;
 
     public static double radius(Machine a, Machine b) {
         return Math.ceil(15 + a.bodyRadius + b.bodyRadius);
@@ -46,6 +47,7 @@ public final class Duel {
     Duel(Machine first, Machine second, long seed, Rules rules, DoubleSupplier rolls) {
         if (!rules.accepts(first) || !rules.accepts(second)) throw new IllegalArgumentException("规则与选机不符");
         this.rules = rules;
+        observeBeforeOrders = rules == Rules.REWORK && (first == Machine.LASER || second == Machine.LASER);
         radius = radius(first, second);
         // Movement has its own streams. A miss does not reroll either pilot's next waypoint.
         left = new Fighter(first, 1, rolls, new ReplayRolls(seed ^ 0x32e6da49), radius, rules);
@@ -84,14 +86,14 @@ public final class Duel {
         double clearance = rules == Rules.REWORK ? a.kind.bodyRadius + b.kind.bodyRadius + 0.55
             : (left.kind.depth + right.kind.depth) * 0.5;
         double gap = Math.sqrt(Movement.square(a.x - b.x, a.z - b.z)) - clearance;
-        if (rules == Rules.REWORK) {
-            a.pilot.observe(right, tick);
-            b.pilot.observe(left, tick);
-        }
+        if (observeBeforeOrders) observePilots();
         boolean firstOpening = rules == Rules.CLASSIC || left.kind.tactic.opening(left, right, gap);
         boolean secondOpening = rules == Rules.CLASSIC || right.kind.tactic.opening(right, left, gap);
         left.prepare(gap, tick, firstOpening);
         right.prepare(gap, tick, secondOpening);
+        // Matchups without a coordinated pilot still prepare both attacks before
+        // either steering decision, preserving the existing rules for those pairs.
+        if (rules == Rules.REWORK && !observeBeforeOrders) observePilots();
         a.steer(left, right, gap, tick);
         b.steer(right, left, gap, tick);
         Movement.advance(a, b);
@@ -119,6 +121,11 @@ public final class Duel {
             left.finish(comparison);
             right.finish(-comparison);
         }
+    }
+
+    private void observePilots() {
+        left.motion.pilot.observe(right, tick);
+        right.motion.pilot.observe(left, tick);
     }
 
     public static final class Fighter {

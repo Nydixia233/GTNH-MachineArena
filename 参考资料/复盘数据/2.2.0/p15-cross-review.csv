@@ -1,0 +1,9 @@
+pool,opponent,fights,starts,pairs,headingChanged,bothLockChanged,missToHit,hitToMiss,missToEnd
+cross,all,7500,21354,15685,3658,3639,30,20,1
+cross,hammer,2500,7406,4267,1226,1226,8,8,0
+cross,cutter,2500,6535,5145,1117,1099,18,6,1
+cross,mixer,2500,7413,6273,1315,1314,4,6,0
+actualCross,all,28,82,54,16,16,0,0,0
+actualCross,hammer,15,44,26,9,9,0,0,0
+actualCross,cutter,7,20,14,4,4,0,0,0
+actualCross,mixer,6,18,14,3,3,0,0,0

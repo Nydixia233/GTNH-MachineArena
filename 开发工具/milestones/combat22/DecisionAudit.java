@@ -81,17 +81,27 @@ public final class DecisionAudit {
         return ((int) Math.round(m.x * 256) << 16) | ((int) Math.round(m.z * 256) & 0xffff);
     }
 
-    // Same columns as ArenaProbe.stateTick, plus the two ongoing cast start ticks.
-    private static void frames(Machine gold, Machine blue, int seed, boolean film) {
-        Duel duel = new Duel(gold, blue, seed, Rules.REWORK);
-        FilmPlan plan = film ? new FilmPlan(gold, blue, seed, Rules.REWORK) : null;
+    // The four-argument form keeps the first capture format. Supplying
+    // the rules appends the actual server frame, identity and combat cues.
+    private static void frames(Machine gold, Machine blue, int seed, boolean film, Rules rules, boolean extended) {
+        Duel duel = new Duel(gold, blue, seed, rules);
+        FilmPlan plan = film ? new FilmPlan(gold, blue, seed, rules) : null;
         int tail = film ? FilmPlan.OUTRO : Duel.AFTERMATH;
         Duel.Fighter a = duel.left, b = duel.right;
         for (int index = 0; ; index++) {
-            System.out.printf(Locale.ROOT, "%d %d %d %d %d %d %d %d %d %d %d %d %d %d %d%n",
+            String extra = "";
+            if (extended) {
+                extra = " " + index + " " + (film ? plan.frames : 0) + " " + (film ? index : 0)
+                    + " " + seed + " " + gold.controller + " " + blue.controller + " " + rules.ordinal()
+                    + " " + a.casting + " " + b.casting + " " + a.windup + " " + b.windup
+                    + " " + a.interrupted + " " + b.interrupted + " " + a.released + " " + b.released
+                    + " " + a.lastHit + " " + b.lastHit + " " + a.result + " " + b.result;
+                if (duel.endedAt >= 0 && duel.tick == duel.endedAt + tail) extra += report(a) + report(b);
+            }
+            System.out.printf(Locale.ROOT, "%d %d %d %d %d %d %d %d %d %d %d %d %d %d %d%s%n",
                 duel.tick, pose(a.motion), pose(b.motion), a.hp, b.hp, duel.slowFrame,
                 a.energy(), b.energy(), a.lastStrike, b.lastStrike, a.lastSpecial, b.lastSpecial,
-                duel.endedAt, a.castStart, b.castStart);
+                duel.endedAt, a.castStart, b.castStart, extra);
             if (duel.endedAt >= 0 && duel.tick >= duel.endedAt + tail) {
                 if (film && plan.frames != index) throw new AssertionError("Film length mismatch");
                 return;
@@ -99,6 +109,11 @@ public final class DecisionAudit {
             int steps = film ? plan.steps(index) : 1;
             for (int step = 0; step < steps; step++) duel.step();
         }
+    }
+
+    private static String report(Duel.Fighter fighter) {
+        String[] fields = fighter.stats.encode().split(",");
+        return " " + fields.length + " " + String.join(" ", fields);
     }
 
     // Change only availability of active defense for one impact. Walking and
@@ -128,15 +143,16 @@ public final class DecisionAudit {
     }
 
     public static void main(String[] args) {
-        if (args.length < 3) throw new IllegalArgumentException("gold blue seed [frames|film|side/from/to ...]");
+        if (args.length < 3) throw new IllegalArgumentException("gold blue seed [frames|film [RULES]|side/from/to ...]");
         Machine gold = Machine.byName(args[0]), blue = Machine.byName(args[1]);
         int seed = Integer.parseInt(args[2]);
         if (args.length == 3) {
             trace(gold, blue, seed);
             return;
         }
-        if (args.length == 4 && (args[3].equals("frames") || args[3].equals("film"))) {
-            frames(gold, blue, seed, args[3].equals("film"));
+        if (args.length <= 5 && (args[3].equals("frames") || args[3].equals("film"))) {
+            Rules rules = args.length == 5 ? Rules.valueOf(args[4]) : Rules.REWORK;
+            frames(gold, blue, seed, args[3].equals("film"), rules, args.length == 5);
             return;
         }
         System.out.println("side,start,impact,branch,dash,tick,loss,stun,interrupted,x,z,incoming");

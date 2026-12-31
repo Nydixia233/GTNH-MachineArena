@@ -15,7 +15,7 @@ final class HammerPlan {
     private boolean charging;
     int rest, cutAt = -1, lead, advantage, noticed = -1, eta;
     double dx, dz, targetX, targetZ, gain;
-    boolean reserve;
+    boolean reserve, waitForContact;
     // Package-local controls for replaying just one tactical decision from the same prefix.
     boolean intercept = true, readFocus = true, direct;
     Mode mode = Mode.CLOSE;
@@ -31,8 +31,9 @@ final class HammerPlan {
         return self.energy() < Duel.MAX_EU && charging && advantage > 0;
     }
 
-    void steer(Duel.Fighter self, Movement other, double gap, int tick, boolean signal, boolean ready,
+    void steer(Duel.Fighter self, Duel.Fighter enemy, double gap, int tick, boolean signal, boolean ready,
                double variation, int flank) {
+        Movement other = enemy.motion;
         if (rest > 0) rest--;
         if (burst > 0) burst--;
         if (retreat > 0) retreat--;
@@ -53,7 +54,11 @@ final class HammerPlan {
         if (charging) retreat = 0;
         double closing = (body.vx - rival.vx) * body.faceX + (body.vz - rival.vz) * body.faceZ;
         boolean canReach = gap - self.kit.reach() <= 5 + 8 * closing;
+        waitForContact = false;
         if (ready && rest == 0 && (punish && gap > 2 || !charging && !reserve && gap > 5 && canReach)) {
+            // A retreating target at the tip of a loaded mallet can leave
+            // before it lands. Let this first surge step close the gap.
+            waitForContact = !punish && gap > Loadout.HAMMER.reach && closing < 0;
             burst = punish ? 13 : 10;
             rest = 54;
             retreat = 0;
@@ -85,7 +90,10 @@ final class HammerPlan {
             dz = aimZ * pace;
             return;
         }
-        double forward = gap - (punish ? 0.4 : 2.2 + variation * 0.7);
+        // Close for a possible finishing blow, but keep the usual reset after a hit.
+        int impact = tick + DefensePlan.basicTime(Loadout.HAMMER);
+        boolean finish = enemy.hp <= Rework.malletDamage(enemy.kind, self.kit.stacks, impact);
+        double forward = gap - (punish || finish ? 0.4 : 2.2 + variation * 0.7);
         double side = direct ? 0 : flank * 0.42 + across;
         if (retreat > 0) {
             forward = -0.71;
@@ -103,14 +111,20 @@ final class HammerPlan {
         // Gap is checked before movement. Reaching the circle after this move
         // makes the next tick the earliest possible start.
         int recovery = Rules.REWORK.recoveryTime(tick, self.chill, self.recoveryLeft());
-        if (self.casting == Duel.NORMAL) recovery += self.windup + Loadout.HAMMER.interval - 8;
-        int free = Math.max(recovery, Math.max(body.dodge, body.guard));
-        int ready = Math.max(free, self.kit.naturalDelay());
+        // Attack recovery keeps us from swinging, but not from starting a surge.
+        // A mallet still winding up must be released before we can surge.
+        int defense = Math.max(body.dodge, body.guard);
+        int rushAt = Math.max(rest, defense);
+        if (self.casting == Duel.NORMAL) {
+            recovery += self.windup + Loadout.HAMMER.interval - Loadout.HAMMER.preparation(0, 0);
+            rushAt = Math.max(rushAt, self.windup + 1);
+        }
+        int ready = Math.max(Math.max(recovery, defense), self.kit.naturalDelay());
         double need = gap - Loadout.HAMMER.specialReach;
         double velocity = body.vx * body.faceX + body.vz * body.faceZ;
         int enter = 0;
         while (need > 0 && enter < 20) {
-            boolean rushing = enter < burst || enter >= Math.max(rest, free) && enter < Math.max(rest, free) + 13;
+            boolean rushing = enter < burst || enter >= rushAt && enter < rushAt + 13;
             double pace = body.kind.speed * (rushing ? 1.99 : 1.4);
             velocity += (pace - velocity) * 0.21;
             need -= velocity;

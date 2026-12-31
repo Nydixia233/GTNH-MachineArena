@@ -110,8 +110,9 @@ public final class Encounters {
     public static void main(String[] args) {
         System.out.println("seed,side,withdraw,cut,change,room,turn,directTurn,directionDifference,directChange,"
             + "laserStart,gap,margin,noticed,rush,earliest,slack,saved,hammerStart,impact,ignoreInterrupt,ignoreHit");
+        int first = args.length < 2 ? 0 : Integer.parseInt(args[1]);
         IntStream.range(0, Integer.parseInt(args[0]) * 2).parallel()
-            .mapToObj(i -> new Encounters(i / 2, (i & 1) == 0 ? 1 : -1, -1).sample())
+            .mapToObj(i -> new Encounters(first + i / 2, (i & 1) == 0 ? 1 : -1, -1).sample())
             .forEachOrdered(System.out::print);
     }
 }

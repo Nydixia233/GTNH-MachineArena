@@ -17,11 +17,20 @@ final class AttackFactory {
 
     private Projectile add(AttackShape shape, int tick, int part, int duration, double radius, int variant,
                            double x, double z, double endX, double endZ) {
+        return register(create(shape, tick, part, duration, radius, variant, x, z, endX, endZ));
+    }
+
+    private static Projectile create(AttackShape shape, int tick, int part, int duration, double radius, int variant,
+                                     double x, double z, double endX, double endZ) {
         Projectile shot = new Projectile(tick, part, x, z, (endX - x) / duration, (endZ - z) / duration, duration);
         shot.shape = shape;
         shot.radius = radius;
         shot.variant = variant;
         shot.roll = 1;
+        return shot;
+    }
+
+    private Projectile register(Projectile shot) {
         owner.shots.add(shot);
         owner.shotRevision++;
         return shot;
@@ -30,6 +39,10 @@ final class AttackFactory {
     // A wide, shallow machine has a large turning circle. Extend the visible tool across that
     // clearance, then measure its extra reach against the opponent's actual rotating casing.
     double reach(Movement target, double extra) {
+        return reach(body, target, extra);
+    }
+
+    private static double reach(Footprint body, Footprint target, double extra) {
         return body.kind.bodyRadius + target.kind.bodyRadius + 0.55 - target.kind.depth * 0.5 + extra;
     }
 
@@ -41,10 +54,15 @@ final class AttackFactory {
     }
 
     Projectile mallet(Movement target, int tick, double extra, boolean loaded) {
-        double extension = reach(target, extra) - 1.65;
+        return register(mallet(body, target, tick, extra, loaded));
+    }
+
+    // The forecast projects both machines to release before it can fix the point of contact.
+    static Projectile mallet(Footprint body, Footprint target, int tick, double extra, boolean loaded) {
+        double extension = reach(body, target, extra) - 1.65;
         double contact = Math.sqrt(square(target.x - body.x, target.z - body.z)) - target.kind.depth * 0.5;
         double distance = Math.min(extension, contact + 0.7);
-        return add(MALLET, tick, 0, 2, 1.65, loaded ? 1 : 0, body.x, body.z,
+        return create(MALLET, tick, 0, 2, 1.65, loaded ? 1 : 0, body.x, body.z,
             body.x + body.faceX * distance, body.z + body.faceZ * distance);
     }
 

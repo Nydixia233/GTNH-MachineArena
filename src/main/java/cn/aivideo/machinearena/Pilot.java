@@ -13,7 +13,13 @@ final class Pilot {
     DefensePlan defense;
     final Observation rival = new Observation();
     boolean coordinated;
+    boolean expectMallet;
+    int evadedMalletAt = -1;
     Order order;
+    // Used only by a replay to compare legal attacks at one full-charge decision.
+    Order replayAttack;
+    // Reflect the random lateral preference, preserving the draw order and wall constraints.
+    boolean mirrorFlank;
 
     enum Order {
         BUSY, BASIC, SPECIAL, FINISH_DEFENSE, LOCKED_ATTACK, LETHAL, REPOSITION, INTERRUPT_RISK,
@@ -42,6 +48,7 @@ final class Pilot {
     private void course(double lateralRoom) {
         variation = roll() * 2 - 1;
         flank = roll() < 0.5 ? 1 : -1;
+        if (mirrorFlank) flank = -flank;
         if (Math.abs(lateralRoom) > 0.48 * body.limit) flank = lateralRoom > 0 ? 1 : -1;
         turn = 27 + (int) (roll() * 33);
         avoidance.reaction = body.kind.tactic.reaction + (int) (roll() * 3);
@@ -59,15 +66,22 @@ final class Pilot {
         Movement other = enemy.motion;
         double across = (other.z - other.prevZ) * body.faceX - (other.x - other.prevX) * body.faceZ;
         pace = body.kind.speed;
-        boolean charging = rival.charging(coordinated ? avoidance.reaction : 1);
+        boolean charging = coordinated ? rival.charging(avoidance.reaction) : rival.casting == Duel.SPECIAL;
         boolean ready = self.casting == Duel.NONE && body.guard == 0 && body.dodge == 0;
         if (laser != null && enemy.kind.kit.melee()) {
-            laser.steer(self, enemy, gap, tick, ready, variation, flank);
+            boolean heavy = enemy.kind == Machine.HAMMER ? charging : rival.casting == Duel.SPECIAL;
+            laser.steer(self, enemy, gap, tick, ready, heavy, variation, flank);
+            // A lethal mallet may leave only two flight ticks. Recognize the visible lift
+            // before committing to a long charge. Its aim is still free until release.
+            expectMallet = self.energy() == Duel.MAX_EU && enemy.kind == Machine.HAMMER
+                && rival.casting == Duel.NORMAL
+                && rival.basicAge >= 2 && laser.contact <= rival.windup + 1
+                && self.kit.malletLethal(tick + rival.windup + 1, rival.stacks);
             avoidance.drive(self, enemy, tick, laser.dx, laser.dz);
             return;
         }
         if (hammer != null && coordinated) {
-            hammer.steer(self, other, gap, tick, charging, ready, variation, flank);
+            hammer.steer(self, enemy, gap, tick, charging, ready, variation, flank);
             avoidance.drive(self, enemy, tick, hammer.dx, hammer.dz);
             return;
         }
@@ -200,16 +214,24 @@ final class Pilot {
 
     // Decide after the defensive move is known, before either body advances.
     void commit(Duel.Fighter self, Duel.Fighter enemy, int tick, boolean escaping) {
+        Order override = replayAttack;
+        replayAttack = null;
         if (!self.canStart()) return;
         if (defense != null && tick < defense.counterUntil) {
             order = Order.COUNTER;
         } else if (hammer != null && hammer.savingSwing(self)) {
             order = Order.SAVE_SWING;
+        } else if (hammer != null && hammer.waitForContact && self.energy() < Duel.MAX_EU) {
+            order = Order.REPOSITION;
         } else if (self.energy() < Duel.MAX_EU) {
             order = Order.BASIC;
         } else if (escaping || body.dodge > 0 || body.guard > 0) {
             order = Order.FINISH_DEFENSE;
-        } else if (enemy.hp <= kit.power * 0.45 && inBasicRange(self, enemy)) {
+        } else if (override == Order.SPECIAL || override == Order.BASIC && inBasicRange(self, enemy)) {
+            order = override;
+        } else if (expectMallet) {
+            order = Order.LETHAL;
+        } else if (canFinish(self, enemy, tick)) {
             // A short attack can end a duel before the long wind-up would finish.
             order = Order.FINISH;
         } else {
@@ -220,7 +242,35 @@ final class Pilot {
         } else self.waitForOpening();
     }
 
-    private boolean inBasicRange(Duel.Fighter self, Duel.Fighter enemy) {
+    private boolean canFinish(Duel.Fighter self, Duel.Fighter enemy, int tick) {
+        if (!inBasicRange(self, enemy)) return false;
+        if (hammer == null && enemy.kind != Machine.HAMMER) {
+            return enemy.hp <= kit.power * 0.45;
+        }
+        int preparation = kit.preparation(self.kit.boost, self.kit.stacks);
+        int delay = preparation + DefensePlan.flight(kit);
+        int impact = tick + delay;
+        if (impact > Duel.LIMIT) return false;
+        boolean hammerLocked = laser != null && rival.charging(avoidance.reaction);
+        if (hammerLocked && rival.windup - 1 < preparation) return false;
+        // Usually assume a glancing hit. When a single pulse could end the
+        // fight, take a chance on the last observed closing speed instead.
+        double power = kit.power * (hammer != null ? 0.70 : 0.80);
+        if (hammer != null && self.hp <= Rework.amount(Loadout.LASER.power, self.kind.armor, impact, true)) {
+            double drift = rival.vx * body.faceX + rival.vz * body.faceZ;
+            power = kit.power * Math.max(0.70, Math.min(1.32, 1.0 - 1.24 * drift));
+        }
+        if (hammer != null && self.kit.stacks > 0) power += 13;
+        int estimate = Rework.amount(power * 0.90, enemy.kind.armor, impact, true);
+        // Guard cannot start before the end of the opposing wind-up. On the release
+        // tick both sides steer before firing, so that tick is still locked.
+        if (laser != null && (!hammerLocked || rival.windup - 1 < delay || rival.guard > delay + 1)) {
+            estimate = enemy.kit.guardDamage(AttackShape.BEAM, estimate);
+        }
+        return enemy.hp <= estimate;
+    }
+
+    boolean inBasicRange(Duel.Fighter self, Duel.Fighter enemy) {
         double reach = self.kit.basicReach() + self.kind.bodyRadius + enemy.kind.bodyRadius + 0.55;
         return square(body.x - enemy.motion.x, body.z - enemy.motion.z) <= reach * reach;
     }
@@ -231,11 +281,29 @@ final class Pilot {
             Projectile shot = enemy.shots.get(i);
             if (shot.finished >= 0 || shot.fired >= tick) continue;
             if (shot.shape.locked()) return Order.LOCKED_ATTACK;
-            if (shot.part == 0 && self.kit.threatenedByBasic(enemy.kind, tick, rival.stacks)) return Order.LETHAL;
+            if (shot.part == 0 && self.kit.threatenedByBasic(enemy.kind, shot, tick, rival.stacks)) return Order.LETHAL;
         }
         if (enemy.kind == Machine.HAMMER && rival.charging(avoidance.reaction)) return Order.LOCKED_ATTACK;
+        if (hammer != null || enemy.kind == Machine.HAMMER) {
+            if (tick + kit.windup > Duel.LIMIT) {
+                int delay = DefensePlan.basicTime(kit);
+                return tick + delay <= Duel.LIMIT && inBasicRange(self, enemy) ? Order.BASIC : Order.TOO_LATE;
+            }
+            if (laser != null && lastPulseCanLead(self, enemy, tick)) return Order.BASIC;
+        }
         if (laser != null && enemy.kind.kit.melee()) return laser.opening(self, enemy, tick);
         return Order.SPECIAL;
+    }
+
+    // On the final attack cycle a pulse can win on remaining health while
+    // the hammer recovers, keeping the drive free for the last exchange.
+    private boolean lastPulseCanLead(Duel.Fighter self, Duel.Fighter enemy, int tick) {
+        int delay = DefensePlan.basicTime(kit);
+        if (tick + delay + kit.interval <= Duel.LIMIT || rival.recovery <= delay
+                || rival.guard > delay + 1 || !inBasicRange(self, enemy)) return false;
+        int pulse = Rework.amount(kit.power * 0.8 * 0.9, enemy.kind.armor, tick + delay, true);
+        long deficit = (long) enemy.hp * self.kind.health - (long) self.hp * enemy.kind.health;
+        return deficit >= 0 && deficit < (long) pulse * self.kind.health;
     }
 
     // Commit to a course in arena coordinates. A turn of the rival must not drag us back to the rim.

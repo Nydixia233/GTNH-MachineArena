@@ -15,7 +15,8 @@ public final class SlamAudit {
     private int lock, impact, decision, selected, firstDash, hp, until;
     private int original, predicted, alternatives, free, paid, noDash, controlLoss;
     private int predictedFree, predictedPaid, bestIndex, controlThrough, unassisted;
-    private double distance, casing;
+    private double distance, casing, edgeRisk, counter;
+    private int expectedImpact, riskierCounter;
     private int endedFirst;
     private int controlHp, controlRival;
     private final StringBuilder outcomes = new StringBuilder();
@@ -39,7 +40,9 @@ public final class SlamAudit {
         decision = firstDash = selected = bestIndex = -1;
         original = predicted = noDash = controlLoss = controlThrough = unassisted = -1;
         free = paid = predictedFree = predictedPaid = Integer.MAX_VALUE;
-        alternatives = endedFirst = 0;
+        alternatives = endedFirst = riskierCounter = 0;
+        expectedImpact = -1;
+        edgeRisk = counter = 0;
         controlHp = controlRival = -1;
         outcomes.setLength(0);
         hp = initialHp;
@@ -75,9 +78,13 @@ public final class SlamAudit {
         move = chosen.move.name();
         original = plan.paths[0].direct;
         predicted = chosen.direct;
+        edgeRisk = chosen.edgeRisk;
+        counter = chosen.counter;
+        expectedImpact = predictedTick(chosen);
         alternatives = plan.count;
         for (int i = 0; i < plan.count; i++) {
             DefensePlan.Path option = plan.paths[i];
+            if (option.direct == 0 && option.counter > 0 && option.edgeRisk > chosen.edgeRisk) riskierCounter++;
             if (option.active()) predictedPaid = Math.min(predictedPaid, option.direct);
             else predictedFree = Math.min(predictedFree, option.direct);
             if (!all) continue;
@@ -85,7 +92,8 @@ public final class SlamAudit {
             Duel.Fighter laser = victim(d), hammer = side == 1 ? d.left : d.right;
             if (i > 0) outcomes.append('|');
             outcomes.append(i).append(':').append(d.tick).append(':').append(laser.hp).append(':')
-                .append(hammer.hp).append(':').append(laser.stun).append(':').append(hammer.lastSpecial == impact ? 1 : 0);
+                .append(hammer.hp).append(':').append(laser.stun).append(':').append(hammer.lastSpecial == impact ? 1 : 0)
+                .append(':').append(option.direct).append(':').append(predictedTick(option));
             if (d.tick < impact) {
                 endedFirst++;
                 continue;
@@ -130,12 +138,16 @@ public final class SlamAudit {
         else group = "NO_GAIN";
         rows.append(String.format(Locale.ROOT,
             "%d,%d,%d,%d,%d,%s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%s,%b,%b,%b,"
-                + "%d,%d,%.5f,%.5f,%d,%d,%d,%d,%d,%s%n",
+                + "%d,%d,%.5f,%.5f,%d,%d,%d,%d,%d,%s,%d,%.5f,%.5f,%d%n",
             seed, side, lock, impact, decision, move, selected, firstDash, alternatives, hp, original, predicted,
             missing(predictedFree), missing(predictedPaid), missing(free), missing(paid), bestIndex, noDash, loss,
             until, Math.min(d.tick, until), controlLoss, continuingLoss, d.tick < until ? 1 : 0, group, hit, fatal, all,
             controlThrough, unassisted, distance, casing, endedFirst, victim(d).hp,
-            (side == 1 ? d.left : d.right).hp, controlHp, controlRival, outcomes));
+            (side == 1 ? d.left : d.right).hp, controlHp, controlRival, outcomes, expectedImpact, edgeRisk, counter, riskierCounter));
+    }
+
+    private int predictedTick(DefensePlan.Path option) {
+        return option.first == null ? -1 : decision + option.delay - 1;
     }
 
     private static int missing(int value) { return value == Integer.MAX_VALUE ? -1 : value; }
@@ -193,12 +205,13 @@ public final class SlamAudit {
 
     public static void main(String[] args) {
         boolean all = args.length > 1 && args[1].equals("all");
+        int first = args.length > 2 ? Integer.parseInt(args[2]) : 0;
         System.out.println("seed,side,lock,impact,decision,move,index,dash,count,hp,original,predicted,predictedFree,"
             + "predictedPaid,bestFree,bestPaid,bestIndex,noDash,loss,until,observedThrough,controlLoss,liveLoss,"
             + "shortened,group,hit,fatal,all,controlThrough,unassisted,centerDistance,rectDistance,endedFirst,"
-            + "liveHp,liveRival,controlHp,controlRival,outcomes");
+            + "liveHp,liveRival,controlHp,controlRival,outcomes,expectedImpact,edgeRisk,counter,riskierCounter");
         IntStream.range(0, Integer.parseInt(args[0]) * 2).parallel()
-            .mapToObj(i -> new SlamAudit(i / 2, (i & 1) == 0 ? 1 : -1, all).run())
+            .mapToObj(i -> new SlamAudit(first + i / 2, (i & 1) == 0 ? 1 : -1, all).run())
             .forEachOrdered(System.out::print);
     }
 }

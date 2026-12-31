@@ -7,6 +7,7 @@ import static cn.aivideo.machinearena.Duel.*;
 
 /** State owned by one rework fighter. Both sides resolve before controls and damage are applied. */
 final class Rework {
+    static final double SLAM_RECOIL = 0.94;
     private static final double SUCTION = 0.62;
     private static final int UNIT = 400;
     private static final int MAX_CHARGE = MAX_EU * UNIT;
@@ -37,6 +38,23 @@ final class Rework {
         return (MAX_CHARGE - charge + kit.natural - 1) / kit.natural;
     }
 
+    private int lossCharge(int oldLoss, int newLoss) {
+        int total = kit.onLoss * UNIT;
+        return newLoss * total / self.kind.health - oldLoss * total / self.kind.health;
+    }
+
+    boolean fullBeforeAttack(int delay, int incoming) {
+        int lost = self.kind.health - self.hp;
+        return charge + delay * kit.natural + lossCharge(lost, lost + incoming) >= MAX_CHARGE;
+    }
+
+    // The public meter truncates fractional EU. Use the midpoint of the visible
+    // interval and count this tick's natural gain before the rival can attack.
+    static int estimatedDelay(int displayed, Loadout kit) {
+        int missing = (MAX_EU - displayed) * UNIT - UNIT / 2;
+        return Math.max(0, (missing - 1) / kit.natural);
+    }
+
     private void gain(int units) {
         if (self.casting != SPECIAL) charge = Math.min(MAX_CHARGE, charge + units);
     }
@@ -46,15 +64,35 @@ final class Rework {
         return basicReach();
     }
 
-    double basicReach() {
-        if (kit == Loadout.HAMMER && stacks > 0) return kit.reach + 2;
+    double basicReach() { return basicReach(0, false); }
+
+    double basicReach(int incoming, boolean spentStack) {
+        if (kit == Loadout.HAMMER) {
+            int lost = self.kind.health - self.hp;
+            int projected = stacks + stacksFromLoss(lost, lost + incoming);
+            if (projected > (spentStack ? 1 : 0)) return kit.reach + 2;
+        }
         return kit.reach(boost);
     }
 
-    boolean threatenedByBasic(Machine attacker, int tick, int marks) {
-        double maximum = attacker.kit.power * 1.5;
-        if (attacker == Machine.HAMMER) maximum = (attacker.kit.power * 1.32 + (marks > 0 ? 13 : 0)) * 1.10 * 1.14;
-        return self.hp <= amount(maximum, self.kind.armor, tick, true);
+    private int stacksFromLoss(int oldLoss, int newLoss) {
+        return newLoss * 8 / self.kind.health - oldLoss * 8 / self.kind.health;
+    }
+
+    static int malletDamage(Machine target, int marks, int impact) {
+        return amount(Loadout.HAMMER.power + (marks > 0 ? 13 : 0), target.armor, impact, true);
+    }
+
+    boolean malletLethal(int impact, int marks) {
+        double maximum = (Loadout.HAMMER.power * 1.32 + (marks > 0 ? 13 : 0)) * 1.10 * 1.14;
+        return self.hp <= amount(maximum, self.kind.armor, impact, true);
+    }
+
+    boolean threatenedByBasic(Machine attacker, Projectile shot, int tick, int marks) {
+        // A mallet and a pulse settle on the last flight tick, even across an overclock step.
+        int contact = shot.shape == MALLET || shot.shape == BEAM ? shot.fired + (int) shot.duration : tick;
+        if (attacker == Machine.HAMMER) return malletLethal(contact, marks);
+        return self.hp <= amount(attacker.kit.power * 1.5, self.kind.armor, contact, true);
     }
 
     void advance(int tick, double gap) {
@@ -106,6 +144,9 @@ final class Rework {
         int interval = kit.interval(boost, stacks);
         nextRecovery = interval - kit.preparation(boost, stacks) + (int) (rolls.getAsDouble() * 3) - 1;
         Projectile basic = basic(tick, enemy.motion);
+        // A pre-emptive escape refers to this particular lift, even if the
+        // server did not have a locked projectile when the pilot dashed.
+        if (basic.shape == MALLET && enemy.motion.pilot.evadedMalletAt == tick) basic.evaded = true;
         basic.roll = 1 + (rolls.getAsDouble() * 2 - 1) * 0.10;
         if (kit == Loadout.CENTRIFUGE) {
             basic.roll *= 0.74 + Math.min(0.24, clearance(enemy) * 0.024);
@@ -453,14 +494,13 @@ final class Rework {
         burstDamage += self.damage;
         burstCritical |= self.hitCritical;
         int max = self.kind.health;
-        int total = kit.onLoss * UNIT;
-        gain(newLoss * total / max - oldLoss * total / max);
-        if (kit == Loadout.HAMMER) stacks += newLoss * 8 / max - oldLoss * 8 / max;
+        gain(lossCharge(oldLoss, newLoss));
+        if (kit == Loadout.HAMMER) stacks += stacksFromLoss(oldLoss, newLoss);
         if (kit == Loadout.ARC && newLoss * 6 / max > oldLoss * 6 / max) retaliate = true;
 
         Rework hit = attacker.kit;
         if (hit.pulled) self.motion.pull(attacker.motion.x, attacker.motion.z, SUCTION);
-        else self.motion.recoil(hit.slammed ? 0.94 : 0.045);
+        else self.motion.recoil(hit.slammed ? SLAM_RECOIL : 0.045);
         if (hit.shocked && boost == 0) {
             self.motion.dodge = 0;
             self.bound = 12;

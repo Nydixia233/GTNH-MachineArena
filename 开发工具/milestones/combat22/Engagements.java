@@ -105,13 +105,14 @@ public final class Engagements {
 
     public static void main(String[] args) {
         boolean fixed = args[0].equals("fixed");
+        int first = !fixed && args.length > 1 ? Integer.parseInt(args[1]) : 0;
         System.out.println("opponent,seed,meleeSide,endTick,laserHp,enemyHp,laserScore,samples,far,near,rim,wall,"
             + "longestRim,escapes,basics,farShots,farHits,firstCast,casts,closeCasts,wait,maxWait,defenseConflict,"
             + "afterHammer,interrupted,laterHammer,sameRelease,released,missed,farRelease,slams,stuns,slamTickLoss");
         for (Machine rival : RIVALS) {
             int count = fixed ? (rival == HAMMER ? 31 : 10) : Integer.parseInt(args[0]);
             IntStream.range(0, count * 2).parallel().mapToObj(i -> {
-                int seed = fixed && i / 2 == 30 ? 467 : i / 2;
+                int seed = fixed && i / 2 == 30 ? 467 : first + i / 2;
                 return new Engagements(rival, seed, (i & 1) != 0).play(seed);
             }).forEachOrdered(System.out::println);
         }

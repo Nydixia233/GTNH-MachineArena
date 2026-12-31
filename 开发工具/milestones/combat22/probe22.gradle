@@ -1,0 +1,17 @@
+// Use a separate checkout of the build files and the candidate's development JAR.
+allprojects {
+    afterEvaluate { project ->
+        def script = gradle.startParameter.initScripts.find { it.name == 'probe22.gradle' }
+        def combat = script.parentFile
+        def probe = new File(combat, '../../v040/probe')
+        def candidate = project.file(project.property('arenaDevJar'))
+        if (!candidate.isFile() || !new File(probe, 'ArenaProbe.java').isFile()) {
+            throw new GradleException('Missing development JAR or ArenaProbe source')
+        }
+        sourceSets.main.java.setSrcDirs([probe, combat])
+        sourceSets.main.java.include('ArenaProbe.java', 'MatchTrace.java')
+        sourceSets.main.resources.setSrcDirs([])
+        dependencies.add('compileOnly', files(candidate))
+        base.archivesName.set('ArenaProbe')
+    }
+}

@@ -1,0 +1,5 @@
+opponent,actor,games,fullWithDecisionTick,fullAfterSettlementOnly,partial,casts,dead,survived,waiting,waitedThenCast,waitedThenDied,maxWait,inDefense,lockWait,lockCast,riskWait,riskCast,lethalWait,waitTicks
+hammer,laser,5000,14951,32,163,14812,11,128,3620,3610,2,48,1561,1129,1129,777,773,2,37262
+hammer,hammer,5000,16853,187,64,16548,126,179,1704,1645,55,32,1657,0,0,264,262,46,21468
+cutter,laser,5000,13345,110,185,13069,121,155,3521,3508,10,22,732,0,0,0,0,38,24079
+mixer,laser,5000,14866,0,416,14825,7,34,10013,10010,3,38,1836,0,0,0,0,3,91925

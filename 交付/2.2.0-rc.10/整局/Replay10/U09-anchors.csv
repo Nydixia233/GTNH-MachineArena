@@ -1,0 +1,8 @@
+tick,side,sample,frame,confidence,used,offsetMs,residualMs,renderedTick,reason,secondMs,secondConfidence
+184,0,blade_charge,882,0.9122,1,7.404,0.0,184,ok,-163.957,0.09782
+242,1,v2_laser_focus,1080,0.94052,1,0.601,-6.803,242,ok,86.497,0.38066
+620,0,blade_charge,2214,0.97936,1,7.177,-0.227,620,ok,-200.782,0.10074
+975,1,v2_laser_focus,3303,0.97674,1,7.063,-0.34,975,ok,92.959,0.37917
+1034,0,blade_charge,3480,0.93855,1,9.218,1.814,1034,ok,-190.805,0.13834
+1476,0,blade_charge,4830,0.9625,1,7.404,0.0,1476,ok,-140.828,0.12496
+1712,1,v2_laser_focus,5562,0.98613,1,10.351,2.948,1712,ok,96.247,0.36891

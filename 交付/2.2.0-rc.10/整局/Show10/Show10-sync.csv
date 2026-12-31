@@ -1,0 +1,5 @@
+name,gold,blue,seed,mode,startFrame,frames,audioStart,anchors,maxResidualMs
+K01,laser,hammer,1361,normal,151,6912,75.28127,10,43.2
+K02,hammer,laser,7046,normal,151,6645,196.782914,10,8.45
+K03,hammer,laser,31487,normal,151,6490,313.819478,10,12.7
+K04,hammer,laser,4889,normal,149,6832,428.278435,12,15.31

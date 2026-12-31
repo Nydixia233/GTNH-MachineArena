@@ -1,0 +1,13 @@
+name,gold,blue,seed,mode,startFrame,frames,audioStart,anchors,maxResidualMs
+U01,hammer,laser,343020,normal,151,6813,77.1578,12,42.97
+U02,laser,hammer,194530,normal,152,6483,197.015057,11,10.43
+U03,hammer,laser,937040,normal,150,6309,311.361995,11,9.64
+U04,laser,hammer,803192,normal,152,6254,422.813016,12,9.07
+U05,hammer,laser,48514,normal,151,6483,533.360068,11,9.86
+U06,laser,hammer,359579,normal,150,6990,647.692381,9,15.99
+U07,cutter,laser,384956,normal,151,6202,770.504059,8,14.29
+U08,laser,cutter,38384,normal,151,6417,880.157347,8,7.14
+U09,cutter,laser,130513,normal,150,6087,993.409161,7,6.8
+U10,laser,mixer,563523,normal,152,6810,1101.15678,8,16.33
+U11,mixer,laser,35574,normal,151,6423,1220.960181,10,5.22
+U12,laser,mixer,917685,normal,150,6729,1334.308254,8,14.4
