@@ -1,0 +1,5 @@
+case,tick,actor,hp,energy,rivalEU,rivalCast,route,move,order,count,expected,worst,counter,strike,reply,eligible,readyAfterExit,started,fired,landed,firstHurt,firstLoss,atStartLoss,atHitLoss,atHitDealt,roomAtHit,nextDodge,through,actualEnd,totalLoss,totalDealt,bound,guard,stun,etch,etchHit,survived,defendedAgain,nextMove,finalHP,finalEnemyHP,result
+321/-1/1873/hammer,1873,hammer,91,62,97,0,0,CONTINUE,BUSY,34,64,81,0.00,-1,-1,1898,1898,1898,1906,1908,1877,59,59,59,122,16.2704,-1,1963,1935,91,122,0,20,0,1935,1,false,1929,GUARD,0,173,2
+321/-1/1873/hammer/21,1873,hammer,91,62,97,0,21,DASH,BUSY,34,0,0,0.00,-1,-1,1898,1898,1898,1906,-1,1943,91,0,-1,-1,-1.0000,1941,1963,1943,91,63,0,20,0,1943,1,false,1941,GUARD,0,232,2
+457/1/1869/hammer,1869,hammer,86,83,98,0,0,CONTINUE,BUSY,34,64,80,0.00,-1,-1,1879,1879,1879,1887,1889,1873,63,63,63,51,16.1655,-1,1959,1959,86,115,0,0,0,1929,0,false,1923,DASH,0,163,2
+457/1/1869/hammer/28,1869,hammer,86,83,98,0,28,DASH,BUSY,34,0,0,0.00,-1,-1,1890,1890,1890,1898,-1,1937,86,0,-1,-1,-1.0000,1952,1959,1937,86,71,0,0,0,1937,1,false,-1,null,0,207,2

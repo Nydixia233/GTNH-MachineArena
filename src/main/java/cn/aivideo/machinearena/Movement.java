@@ -3,24 +3,19 @@ package cn.aivideo.machinearena;
 import java.util.function.DoubleSupplier;
 
 /** Horizontal arena coordinates. Both pilots plan before either position is committed. */
-final class Movement extends Footprint {
+final class Movement extends MotionState {
     final Pilot pilot;
-    final double limit;
     final DoubleSupplier random;
     private final Rules rules;
-    double prevX, prevZ, prevFaceX, prevFaceZ;
     int dodge, evadeIn, guard;
 
     private int turnIn, reaction;
     private double goalX, goalZ, spacing, flank;
-    double vx, vz, kickX, kickZ;
     private double evadeX, evadeZ;
-    static final double DRAG = 0.72;
 
     Movement(Machine kind, int side, double radius, DoubleSupplier random, Rules rules) {
-        super(kind);
+        super(kind, radius - kind.bodyRadius - 0.45);
         this.rules = rules;
-        this.limit = radius - kind.bodyRadius - 0.45;
         this.random = random;
         prevX = x = -side * limit * 0.68;
         prevFaceX = faceX = side;
@@ -123,77 +118,9 @@ final class Movement extends Footprint {
         turnIn = dodge;
     }
 
-    void accelerate(double dx, double dz, double steering) {
-        vx += (dx - vx) * steering;
-        vz += (dz - vz) * steering;
-    }
-
-    void recoil(double force) {
-        kickX = -faceX * force;
-        kickZ = -faceZ * force;
-    }
-
-    void pull(double targetX, double targetZ, double force) {
-        double dx = targetX - x, dz = targetZ - z;
-        double factor = Math.min(0.33, force / Math.max(0.01, Math.sqrt(square(dx, dz))));
-        kickX = dx * factor;
-        kickZ = dz * factor;
-    }
-
     void deflect(double force) {
         kickX -= faceZ * force;
         kickZ += faceX * force;
-    }
-
-    private void move() {
-        prevX = x;
-        prevZ = z;
-        prevFaceX = faceX;
-        prevFaceZ = faceZ;
-        x += vx + kickX;
-        z += vz + kickZ;
-        kickX *= DRAG;
-        kickZ *= DRAG;
-        double lengthSq = square(x, z);
-        if (lengthSq > limit * limit) {
-            double scale = limit / Math.sqrt(lengthSq);
-            x *= scale;
-            z *= scale;
-        }
-    }
-
-    static void advance(Movement a, Movement b) {
-        a.move();
-        b.move();
-        double dx = b.x - a.x, dz = b.z - a.z;
-        double distance = Math.sqrt(square(dx, dz));
-        double minimum = a.kind.bodyRadius + b.kind.bodyRadius + 0.55;
-        a.faceX = distance > 0 ? dx / distance : a.prevFaceX;
-        a.faceZ = distance > 0 ? dz / distance : a.prevFaceZ;
-        b.faceX = -a.faceX;
-        b.faceZ = -a.faceZ;
-        if (distance >= minimum) return;
-
-        // Separate along the line of centres. If a body is against the rail, translate
-        // the pair together, keeping the separation exact even for differently sized bodies.
-        double push = (minimum - distance) * 0.5;
-        a.x -= push * a.faceX;
-        a.z -= push * a.faceZ;
-        b.x -= push * b.faceX;
-        b.z -= push * b.faceZ;
-        double midX = (a.x + b.x) * 0.5;
-        double midZ = (a.z + b.z) * 0.5;
-        double shrink = Math.max(a.inset(minimum * 0.5), b.inset(minimum * 0.5));
-        a.x -= midX * shrink;
-        a.z -= midZ * shrink;
-        b.x -= midX * shrink;
-        b.z -= midZ * shrink;
-    }
-
-    // Moving the midpoint to the origin leaves each body half a separation from the origin.
-    private double inset(double half) {
-        double length = Math.sqrt(square(x, z));
-        return length <= limit ? 0 : (length - limit) / (length - half);
     }
 
     static double square(double x, double z) {

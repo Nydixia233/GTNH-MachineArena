@@ -32,7 +32,7 @@ public enum AttackShape {
     }
 
     /** One settled sample, possibly a miss. Outbound and returning discs pierce once per leg. */
-    boolean sample(Projectile shot, Movement source, Movement target, int now) {
+    boolean sample(Projectile shot, MotionState source, MotionState target, int now) {
         if (shot.finished >= 0 || now <= shot.fired) return false;
         int age = now - shot.fired;
         double endX = shot.atX(shot.duration), endZ = shot.atZ(shot.duration);
@@ -160,7 +160,7 @@ public enum AttackShape {
             target.kind.width * 0.5 + pad, target.kind.depth * 0.5 + pad);
     }
 
-    private static double sweep(Movement target, double x, double z, double u, double v, double pad) {
+    private static double sweep(MotionState target, double x, double z, double u, double v, double pad) {
         x -= target.prevX;
         z -= target.prevZ;
         u -= target.x;

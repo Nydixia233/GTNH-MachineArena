@@ -53,6 +53,27 @@ final class Avoidance {
     }
 
     private void decide(Duel.Fighter self, Duel.Fighter enemy, int tick, double dx, double dz) {
+        if (body.pilot.coordinated && (body.kind == Machine.HAMMER || enemy.kind.kit.melee())) {
+            if (body.pilot.defense == null) body.pilot.defense = new DefensePlan(self, enemy);
+            DefensePlan plan = body.pilot.defense;
+            DefensePlan.Path path = plan.choose(enemy, tick, reaction, dx, dz, walkTicks > 0);
+            if (path == null || path.move == DefensePlan.Move.CONTINUE) return;
+            moveX = path.x;
+            moveZ = path.z;
+            walkTicks = 0;
+            if (path.move == DefensePlan.Move.WALK) {
+                walkTicks = path.duration;
+                return;
+            }
+            if (path.move == DefensePlan.Move.DASH) {
+                body.dodge = path.duration;
+                plan.paths[0].first.evaded = true;
+            } else {
+                body.guard = path.duration;
+            }
+            body.evadeIn = body.kind.kit.defenseDelay + (int) (body.random.getAsDouble() * 24);
+            return;
+        }
         count = 0;
         for (int i = 0; i < enemy.shots.size(); i++) {
             Projectile p = enemy.shots.get(i);

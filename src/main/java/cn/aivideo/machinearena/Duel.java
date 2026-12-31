@@ -166,7 +166,7 @@ public final class Duel {
             return kit == null ? charge / UNIT : kit.energy();
         }
 
-        private void recover(int ticks) {
+        void recover(int ticks) {
             recovery = recoveryStart = ticks;
         }
 

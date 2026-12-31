@@ -8,9 +8,12 @@ final class Observation {
     private int samples, cursor;
     int casting, windup, energy, recovery, stun, guard, dodge, castAge, stacks;
     int rushSeen = -1000;
+    int basicAge, boost;
     double vx, vz;
 
     void read(Duel.Fighter rival, int tick) {
+        if (rival.casting == Duel.NORMAL) basicAge++;
+        else if (casting != Duel.NORMAL) basicAge = 0;
         casting = rival.casting;
         windup = rival.windup;
         energy = rival.energy();
@@ -20,6 +23,7 @@ final class Observation {
         castAge = casting == Duel.SPECIAL ? tick - rival.castStart : 0;
         recovery = Rules.REWORK.recoveryTime(tick - 1, rival.chill, rival.recoveryLeft());
         stacks = rival.passiveProgress();
+        boost = rival.kit.boost;
         Movement m = rival.motion;
         if (samples > 0) {
             int start = samples == HISTORY ? cursor : 0;

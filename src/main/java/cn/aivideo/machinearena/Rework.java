@@ -43,8 +43,18 @@ final class Rework {
 
     double reach() {
         if (energy() == MAX_EU) return kit.specialReach;
+        return basicReach();
+    }
+
+    double basicReach() {
         if (kit == Loadout.HAMMER && stacks > 0) return kit.reach + 2;
         return kit.reach(boost);
+    }
+
+    boolean threatenedByBasic(Machine attacker, int tick, int marks) {
+        double maximum = attacker.kit.power * 1.5;
+        if (attacker == Machine.HAMMER) maximum = (attacker.kit.power * 1.32 + (marks > 0 ? 13 : 0)) * 1.10 * 1.14;
+        return self.hp <= amount(maximum, self.kind.armor, tick, true);
     }
 
     void advance(int tick, double gap) {
@@ -234,7 +244,7 @@ final class Rework {
         return total;
     }
 
-    private int guardDamage(AttackShape shape, int amount) {
+    int guardDamage(AttackShape shape, int amount) {
         double block = kit.absorption;
         if (shape == ETCH) block *= 0.75;
         if (shape == SLAM && kit == Loadout.MIXER && stacks == 4) block *= 1.75;
@@ -282,11 +292,7 @@ final class Rework {
                 }
                 break;
             case SLAM:
-                double dx = shot.atX(shot.duration) - enemy.motion.x;
-                double dz = shot.atZ(shot.duration) - enemy.motion.z;
-                double distance = Math.max(0, Math.sqrt(Movement.square(dx, dz)) - 2.4);
-                distance = Math.min(shot.radius, distance * shot.radius / (shot.radius + enemy.kind.depth * 0.5 - 2.4));
-                power = enemy.kind.health * (0.12 - 0.067 * distance / shot.radius);
+                power = slamPower(shot, enemy.motion);
                 armor = 0;
                 slammed = true;
                 break;
@@ -368,7 +374,7 @@ final class Rework {
                 if (stacks < 3) stacks++;
                 break;
             case ETCH:
-                power = enemy.kind.health * (0.15 + 0.01 * stacks);
+                power = etchPower(enemy.kind, stacks);
                 armor = 0;
                 if (stacks > 0) {
                     stacks = 0;
@@ -382,6 +388,22 @@ final class Rework {
             self.critical |= shot.critical;
             power *= shot.roll * (shot.critical ? 1.14 : 1);
         }
+        return amount(power, armor, tick, basic);
+    }
+
+    static double etchPower(Machine target, int marks) {
+        return target.health * (0.15 + 0.01 * marks);
+    }
+
+    static double slamPower(Projectile shot, Footprint target) {
+        double dx = shot.atX(shot.duration) - target.x;
+        double dz = shot.atZ(shot.duration) - target.z;
+        double distance = Math.max(0, Math.sqrt(Movement.square(dx, dz)) - 2.4);
+        distance = Math.min(shot.radius, distance * shot.radius / (shot.radius + target.kind.depth * 0.5 - 2.4));
+        return target.kind.health * (0.12 - 0.067 * distance / shot.radius);
+    }
+
+    static int amount(double power, int armor, int tick, boolean basic) {
         if (armor > 0) power *= 100.0 / (100 + 1.5 * armor);
         if (tick > OVERCLOCK && basic) power *= 1 + Math.min(1.7, (tick - OVERCLOCK) / 400.0);
         return Math.max(1, (int) Math.round(power));
@@ -407,7 +429,11 @@ final class Rework {
 
     // At long range a wider focal spot trades pulse intensity for coverage on the final shot.
     private double dispersion(Movement target) {
-        return Math.min(1, Math.max(0, (clearance(target) - 9.5) * 0.25));
+        return dispersion(clearance(target));
+    }
+
+    static double dispersion(double gap) {
+        return Math.min(1, Math.max(0, (gap - 9.5) * 0.25));
     }
 
     private double clearance(Movement target) {

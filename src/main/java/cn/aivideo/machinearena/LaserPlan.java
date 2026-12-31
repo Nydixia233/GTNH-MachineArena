@@ -120,6 +120,16 @@ final class LaserPlan {
         }
         dx = headingX * pace;
         dz = headingZ * pace;
+        // Once the hammer has committed to the observed line, brake across
+        // that line. This uses the wind-up cue and our own momentum only.
+        if (enemy.kind == Machine.HAMMER && rival.charging(4) && rival.windup <= 8
+            && body.evadeIn == 0 && body.dodge == 0 && self.casting != Duel.SPECIAL) {
+            double speed = Math.sqrt(square(body.vx, body.vz));
+            if (speed > 0.24) {
+                dx = -body.vx * pace / speed;
+                dz = -body.vz * pace / speed;
+            }
+        }
     }
 
     private boolean closingLane(Movement other) {

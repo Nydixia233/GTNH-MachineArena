@@ -16,6 +16,7 @@ final class TacticalChecks {
         interceptMirror();
         raceToInterrupt();
         releaseBoundary();
+        DefenseChecks.run();
     }
 
     private static Duel pair(boolean goldHammer, double gap) {

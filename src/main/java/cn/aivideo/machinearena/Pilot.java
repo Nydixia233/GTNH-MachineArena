@@ -10,13 +10,14 @@ final class Pilot {
     private final Avoidance avoidance;
     final LaserPlan laser;
     final HammerPlan hammer;
+    DefensePlan defense;
     final Observation rival = new Observation();
     boolean coordinated;
     Order order;
 
     enum Order {
         BUSY, BASIC, SPECIAL, FINISH_DEFENSE, LOCKED_ATTACK, LETHAL, REPOSITION, INTERRUPT_RISK,
-        SAVE_SWING, TOO_LATE
+        SAVE_SWING, TOO_LATE, COUNTER, FINISH
     }
     private int turn, flank, burst, rest, retreat, escape, circleDelay;
     private double exitX, exitZ;
@@ -200,17 +201,28 @@ final class Pilot {
     // Decide after the defensive move is known, before either body advances.
     void commit(Duel.Fighter self, Duel.Fighter enemy, int tick, boolean escaping) {
         if (!self.canStart()) return;
-        if (hammer != null && hammer.savingSwing(self)) {
+        if (defense != null && tick < defense.counterUntil) {
+            order = Order.COUNTER;
+        } else if (hammer != null && hammer.savingSwing(self)) {
             order = Order.SAVE_SWING;
         } else if (self.energy() < Duel.MAX_EU) {
             order = Order.BASIC;
         } else if (escaping || body.dodge > 0 || body.guard > 0) {
             order = Order.FINISH_DEFENSE;
+        } else if (enemy.hp <= kit.power * 0.45 && inBasicRange(self, enemy)) {
+            // A short attack can end a duel before the long wind-up would finish.
+            order = Order.FINISH;
         } else {
             order = opening(self, enemy, tick);
         }
-        if (order == Order.BASIC || order == Order.SPECIAL) self.beginAttack(tick, order == Order.SPECIAL);
-        else self.waitForOpening();
+        if (order == Order.BASIC || order == Order.FINISH || order == Order.SPECIAL) {
+            self.beginAttack(tick, order == Order.SPECIAL);
+        } else self.waitForOpening();
+    }
+
+    private boolean inBasicRange(Duel.Fighter self, Duel.Fighter enemy) {
+        double reach = self.kit.basicReach() + self.kind.bodyRadius + enemy.kind.bodyRadius + 0.55;
+        return square(body.x - enemy.motion.x, body.z - enemy.motion.z) <= reach * reach;
     }
 
     private Order opening(Duel.Fighter self, Duel.Fighter enemy, int tick) {
@@ -219,7 +231,7 @@ final class Pilot {
             Projectile shot = enemy.shots.get(i);
             if (shot.finished >= 0 || shot.fired >= tick) continue;
             if (shot.shape.locked()) return Order.LOCKED_ATTACK;
-            if (shot.part == 0 && self.hp <= enemy.kind.kit.power * 1.5) return Order.LETHAL;
+            if (shot.part == 0 && self.kit.threatenedByBasic(enemy.kind, tick, rival.stacks)) return Order.LETHAL;
         }
         if (enemy.kind == Machine.HAMMER && rival.charging(avoidance.reaction)) return Order.LOCKED_ATTACK;
         if (laser != null && enemy.kind.kit.melee()) return laser.opening(self, enemy, tick);
