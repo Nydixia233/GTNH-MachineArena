@@ -1,0 +1,5 @@
+name,gold,blue,seed,mode,startFrame,frames,audioStart,anchors,maxResidualMs
+V21H,hammer,laser,467,normal,152,6387,73.079569,5,10.88
+V21R,laser,hammer,467,normal,152,6211,185.929739,6,10.26
+V21FH,hammer,laser,467,film,150,5280,295.825374,5,5.44
+V21FR,laser,hammer,467,film,152,5280,390.243912,6,6.62

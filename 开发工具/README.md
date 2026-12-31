@@ -4,7 +4,7 @@
 
 ## 接手与复查
 
-先在模组根运行 `python -X utf8 -B 开发管理/检查档案.py`。本机增加 `--local`，同时校验独立归档、历史路径、工作副本、游戏目录和原始实测数据。完整恢复需要按 [迁移记录](../开发管理/迁移记录.md) 找到本机实例。变更复测脚本时同步核对两处源码，保留当前版本的可回退记录。
+先在模组根运行 `python -X utf8 -B 开发管理/检查档案.py --baseline-dir "<2.1.0 归档目录>"`。本机增加 `--local`，同时校验独立归档、历史路径、工作副本、游戏目录和原始实测数据。完整恢复需要按 [迁移记录](../开发管理/迁移记录.md) 找到本机实例。变更复测脚本时同步核对两处源码，保留当前版本的可回退记录。
 
 四场 2.1.0 实测可直接只读复查。以下命令从日志读取 `stateTick` 与 `track`，与 20 Hz 计划逐刻核对。
 
@@ -27,3 +27,9 @@ python -X utf8 -B "$arenaQA/milestones/combat21/take_audit21.py" F3H F3C F3I F3D
 | [联机测试](netcheck/lan_run.py)、[测量模组](netcheck/build.gradle.kts) | 本机回环专服及 pilot、watch 两端。测量模组以 1.0.0 开发 JAR 编译，按目标版本核对接口后使用 |
 
 启动器按本机目录布局工作，获准测试后从隔离目录的副本运行。单人和联机测试均会临时切换模组，按新代号采集，退出后核对原实例及存档。复查策略与观感时使用 [2.1.0 交付](../交付/2.1.0/验收.md) 和日志。依赖旧采集的历史剪辑脚本只保留算法与参数，重做剪辑需另行采集。
+
+## 第一阶段对照与实机
+
+[实测与本机目录](../开发管理/2.2.0-第一阶段实测.md)给出 W、归档和样本。[DecisionAudit](./milestones/combat22/DecisionAudit.java) 用 `javac --release 8 -encoding UTF-8 -cp "<dev.jar>" -d "<独立目录>"` 编译。Windows 上 `java -cp "<独立目录>;<dev.jar>" cn.aivideo.machinearena.DecisionAudit hammer laser 467` 输出逐战斗刻。对调机型即换边。追加 `-1/286/291 -1/990/996 -1/1637/1641` 可用同一前缀比较蓝方原动作与延后闪避冷却。追加 `frames` 或 `film` 输出对应实机计划，按场次代号存为 txt。
+
+[verify_capture.py](./milestones/combat22/verify_capture.py) 参数为探针 run.log、计划目录和场次代号列表。用 [sync22.py](./milestones/combat22/sync22.py) 合并 QA 原声和整局，参数为 QA 副本目录、任务名、计划目录、ffmpeg-modern.exe、源码 sounds 目录和独立空输出目录。依赖 NumPy、SciPy 和 NVENC。音样位置和起手波形共同校准，只去掉探针录制的局外部分。原件、重试与未筛选清单分开保留。

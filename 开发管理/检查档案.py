@@ -13,7 +13,6 @@ from pathlib import Path
 DOC = Path(__file__).resolve().parent
 ROOT = DOC.parent
 REF = ROOT / "参考资料"
-ASSETS = ROOT / "src/main/resources/assets/machinearena"
 RELEASE = ROOT / "交付"
 LOCAL = Path("E:/Minecraft Mod/GTNH-MachineArena-Local")
 INSTANCE = LOCAL / "machine-arena-293"
@@ -313,13 +312,19 @@ def check_results(goals, details):
           f"总项关联 {sum(map(len, by_goal.values()))}，细项关联 {sum(map(len, by_issue.values()))}。")
 
 
-def check_sounds():
-    events = json.loads((ASSETS / "sounds.json").read_text(encoding="utf-8"))
-    samples = {key: [ASSETS / "sounds" / (name + ".ogg") for name in item["sounds"]]
+def check_sounds(baseline):
+    assets = baseline / "src/main/resources/assets/machinearena"
+    events = json.loads((assets / "sounds.json").read_text(encoding="utf-8"))
+    samples = {key: [assets / "sounds" / (name + ".ogg") for name in item["sounds"]]
                for key, item in events.items()}
     files = {p for paths in samples.values() for p in paths}
     require(len(samples) == 64 and len(files) == 92, "2.1.0 音效事件或采样总数发生变化")
-    same_items("sounds.json 与音源目录", files, (ASSETS / "sounds").glob("*.ogg"))
+    same_items("sounds.json 与音源目录", files, (assets / "sounds").glob("*.ogg"))
+
+    def sample_path(name):
+        linked = (SOUND.parent / name).resolve()
+        return baseline / linked.relative_to(ROOT)
+
     special = {"blade": ["blade.engage", "blade.fire"], "disc": ["disc.fire", "disc.recall"]}
     mapped = set()
     for prefix, at, (title, *cells) in table(SOUND, "前缀"):
@@ -333,13 +338,13 @@ def check_sounds():
         groups = [[f"{prefix}.{suffix}"] for suffix in ("drive", "move", "hit", charge, "impact")]
         groups.append(special.get(prefix, []))
         for cell, keys in zip(cells, groups):
-            linked = [(SOUND.parent / name).resolve() for name in LINK.findall(cell)]
+            linked = [sample_path(name) for name in LINK.findall(cell)]
             expected = [path for key in keys for path in samples[key]]
             require(linked == expected, f"{at} {prefix} {keys} 采样链接与事件定义不符")
     same_items("音效参考机型", mapped, SOUNDS)
     active = {key for key in samples if not key.endswith(".fire") and key != "laser.charge"}
     active.update(("blade.fire", "disc.fire"))
-    linked = [(SOUND.parent / name).resolve() for name in LINK.findall(SOUND.read_text(encoding="utf-8"))
+    linked = [sample_path(name) for name in LINK.findall(SOUND.read_text(encoding="utf-8"))
               if name.endswith(".ogg")]
     required = [path for key in active for path in samples[key]]
     require(Counter(linked) == Counter(required), f"{SOUND.name} 重制事件采样缺失、错用或重复")
@@ -361,7 +366,7 @@ def check_machine_refs(key, at, refs):
         same_items(f"{at} {key} 音效机型", prefixes, [expected])
 
 
-def check_evidence(details, events, local):
+def check_evidence(details, events, local, baseline):
     paths = {}
     clips = {row["源录制"][-1]: row["对局"] for row in csv.DictReader(lines(RELEASE / "2.1.0/实机对照.csv"))}
     for key, at, (link, scope, description) in table(EVIDENCE, "证据代号"):
@@ -371,6 +376,8 @@ def check_evidence(details, events, local):
         require(path.is_relative_to(ROOT) and path.name == link.split("]")[0].lstrip("["), f"{at} 证据错链")
         if path.suffix == ".java":
             require(path.stem == key, f"{at} {key} 源码文件名错误")
+            if path.is_relative_to(ROOT / "src"):
+                path = baseline / path.relative_to(ROOT)
         require((key in ("H", "C", "I", "D")) == (scope == "本机"), f"{at} 本机证据标记错误")
         if scope == "本机":
             require(path == RELEASE / "2.1.0" / (clips[key] + ".mp4"), f"{at} {key} 录像场次不符")
@@ -431,7 +438,10 @@ def check_migration(local):
                 references.add((page, target))
     require(len(references) == 16, "历史验收页迁移映射应有 16 处")
     sources = [p for p in TOOLS.rglob("*") if p.suffix in {".py", ".java", ".gradle", ".kts"}]
-    require(len(sources) == 16, "2.1.0 复测工具应有 16 个源文件")
+    current = TOOLS / "milestones/combat22"
+    historical = [path for path in sources if not path.is_relative_to(current)]
+    require(len(historical) == 16, "2.1.0 复测工具应有 16 个源文件")
+    require(current / "DecisionAudit.java" in sources, "缺 2.2 决策采集工具")
     if not local:
         return
 
@@ -454,7 +464,7 @@ def check_migration(local):
     print("0.4.1 归档、16 处历史入口、复测工具和隔离环境路径核对通过。")
 
 
-def check_release(local):
+def check_release(local, baseline):
     verify(MANIFEST, "edf58401fcd9f340b8835de7a74aa20936c6d184ac46730dc17397e98bcdfb40")
     archives = set()
     for row in lines(MANIFEST):
@@ -467,11 +477,11 @@ def check_release(local):
         verify(path, checksum)
     require(len(lines(MANIFEST)) == 207 and len(archives) == 142, "交付清单数量异常")
     check_links(archives, local)
-    sources = [p for p in (ROOT / "src").rglob("*") if p.is_file()]
-    sources += [ROOT / "build.gradle.kts", ROOT / "settings.gradle.kts"]
+    sources = [p for p in (baseline / "src").rglob("*") if p.is_file()]
+    sources += [baseline / "build.gradle.kts", baseline / "settings.gradle.kts"]
     inventory = []
     for path in sorted(sources, key=Path.as_posix):
-        relative = path.relative_to(ROOT).as_posix()
+        relative = path.relative_to(baseline).as_posix()
         checksum = digest(path)
         inventory.append(f"{checksum}  {relative}\n")
         if local:
@@ -479,7 +489,7 @@ def check_release(local):
     fingerprint = hashlib.sha256("".join(inventory).encode()).hexdigest()
     require(fingerprint == "88a41e072ce8e986ec1cb4a6b80f9645db26fe8f0f9f55e3d4ba1122e4f4fc20",
             f"源码、资源或构建配置与 {BASE} 不符。复核旧档时使用此次管理提交的归档。")
-    print(f"2.1.0 基线 {len(sources)} 份，交付校验 {207 if local else 65}/207。")
+    print(f"2.1.0 基线 {baseline} 共 {len(sources)} 份，交付校验 {207 if local else 65}/207。")
 
 
 def check_local_sources(shots, trials):
@@ -540,17 +550,20 @@ def check_history(local):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--local", "--本机", action="store_true", help="同时核对本机交付、源码快照和外部 QA 原件")
+    parser.add_argument("--baseline-dir", type=Path, default=ROOT,
+                        help="2.1.0 源码与构建配置的归档目录，默认核对工作树。管理档案始终读取本仓")
     args = parser.parse_args()
+    baseline = args.baseline_dir.resolve()
     goals = standards()
     details = load_details()
     check_original(goals, details)
     check_results(goals, details)
     check_handoff()
-    events = check_sounds()
-    check_evidence(details, events, args.local)
+    events = check_sounds(baseline)
+    check_evidence(details, events, args.local, baseline)
     check_history(args.local)
     check_migration(args.local)
-    check_release(args.local)
+    check_release(args.local, baseline)
     print("档案一致性检查通过。观感、因果和用户确认需按原件另行判断。")
 
 
