@@ -118,7 +118,7 @@ public final class DuelChecks {
         throw new AssertionError("Projectile did not reach the rail");
     }
 
-    private static void hammerInterrupts() {
+    static void hammerInterrupts() {
         Duel early = new Duel(HAMMER, HAMMER, 1);
         until(early, 295);
         require(early.left.interrupted == 295 && early.left.released == 0, "Windup interruption");
@@ -254,7 +254,7 @@ public final class DuelChecks {
         }
     }
 
-    private static int duration(Duel duel) {
+    static int duration(Duel duel) {
         int elapsed = -Duel.COUNTDOWN;
         while (duel.endedAt < 0 && elapsed <= Duel.LIMIT * Duel.SLOW_RATE) {
             duel.step();
@@ -284,7 +284,7 @@ public final class DuelChecks {
     }
 
     /** Keep varied starting energy, then force the shortest recovery, highest roll and every crit. */
-    private static final class MaxDamage implements DoubleSupplier {
+    static final class MaxDamage implements DoubleSupplier {
         private final Random start;
         private int index;
 

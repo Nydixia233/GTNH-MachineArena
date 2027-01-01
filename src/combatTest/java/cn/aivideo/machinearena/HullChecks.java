@@ -31,7 +31,7 @@ final class HullChecks {
         return m;
     }
 
-    private static void headOn(Machine first, Machine second) {
+    static void headOn(Machine first, Machine second) {
         Duel d = new Duel(first, second, 15, Rules.REWORK);
         double contact = (first.depth + second.depth) * 0.5;
         Movement a = place(d.left, -contact * 0.5 - 0.5, 0, 1, 0);
@@ -44,7 +44,7 @@ final class HullChecks {
         check(a.vx < 0 && b.vx > 0 && close(b.x - a.x, contact + 1), "Lost the outgoing half-step");
     }
 
-    private static void elevated(Machine other) {
+    static void elevated(Machine other) {
         double base = (HAMMER.depth + other.depth) * 0.5;
         double above = other == HAMMER || other == LASER || other == CENTRIFUGE ? base - 1 : base;
         check(close(MachineHull.contact(HAMMER, other, 0.999), base), "Left the floor row too soon");
@@ -87,7 +87,7 @@ final class HullChecks {
         check(a.path.touch < 0 && b.path.touch < 0 && a.path.count == 2, "Replayed the final collision");
     }
 
-    private static void rotatingEdge() {
+    static void rotatingEdge() {
         Duel d = new Duel(CUTTER, LASER, 42, Rules.REWORK);
         double angle = Math.atan2(-4.5, -1.5);
         double first = angle - 0.09, last = angle + 0.09;
@@ -106,7 +106,7 @@ final class HullChecks {
             "A turning casing crossed the rail or pinned its opponent");
     }
 
-    private static void railPin(boolean reverse) {
+    static void railPin(boolean reverse) {
         Duel d = new Duel(reverse ? ARC : CUTTER, reverse ? CUTTER : ARC, 15, Rules.REWORK, TrialCourse.Mode.BOUNCE);
         int side = reverse ? -1 : 1;
         double x = side * (-Math.sqrt(d.radius * d.radius - 4.5 * 4.5) + 1.5);
@@ -119,7 +119,7 @@ final class HullChecks {
         check(ArenaRail.excess(cutter) < 1e-6 && cutter.path.count < 8, "Repeated zero-time rail contact");
     }
 
-    private static void stackedHammers(boolean reverse) {
+    static void stackedHammers(boolean reverse) {
         Duel d = new Duel(HAMMER, HAMMER, 42, Rules.REWORK);
         Movement a = place(reverse ? d.right : d.left, -2.25, 0, 0, 0);
         Movement b = place(reverse ? d.left : d.right, 2.25, 0, 0, 0);

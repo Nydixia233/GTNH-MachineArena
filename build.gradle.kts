@@ -68,3 +68,16 @@ tasks.register<JavaExec>("balanceAudit") {
     maxHeapSize = "384m"
     jvmArgs("-XX:ActiveProcessorCount=5")
 }
+
+tasks.register<JavaExec>("scenarioChecks") {
+    group = "verification"
+    description = "Run all lab scenarios or a comma-separated subset supplied with -Pscenes."
+    classpath(sourceSets.main.get().output, combatTest.output)
+    mainClass.set("cn.aivideo.machinearena.ScenarioChecks")
+    val selection = providers.gradleProperty("scenes").orNull
+    if (selection != null) args(selection.split(","))
+}
+
+tasks.check {
+    dependsOn("scenarioChecks")
+}

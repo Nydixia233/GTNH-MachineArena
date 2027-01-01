@@ -166,8 +166,8 @@ final class Pilot {
                     // Move around the perimeter to put a live segment in the path of pursuit.
                     int route = grid.cutEdge < 0 ? flank : (grid.cutEdge + 2) % 3;
                     double angle = grid.variant * 0.001 + route * AttackShape.TRIANGLE;
-                    double dx = grid.x + 10.6 * Math.cos(angle) - body.x;
-                    double dz = grid.z + 10.6 * Math.sin(angle) - body.z;
+                    double dx = grid.x + 10.6 * StrictMath.cos(angle) - body.x;
+                    double dz = grid.z + 10.6 * StrictMath.sin(angle) - body.z;
                     forward = (dx * body.faceX + dz * body.faceZ) * 0.17 + (gap - 8) * 0.26;
                     side = (dz * body.faceX - dx * body.faceZ) * 0.21 + flank * 0.41;
                 }

@@ -66,6 +66,8 @@ public final class BroadcastChecks {
         int minimum = rules == Rules.REWORK ? Math.min(plan.natural, 1700) : 1700;
         check(plan.frames >= minimum && plan.frames <= FilmPlan.CEILING, "Preview outside target");
         check(recorded.left.result == plan.result && regular.left.result == plan.result, "Wrong verdict");
+        if (regular.left.motion.x != recorded.left.motion.x || regular.right.motion.x != recorded.right.motion.x)
+            System.err.println("Divergence " + gold + "/" + blue + " seed=" + seed + " rule=" + rules);
         compare(regular.left, recorded.left);
         compare(regular.right, recorded.right);
     }
@@ -110,7 +112,9 @@ public final class BroadcastChecks {
 
     private static void compare(Duel.Fighter a, Duel.Fighter b) {
         check(a.hp == b.hp && a.motion.x == b.motion.x && a.motion.z == b.motion.z
-            && a.stats.encode().equals(b.stats.encode()), "Recorded result diverged");
+            && a.stats.encode().equals(b.stats.encode()), "Recorded result diverged " + a.kind
+                + " HP " + a.hp + "/" + b.hp + " X " + a.motion.x + "/" + b.motion.x
+                + " Z " + a.motion.z + "/" + b.motion.z + " stats " + a.stats.encode() + "/" + b.stats.encode());
     }
 
     private static void bracket(Rules rules, int size, int seed) {
