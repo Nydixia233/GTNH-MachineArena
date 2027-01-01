@@ -209,6 +209,7 @@ public final class Duel {
         // Fixed point allows exactly 3 EU/s and never rounds a 99.95 EU charge up to ready.
         private static final int UNIT = 20;
         private int charge;
+        boolean labDisableSpecial;
 
         private Fighter(Machine kind, int direction, DoubleSupplier rolls, DoubleSupplier pilot,
                         double radius, Rules rules) {
@@ -288,7 +289,7 @@ public final class Duel {
         }
 
         void beginAttack(int tick, boolean special) {
-            if (!special) {
+            if (!special || labDisableSpecial) {
                 casting = NORMAL;
                 windup = normalWindup();
                 return;

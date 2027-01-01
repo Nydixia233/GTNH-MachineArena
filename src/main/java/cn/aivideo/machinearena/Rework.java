@@ -40,6 +40,8 @@ final class Rework {
 
     int energy() { return charge / UNIT; }
 
+    void labEnergy(int value) { charge = value * UNIT; }
+
     int naturalDelay() {
         return (MAX_CHARGE - charge + kit.natural - 1) / kit.natural;
     }

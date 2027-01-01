@@ -84,6 +84,39 @@ public final class ArenaCommand extends CommandBase {
         UUID id = player.getUniqueID();
         Match current = matches.get(id);
         Tournament cup = cups.get(id);
+        if (args.length > 0 && args[0].equalsIgnoreCase("lab")) {
+            if (!Boolean.getBoolean("machinearena.lab")
+                || !net.minecraft.server.MinecraftServer.getServer().isSinglePlayer()
+                || !player.getCommandSenderName().equals(MinecraftServer.getServer().getServerOwner())) {
+                throw new CommandException("仅限本地开发实例的管理员");
+            }
+            if (cup != null || (current != null && current.lab == null)) {
+                throw new CommandException("请先结束当前对战");
+            }
+            try {
+                ArenaLab lab;
+                if (args.length > 1 && "new".equals(args[1])) {
+                    lab = ArenaLab.open(args);
+                } else {
+                    ArenaLab.require(current != null, "先用 /dq lab new hammer laser 467");
+                    lab = current.lab.command(args);
+                }
+                if (current == null || current.lab != lab) {
+                    Match next = new Match(player, lab.gold, lab.blue, lab.seed, Rules.REWORK, false, null, lab.mode, lab);
+                    next.spawn();
+                    matches.put(id, next);
+                    if (current != null) current.remove();
+                } else {
+                    current.updatePositions();
+                }
+                System.out.println("[ArenaLab] " + String.join(" ", args) + " " + lab.status());
+                say(player, lab.status());
+            } catch (IllegalArgumentException ex) {
+                System.out.println("[ArenaLab] invalid " + ex.getMessage());
+                throw new CommandException(ex.getMessage());
+            }
+            return;
+        }
         if (args.length == 1 && args[0].equalsIgnoreCase("stop")) {
             if (current == null && cup == null) throw new CommandException("你还没有开赛。");
             clear(player);
@@ -154,7 +187,7 @@ public final class ArenaCommand extends CommandBase {
     private void start(EntityPlayerMP player, Machine a, Machine b, int seed, Rules rules, boolean film, Tournament cup,
                        TrialCourse.Mode trial) {
         UUID id = player.getUniqueID();
-        Match match = new Match(player, a, b, seed, rules, film, cup, trial);
+        Match match = new Match(player, a, b, seed, rules, film, cup, trial, null);
         match.spawn();
         // Commit only after both entities exist. A blocked floor can be retried with /dq next.
         Match previous = matches.put(id, match);
@@ -231,6 +264,7 @@ public final class ArenaCommand extends CommandBase {
         final World world;
         final EntityPlayerMP owner;
         final Duel duel;
+        final ArenaLab lab;
         final Tournament cup;
         final FilmPlan plan;
         int elapsed;
@@ -239,10 +273,11 @@ public final class ArenaCommand extends CommandBase {
         final int y;
 
         Match(EntityPlayerMP player, Machine a, Machine b, int seed, Rules rules, boolean film, Tournament cup,
-                       TrialCourse.Mode trial) {
+                       TrialCourse.Mode trial, ArenaLab lab) {
+            this.lab = lab;
             this.owner = player;
             this.world = player.worldObj;
-            this.duel = new Duel(a, b, seed, rules, trial);
+            this.duel = lab == null ? new Duel(a, b, seed, rules, trial) : lab.duel;
             float view = MathHelper.wrapAngleTo180_float(player.rotationYaw);
             double yaw = Math.toRadians(view);
             double distance = duel.radius + 5;
@@ -302,8 +337,12 @@ public final class ArenaCommand extends CommandBase {
 
         void tick() {
             boolean inProgress = duel.endedAt < 0;
-            int steps = plan == null ? 1 : plan.steps(elapsed++);
-            for (int i = 0; i < steps; i++) duel.step();
+            if (lab != null) {
+                lab.advance();
+            } else {
+                int steps = plan == null ? 1 : plan.steps(elapsed++);
+                for (int i = 0; i < steps; i++) duel.step();
+            }
             updatePositions();
             if (inProgress && duel.endedAt >= 0) {
                 String verdict = duel.left.result == Duel.DRAW ? "平局"
