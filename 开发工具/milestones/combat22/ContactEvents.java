@@ -6,6 +6,10 @@ public final class ContactEvents {
         Machine a = Machine.byName(args[0]);
         Machine b = Machine.byName(args[1]);
         Duel duel = new Duel(a, b, Integer.parseInt(args[2]), Rules.REWORK);
+        trace(duel);
+    }
+
+    static void trace(Duel duel) {
         while (duel.endedAt < 0) {
             DecisionAudit.next(duel);
             Movement left = duel.left.motion;

@@ -335,6 +335,15 @@ def check_previews(selected, local):
             require(build.returncode == 0 and f'version = "{version}"' in build.stdout.splitlines(),
                     f"{version} 源码不可恢复，先取回 preview/combat22 及完整历史")
         videos = [line[66:] for line in lines(path.parent / "SHA256SUMS.txt") if line.endswith(".mp4")]
+        excerpts = list(info.get("excerpts", []))
+        if "excerpt" in info:
+            excerpts.append(info["excerpt"])
+        clip_manifest = path.parent / "片段/SHA256SUMS.txt"
+        if excerpts or clip_manifest.is_file():
+            expected = sorted((item["video"], item["sha256"]) for item in excerpts)
+            recorded = sorted(("片段/" + row[66:], row[:64]) for row in lines(clip_manifest))
+            require(expected == recorded and len({name for name, _ in expected}) == len(expected),
+                    f"{version} 短片清单与交审记录不符")
         cases = info["cases"]
         require(cases and sorted(videos) == sorted(case["video"] for case in cases), f"{version} 录像映射缺失")
         require(info["environment"] and info["camera"] and info["rules"], f"{version} 缺实机环境")
@@ -344,6 +353,17 @@ def check_previews(selected, local):
         for case in cases:
             require(hashes[case["video"]] == case["export_sha256"], f"{version} 采集与交付文件错配")
             batch, name = case["batch"], case["case"]
+            if "command" in case or "trial" in case:
+                trial = case.get("trial")
+                require(trial in (None, "B", "D"), f"{version} 无效驾驶模式")
+                mode = trial.lower() + " " if trial else ""
+                command = f"/dq rework {mode}{case['gold']} {case['blue']} {case['seed']}"
+                require(case.get("command") == command, f"{version} 回放命令与试验驾驶不符")
+                if local:
+                    script = lines(folder / "qa" / (batch + ".script"))
+                    capture_start = next(i for i, line in enumerate(script) if line.endswith(" record22 " + name))
+                    sent = next(line.split(" ", 1)[1] for line in script[capture_start+1:] if " /dq " in line)
+                    require(sent == command, f"{version} 回放入口与实机脚本不同")
             require(batch.isalnum() and name.isalnum() and case["frames"] > 0
                     and re.fullmatch("[0-9a-f]{64}", case["plan_sha256"]), f"{version} 无效实机批次")
             if local:
@@ -364,10 +384,13 @@ def check_previews(selected, local):
 
 def check_handoff():
     current = lines(PROGRESS)
-    require(any(BASE in line for line in current), "02 缺少完整回退提交")
-    require(any("这一阶段只涉及开发管理，保留2.1.0作为完整的回退基线。" in line for line in current),
+    history = DOC / "历史节点-2.1.0至预览27.md"
+    verify(history, "2f5cd165279e035cb52c3eb3f705b39d548aef45eee3d8dae83935d004b68ecc")
+    archived = lines(history)
+    require(any(BASE in line for line in archived), "02 缺少完整回退提交")
+    require(any("这一阶段只涉及开发管理，保留2.1.0作为完整的回退基线。" in line for line in archived),
             "02 缺少本次用户授权边界")
-    tasks = indexed(PROGRESS, "工作内容")
+    tasks = indexed(history, "工作内容")
     same_items("02 本轮要求", tasks, ["原始目标", "战斗 AI", "智能闪避", "视觉效果", "声音设计",
                                       "战斗场景", "问题清单", "参考资料", "自我评审", "防遗漏检查"])
     require(lines(ROOT / "AGENTS.md")[2:12] == [line[2:] for line in lines(PROCEDURE)[312:322]],
@@ -377,7 +400,7 @@ def check_handoff():
         prompt = f"{number}. **{question}** "
         answers = [item[len(prompt):].strip() for item in current if item.startswith(prompt)]
         require(len(answers) == 1 and answers[0], f"02 恢复六问缺答或重复 {question}")
-    require(any("30 个总项、216 个细项、26 个开放问题" in line for line in current), "02 交接数量与档案不符")
+    require(any("30 个总项、216 个细项、26 个开放问题" in line for line in archived), "02 交接数量与档案不符")
 
 
 def check_results(goals, details):
@@ -609,7 +632,11 @@ def check_release(local, baseline):
     require(len(lines(MANIFEST)) == 207 and len(archives) == 142, "交付清单数量异常")
     # 新交审媒体按各自清单登记。仓库模式允许缺本机媒体，完整模式重算内容。
     manifests = {RELEASE / "2.2.0-rc.10/SHA256SUMS.txt"}
-    manifests.update(path.with_name("SHA256SUMS.txt") for path in RELEASE.glob("*/preview.json"))
+    for preview in RELEASE.glob("*/preview.json"):
+        manifests.add(preview.with_name("SHA256SUMS.txt"))
+        clips = preview.parent / "片段/SHA256SUMS.txt"
+        if clips.is_file():
+            manifests.add(clips)
     manifests.update((DOC / link).resolve() for line in lines(PROGRESS) if line.startswith("**版本**")
                      for link in LINK.findall(line) if link.endswith("SHA256SUMS.txt"))
     for manifest in sorted(manifests):

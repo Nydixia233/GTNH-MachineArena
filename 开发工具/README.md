@@ -2,6 +2,33 @@
 
 本目录保留 2.1.0 历史测试环境的 16 份工具源码，另收录 [2.2 第一阶段工具](./milestones/combat22/)。它们独立于模组的 `src` 和发行 JAR。对应工作副本位于 [本机 QA](<E:/Minecraft Mod/GTNH-MachineArena-Local/machine-arena-293/>) 下的相同相对路径，测试输入、存档和构建产物留在本机。
 
+## 沙盒与自动实机流水线
+
+[五阶段开发工具验收](../开发管理/13-开发工具与验收.md) 记录基准、试验入口和实测数据。最新工具分支 dev/arena-lab，独立副本位于本机 W/lab28/project，运行前核对 Git 与隔离 QA 空闲。W 为同级 GTNH-MachineArena-Local/machine-arena-293/milestones/combat22。开发命令和热加载参数见独立分支根目录《开发沙盒.md》。
+
+从 main 根运行，使用新场号。已有 lab28 可直接用。新工作目录先把工具分支独立检出到其 project 子目录，再执行 `python -X utf8 -B 开发工具/流程/准备隔离.py <新目录> <W/p27>`，复制已校验的本机模板。模板含隔离 2.9.3 资源、QA 探针和启动参数，预览源码可按提交重建。所有录制串行使用独立 QA。
+
+```powershell
+$labArea = (Resolve-Path '../GTNH-MachineArena-Local/machine-arena-293/milestones/combat22/lab28').Path
+python -X utf8 -B 开发工具/流程/实机流水线.py $labArea Trial01 laser hammer 467 --trial b --against d --event contact
+python -X utf8 -B 开发工具/流程/实机流水线.py $labArea Trial02 laser hammer 467 --trial b --against d --event contact --strict --reuse Trial01
+```
+
+- 默认 quick，支持 --tier normal。先为每种走法执行双向模拟，核对构建、命令、种子、两边机型和计划，再在一个客户端中采集所需场次，核对服务端全过程、相机、画面与声画锚点。--trial normal 为普通，--trial b 为碰后选向，--trial d 为交锋变线。配对以当前分支 TrialCourse.supports 为准。
+- runs/场号/run.json 记录模拟结果、实际录制、重试及交付时刻。按事件或 --tick 选目标，after.mp4 与 before.mp4 按同一战斗刻取前后各 3 秒。仅将含 preview.json 且命令成功的目录交审。遇到目标漏显，按 --retries 指定次数（默认 1）仅补失败场次。--strict 要求全场关键事件有帧。--reuse 接受同一包、同种子、配对和模式组合的原流水线场号，先复验原片。重试失败保留反例，排查后换新场号。
+- 设置 --max-ms 约束锚点最大残差，默认 45 毫秒。关键帧和原声仍需实际复看。预览 26/27 的旧战报省略 b/d，仅在原始实机脚本、交审清单、JAR 和逐刻计划一致时复核，给事件预览工具传 --trial b 或 --trial d。与其他走法对照可传 --against-trial。
+
+## 自动计时和清场
+
+每个成功批次自动生成 timing.json，统计构建、模拟、计划与实机、画面与原声复核、导出、启动及复用检查的秒数。可对已有批次补算，按本机实际消息时间补 --received 和 --shared，或另加 --finished 记录整轮耗时。为防止覆盖，输出需用新文件名。
+
+```powershell
+python -X utf8 -B 开发工具/流程/开发耗时.py --run "$labArea/runs/LabFinal" --out "$labArea/proof/复核计时01.json"
+python -X utf8 -B 开发工具/流程/清场检查.py "$labArea/qa" "$labArea/runs/LabFinal/after/events.json" --strict
+```
+
+[清场检查](./流程/清场检查.py) 读取当前草地 QA 录制端点、镜头复位、战报、最后一秒画面。确认天空与草地连续漏显时在 cleanup.json 记录实际端点、可用端点及帧数。单独执行 --strict 时原片露底返回非零。流水线按可用端点裁片，保留原片与问题 027。战斗过程的 --strict 另查命中、闪避、接触、击毁与起蓄事件。完整专项场景见 dev/arena-lab 的 scenarioChecks 和 [13](../开发管理/13-开发工具与验收.md)。
+
 ## 分档验证
 
 从 main 根使用 Python 3、JDK 和本机 Gradle 9.4.0。脚本自动寻找本机 Gradle 和同级隔离实例 mods，允许 --gradle 和 --mods 覆盖。每次指定新的外部输出目录。下面为三种独立用法。

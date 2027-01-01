@@ -50,7 +50,7 @@ EXTRA = ["missingFrame", "missingBoth", "report", "repeated", "noBuffer", "camer
          "clientTailMissing", "renderTailMissing", "lastAccepted", "postRoll"]
 
 
-def check(log, directory, name, require_server=False):
+def check(log, directory, name, require_server=False, trial=""):
     plan = [tuple(map(int, row.split())) for row in
             (directory / (name + ".txt")).read_text(encoding="ascii").splitlines()]
     if "[ArenaQA] failure" in log:
@@ -95,7 +95,9 @@ def check(log, directory, name, require_server=False):
         cursor += n + 1
     require(cursor == len(finish), "incomplete report")
     speed = "film " if length else ""
-    require(" ".join(report[7:]) == f"/dq {prefix}{speed}{gold} {blue} {seed}", "report replay command")
+    require(not trial or (trial in ("b", "d") and not length and rule == "REWORK"), "invalid trial")
+    replay_mode = trial + " " if trial else speed
+    require(" ".join(report[7:]) == f"/dq {prefix}{replay_mode}{gold} {blue} {seed}", "report replay command")
 
     # Remove only the offline plan index. Normal playback carries no explicit server frame number.
     by_state = {row[:15] + row[16:34]: i for i, row in enumerate(plan)}
@@ -168,6 +170,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--require-server", action="store_true",
                         help="Require a full integrated-server trace, including both endpoints.")
+    parser.add_argument("--trial", choices=["b", "d"], default="")
     parser.add_argument("log", type=Path)
     parser.add_argument("plans", type=Path)
     parser.add_argument("names", nargs="+")
@@ -177,7 +180,7 @@ def main():
     output.writerow(["name", "endTick", "planned", "stateTicks", "track", "badState", "badFrame",
                      "startFrame", "endFrame", "encoded", "unique", "maxGap", "missingCast", "missingState"] + EXTRA)
     for name in args.names:
-        output.writerow(check(log, args.plans, name, args.require_server))
+        output.writerow(check(log, args.plans, name, args.require_server, args.trial))
 
 
 if __name__ == "__main__":

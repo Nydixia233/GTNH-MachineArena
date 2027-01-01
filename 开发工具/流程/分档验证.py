@@ -69,7 +69,7 @@ def audit(args, report):
     tasks = ["reobfJar", "combatTestClasses"]
     if args.tier == "formal":
         tasks.insert(0, "check")
-    report.update(version=version[1], tasks=tasks, rules=args.rules, first_seed=args.first)
+    report.update(trial=args.trial, version=version[1], tasks=tasks, rules=args.rules, first_seed=args.first)
     start = time.time()
     with (args.out / "build.log").open("wb") as log:
         subprocess.run([str(gradle), "--offline", "-PmodsDir=" + str(args.mods.resolve()), *tasks],
@@ -111,7 +111,8 @@ def audit(args, report):
     report.update(pairs=len(pairs), seeds_per_pair=seeds, games=seeds * len(pairs))
     path = args.out / "balance.csv"
     with path.open("wb") as stream, (args.out / "simulation.log").open("wb") as errors:
-        subprocess.run([*command, str(seeds), str(args.first), *selected], cwd=project,
+        mode = {"b": ["BOUNCE"], "d": ["EXCHANGE"], "": []}[args.trial]
+        subprocess.run([*command, str(seeds), str(args.first), *selected, *mode], cwd=project,
                        stdout=stream, stderr=errors, check=True)
     report.update(simulated_at=time.time(), ran=True)
     issues = validate(path, pairs, seeds)
@@ -125,10 +126,13 @@ def main():
     parser.add_argument("--project", type=Path, default=ROOT)
     parser.add_argument("--gradle", type=Path)
     parser.add_argument("--mods", type=Path, default=os.getenv("GTNH_MODS") or DEFAULT_MODS)
+    parser.add_argument("--trial", choices=["b", "d"], default="")
     parser.add_argument("--pair", nargs=2, metavar=("GOLD", "BLUE"))
     parser.add_argument("--rules", choices=["REWORK", "TACTICAL", "CLASSIC"], default="REWORK")
     parser.add_argument("--first", type=int, default=0)
     args = parser.parse_args()
+    if args.trial and (not args.pair or args.rules != "REWORK"):
+        parser.error("试验模式需要 REWORK 和指定配对")
     if args.tier == "formal" and args.pair:
         parser.error("正式验收必须覆盖全部配对")
     args.out = args.out.resolve()

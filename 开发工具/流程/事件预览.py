@@ -32,15 +32,21 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def replay(libs, jar_name, machines, seed, plan_path, out, contour):
+def replay(libs, jar_name, machines, seed, plan_path, out, contour, trial):
     """Tie simulation-only events (dodge, contact) to the exact recorded server plan."""
     jar = libs / jar_name.replace(".jar", "-dev.jar")
     sources = [TOOLS / "DecisionAudit.java"]
+    if trial:
+        sources.append(TOOLS / "TrialAudit.java")
     if contour:
         sources.append(TOOLS / "ContactEvents.java")
     subprocess.run(["javac", "-encoding", "UTF-8", "-cp", str(jar), "-d", str(out), *map(str, sources)], check=True)
 
     def simulate(tool, *extra):
+        if trial:
+            action = "contact" if tool == "ContactEvents" else ("frames" if extra else "trace")
+            tool = "TrialAudit"
+            extra = ({"b": "BOUNCE", "d": "EXCHANGE"}[trial], action)
         command = ["java", "-cp", os.pathsep.join(map(str, (out, jar))), "cn.aivideo.machinearena." + tool,
                    *machines, str(seed), *extra]
         return subprocess.check_output(command, encoding="utf-8").splitlines()
@@ -102,7 +108,7 @@ def events(plan, log, name, start, dodge, contacts):
     return result, rendered
 
 
-def index_take(folder, batch, name, out, ffmpeg, qa, libs, sounds):
+def index_take(folder, batch, name, out, ffmpeg, qa, libs, sounds, trial=""):
     require(batch.isalnum() and name.isalnum(), "采集名不合法")
     out.mkdir()
     capture = qa / "milestones" / batch
@@ -111,8 +117,22 @@ def index_take(folder, batch, name, out, ffmpeg, qa, libs, sounds):
     log = (capture / "run.log").read_text(encoding="utf-8", errors="replace")
     # Keep a diagnostic index for rejected takes. Never export from a failed capture.
     failure = None
+    recorded = log.split("[ArenaQA] do record22 " + name + "\n", 1)
+    if len(recorded) == 2:
+        command = re.search(r"\[ArenaQA\] do /dq rework (?:([bd]) )?(\w+) (\w+) (-?\d+)", recorded[1].split("[ArenaQA] do endvideo", 1)[0])
+        require(command and (command[1] or "") == trial, "采集指令与试验模式不符")
+    # Historical 26/27 reports omitted the mode. Allow only an archived take whose
+    # actual command, jar, plan and simulation agree with its immutable manifest.
+    legacy = False
+    if trial and folder.name in ("p26", "p27") and len(recorded) == 2:
+        path = ROOT / "交付" / ("2.2.0-预览" + folder.name[1:]) / "preview.json"
+        archive = json.loads(path.read_text(encoding="utf-8"))
+        legacy = any(c["case"] == name and c["batch"] == batch and c["trial"] == trial.upper()
+                     and c["plan_sha256"] == sha(plan_path) for c in archive["cases"])
+        if legacy:
+            require(sha(capture / archive["jar"]) == archive["sha256"], "历史包哈希不符")
     try:
-        checked = verify_capture.check(log, folder / "plans", name, True)
+        checked = verify_capture.check(log, folder / "plans", name, True, "" if legacy else trial)
     except ValueError as exc:
         failure = exc
     require(plan[0][16] == 0 and plan[0][21] == 2, "需要 REWORK 原速计划")
@@ -125,7 +145,7 @@ def index_take(folder, batch, name, out, ffmpeg, qa, libs, sounds):
     require(sha(jar) == sha(libs / jar.name), "实机包与构建产物不一致")
     with zipfile.ZipFile(jar) as archive:
         contour = "cn/aivideo/machinearena/ContactPath.class" in archive.namelist()
-    dodge, contact = replay(libs, jar.name, machines, seed, plan_path, out, contour)
+    dodge, contact = replay(libs, jar.name, machines, seed, plan_path, out, contour, trial)
     if failure:
         tracks = samples(log, name, "track")
         if tracks:
@@ -149,7 +169,7 @@ def index_take(folder, batch, name, out, ffmpeg, qa, libs, sounds):
         duration = wav.getnframes() / wav.getframerate()
     require(all(e["frame"] is None or 0 <= e["frame"] <= checked[-2]-first for e in indexed),
             "事件帧越出实机区间")
-    summary = dict(case=name, batch=batch, jar=jar.name, sha256=sha(jar), plan_sha256=sha(plan_path),
+    summary = dict(trial=trial, legacy_report=legacy, case=name, batch=batch, jar=jar.name, sha256=sha(jar), plan_sha256=sha(plan_path),
                    machines=machines, seed=seed, camera=camera, end_tick=end,
                    ko=end if min(plan[-1][3:5]) <= 0 else None, anchors=anchors, residual_ms=round(1000 * residual, 3),
                    start=first, last=checked[-2], shift=shift, wav_seconds=duration, missing=missing,
@@ -161,7 +181,8 @@ def index_take(folder, batch, name, out, ffmpeg, qa, libs, sounds):
 
 def clip(qa, info, center, before, after, out, ffmpeg):
     first = max(0, center - before)
-    stop = min(info["last"] - info["start"] + 1, center + after)
+    usable = info.get("cleanup", {}).get("usable_last_slot", info["last"])
+    stop = min(usable - info["start"] + 1, center + after)
     require(first <= center < stop, "事件超出采集区间")
     require(not any(e["tick"] == info["target_tick"] for e in info["missing"]), "目标刻有关键事件漏显")
     slot = info["start"] + first
@@ -191,6 +212,8 @@ def main():
     parser.add_argument("folder", type=Path)
     parser.add_argument("batch")
     parser.add_argument("case")
+    parser.add_argument("--trial", choices=["b", "d"], default="")
+    parser.add_argument("--against-trial", choices=["b", "d"], default="")
     parser.add_argument("--qa", type=Path, help="主样本的隔离采集目录")
     parser.add_argument("--libs", type=Path, help="与实机包同版本的安装包和开发包目录")
     parser.add_argument("--sounds", type=Path, help="该版本的音效目录")
@@ -221,7 +244,8 @@ def main():
         qa = args.qa if not i and args.qa else folder / "qa"
         libs = args.libs if not i and args.libs else folder / "project/build/libs"
         sounds = args.sounds if not i and args.sounds else folder / "project/src/main/resources/assets/machinearena/sounds"
-        info, rendered = index_take(folder, batch, name, args.out / label, args.ffmpeg, qa, libs, sounds)
+        info, rendered = index_take(folder, batch, name, args.out / label, args.ffmpeg, qa, libs, sounds,
+                                    args.against_trial if i else args.trial)
         identities.append((info["machines"], info["seed"], info["camera"]))
         require(identities[0] == identities[-1], "对照场次的机型、站位、种子或镜头不同")
         if args.audit:

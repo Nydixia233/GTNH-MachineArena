@@ -12,7 +12,9 @@ import numpy as np
 from scipy.signal import correlate
 
 SOUNDS = {"hammer": "hammer_charge", "laser": "v2_laser_focus",
-          "mixer": "vortex_charge", "cutter": "blade_charge"}
+          "mixer": "vortex_charge", "cutter": "blade_charge",
+          "arc": "arc_charge", "cryo": "frost_charge",
+          "wire": "wire_charge", "centrifuge": "disc_charge"}
 
 
 @lru_cache(maxsize=16)

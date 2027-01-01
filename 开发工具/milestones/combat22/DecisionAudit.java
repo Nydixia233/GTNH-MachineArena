@@ -63,7 +63,10 @@ public final class DecisionAudit {
     }
 
     private static void trace(Machine gold, Machine blue, int seed) {
-        Duel duel = prefix(gold, blue, seed, -1);
+        trace(prefix(gold, blue, seed, -1));
+    }
+
+    static void trace(Duel duel) {
         System.out.println("tick,side,machine,beforeGap,gap,x,z,vx,vz,hp,loss,beforeEU,eu,cast,left,waiting,"
             + "outOfRange,recovery,castStart,lastHitGiven,lastSpecialHit,interrupted,stun,bound,chill,"
             + "dodge,guard,evadeIn,stacks,outgoing");
@@ -84,7 +87,10 @@ public final class DecisionAudit {
     // The four-argument form keeps the first capture format. Supplying
     // the rules appends the actual server frame, identity and combat cues.
     private static void frames(Machine gold, Machine blue, int seed, boolean film, Rules rules, boolean extended) {
-        Duel duel = new Duel(gold, blue, seed, rules);
+        frames(new Duel(gold, blue, seed, rules), gold, blue, seed, film, rules, extended);
+    }
+
+    static void frames(Duel duel, Machine gold, Machine blue, int seed, boolean film, Rules rules, boolean extended) {
         FilmPlan plan = film ? new FilmPlan(gold, blue, seed, rules) : null;
         int tail = film ? FilmPlan.OUTRO : Duel.AFTERMATH;
         Duel.Fighter a = duel.left, b = duel.right;
