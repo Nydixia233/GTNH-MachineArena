@@ -1,0 +1,84 @@
+{
+  "version": "2.2.0-preview.24",
+  "commit": "f58f7b85e6a645f9ccac0e7cdf6aeea9128d0446",
+  "jar": "GTNH-MachineArena-2.2.0-preview.24.jar",
+  "sha256": "9accb932ea0da42e97f4297badd71f4ee27b69e70f685333ab385214e43f5abf",
+  "environment": "GTNH 2.9.3",
+  "rules": "REWORK",
+  "camera": "FOLLOW",
+  "review": 99,
+  "cases": [
+    {
+      "batch": "Tools24B",
+      "case": "H24B",
+      "seed": 467,
+      "gold": "laser",
+      "blue": "hammer",
+      "mode": "normal",
+      "frames": 4953,
+      "video": "467-金激光蓝锤.mp4",
+      "plan_sha256": "9d672a56107f65b2070c8b143e6ec437203f396c8231d3c591c5d35f5487cd4c",
+      "export_sha256": "5b5f3f61e489f54a8e91ee986ead3ad23c94d1756ffc0aad962310e5ba65ee45"
+    },
+    {
+      "batch": "Tools24B",
+      "case": "C24B",
+      "seed": 15,
+      "gold": "cutter",
+      "blue": "arc",
+      "mode": "normal",
+      "frames": 5984,
+      "video": "15-切割机对电弧炉.mp4",
+      "plan_sha256": "fa2689b2c381f0561eeb120797bae4624c80e8979923fe557d09ab9afd73c88b",
+      "export_sha256": "386d0ad9f5b957be3526c4714e0d684724657ccc25993d8fef43c42bf91604d7"
+    },
+    {
+      "batch": "Tools24B",
+      "case": "I24B",
+      "seed": 79,
+      "gold": "cryo",
+      "blue": "mixer",
+      "mode": "normal",
+      "frames": 6602,
+      "video": "79-冷冻机对搅拌机.mp4",
+      "plan_sha256": "e49d708bcf6759655e1e070d15c417afdbbde1231f9050ad0972d0264909f765",
+      "export_sha256": "b22311ad568af175521b60c0eb2fdf2de43256fec65a85721362d530d2c5a93e"
+    },
+    {
+      "batch": "Tools24B",
+      "case": "D24B",
+      "seed": 159,
+      "gold": "wire",
+      "blue": "centrifuge",
+      "mode": "normal",
+      "frames": 7302,
+      "video": "159-线缆机对离心机.mp4",
+      "plan_sha256": "1d3c4ba9d1cda62bddf77a18f4d3f80eda3c26d87ea855f9dc17b59b3bbff5f5",
+      "export_sha256": "21fd3779dd24627a795fd8906a43b559525058e58fdcfb0a643bd7e2cbb2e821"
+    },
+    {
+      "batch": "Tools24B",
+      "case": "P24B",
+      "seed": 1,
+      "gold": "centrifuge",
+      "blue": "arc",
+      "mode": "normal",
+      "frames": 7380,
+      "video": "1-离心机对电弧炉.mp4",
+      "plan_sha256": "bd6aec52abe1853b087d276d9b5b7a4a0a2f620362ca194e3cfca7706ae9966f",
+      "export_sha256": "b474045f039ab94561eb94d227e5dcf0ee38d67ed966fcea18cd4223ca581437"
+    },
+    {
+      "batch": "Tools24B",
+      "case": "A24B",
+      "seed": 475,
+      "gold": "arc",
+      "blue": "hammer",
+      "mode": "normal",
+      "frames": 6222,
+      "video": "475-电弧炉对锻造锤.mp4",
+      "plan_sha256": "f6e14f4d88490a81bfe91a175c12149acaf7228aacbdd4d8b2f2cf15703ff516",
+      "export_sha256": "81538b0eac78eeb5e4ffd03a0fda9175986bc5af66aff11292a2f82c02e4f1d1"
+    }
+  ]
+}

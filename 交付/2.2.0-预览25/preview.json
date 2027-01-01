@@ -1,0 +1,124 @@
+{
+  "version": "2.2.0-preview.25",
+  "commit": "6bb2168c86e222b6825c94adce44b280011ac319",
+  "jar": "GTNH-MachineArena-2.2.0-preview.25.jar",
+  "sha256": "0f9c8de07fd2a90ea4629001c28e26015364215a7e820a6ea68eecca345983ad",
+  "environment": "GTNH 2.9.3",
+  "rules": "REWORK",
+  "camera": "FOLLOW",
+  "review": 100,
+  "cases": [
+    {
+      "batch": "Tools25D",
+      "case": "D25D",
+      "seed": 159,
+      "gold": "wire",
+      "blue": "centrifuge",
+      "mode": "normal",
+      "frames": 7340,
+      "video": "159-线缆机对离心机.mp4",
+      "plan_sha256": "c503434d1e42af5ac773a5807b02d932173a86b1f6389bf9d4737327d4316869",
+      "export_sha256": "d3ea87cdad7ad0c72b8a82cf0a4c6eae2ed66d8fdf50974a9e062009506b97fc"
+    },
+    {
+      "batch": "Tools25D",
+      "case": "I25D",
+      "seed": 79,
+      "gold": "cryo",
+      "blue": "mixer",
+      "mode": "normal",
+      "frames": 6616,
+      "video": "79-冷冻机对搅拌机.mp4",
+      "plan_sha256": "f1f682fd026507ecb078fc139a0854d6295593bbbe37871b2d74220a971d948d",
+      "export_sha256": "6978c892a0fdba28837292ad0742e65a4f755a2cf31737ef2e4cacdd09cd1add"
+    },
+    {
+      "batch": "Tools25D",
+      "case": "N25D",
+      "seed": 156,
+      "gold": "wire",
+      "blue": "centrifuge",
+      "mode": "normal",
+      "frames": 7590,
+      "video": "156-线缆机对离心机.mp4",
+      "plan_sha256": "e2f6e8b79efbd36c74ddc309a42e9b8b1ec3635e0b3c6c0acd433ab67efe5d34",
+      "export_sha256": "8ba0623785d085b1fc5c87a10b54577480f6774df015e55e7b9eb1d5897b2da4"
+    }
+  ],
+  "excerpt": {
+    "video": "片段/八机原速实录.mp4",
+    "sha256": "611824586fa98ba17febd3b01564cd953e62f2022fd058d0c68dd1262f2874a1",
+    "fps": 60,
+    "frames": 2880,
+    "sources": [
+      "2.2.0-preview.24",
+      "2.2.0-preview.25"
+    ],
+    "segments": [
+      {
+        "case": "H24B",
+        "source_start": 1665,
+        "count": 360,
+        "excerpt_start": 0,
+        "tick": 530,
+        "event_frame": 156
+      },
+      {
+        "case": "C24B",
+        "source_start": 740,
+        "count": 360,
+        "excerpt_start": 360,
+        "tick": 239,
+        "event_frame": 516
+      },
+      {
+        "case": "A24B",
+        "source_start": 2701,
+        "count": 360,
+        "excerpt_start": 720,
+        "tick": 890,
+        "event_frame": 918
+      },
+      {
+        "case": "I25D",
+        "source_start": 1333,
+        "count": 330,
+        "excerpt_start": 1080,
+        "tick": 416,
+        "event_frame": 1224
+      },
+      {
+        "case": "I25D",
+        "source_start": 3179,
+        "count": 360,
+        "excerpt_start": 1410,
+        "tick": 1012,
+        "event_frame": 1566
+      },
+      {
+        "case": "D25D",
+        "source_start": 1173,
+        "count": 360,
+        "excerpt_start": 1770,
+        "tick": 359,
+        "event_frame": 1902
+      },
+      {
+        "case": "P24B",
+        "source_start": 925,
+        "count": 330,
+        "excerpt_start": 2130,
+        "tick": 282,
+        "event_frame": 2280
+      },
+      {
+        "case": "N25D",
+        "source_start": 7020,
+        "count": 420,
+        "excerpt_start": 2460,
+        "tick": 2320,
+        "event_frame": 2724
+      }
+    ]
+  }
+}
