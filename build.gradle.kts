@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "cn.aivideo.machinearena"
-version = "2.2.0-preview.19"
+version = "2.2.0-preview.20"
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(8))

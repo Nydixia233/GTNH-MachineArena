@@ -274,6 +274,6 @@ final class DefensePlan {
     }
 
     static int flight(Loadout loadout) {
-        return loadout == Loadout.LASER ? 5 : 2;
+        return loadout == Loadout.LASER ? 3 : loadout == Loadout.HAMMER ? 1 : 2;
     }
 }

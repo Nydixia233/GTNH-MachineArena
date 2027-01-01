@@ -14,8 +14,8 @@ final class Ricochet {
     private static void start(Duel.Fighter fighter, double turn) {
         Movement m = fighter.motion;
         double angle = turn * 2 * Math.PI;
-        m.vx = fighter.direction * m.kind.speed * StrictMath.cos(angle);
-        m.vz = m.kind.speed * StrictMath.sin(angle);
+        m.vx = fighter.direction * 2 * m.kind.speed * StrictMath.cos(angle);
+        m.vz = 2 * m.kind.speed * StrictMath.sin(angle);
         m.ricochet = true;
         m.evadeIn = 0;
     }

@@ -80,19 +80,19 @@ final class Rework {
     }
 
     static int malletDamage(Machine target, int marks, int impact) {
-        return amount(Loadout.HAMMER.power + (marks > 0 ? 13 : 0), target.armor, impact, true);
+        return strikeAmount(Loadout.HAMMER, Loadout.HAMMER.power + (marks > 0 ? 13 : 0), target.armor, impact, true);
     }
 
     boolean malletLethal(int impact, int marks) {
         double maximum = (Loadout.HAMMER.power + (marks > 0 ? 13 : 0)) * 1.02 * 1.14;
-        return self.hp <= amount(maximum, self.kind.armor, impact, true);
+        return self.hp <= strikeAmount(Loadout.HAMMER, maximum, self.kind.armor, impact, true);
     }
 
     boolean threatenedByBasic(Machine attacker, Projectile shot, int tick, int marks) {
         // A mallet and a pulse settle on the last flight tick, even across an overclock step.
         int contact = shot.shape == MALLET || shot.shape == BEAM ? shot.fired + (int) shot.duration : tick;
         if (attacker == Machine.HAMMER) return malletLethal(contact, marks);
-        return self.hp <= amount(attacker.kit.power * 1.5, self.kind.armor, contact, true);
+        return self.hp <= strikeAmount(attacker.kit, attacker.kit.power * 1.5, self.kind.armor, contact, true);
     }
 
     void advance(int tick, double gap) {
@@ -178,7 +178,7 @@ final class Rework {
             case WIRE:
                 return attacks.swing(WHIP, target, tick, 0, 4, kit.reach, side);
             case LASER:
-                return attacks.ray(BEAM, target, tick, 0, 5, 0.34, 2);
+                return attacks.ray(BEAM, target, tick, 0, 3, 0.34, 1);
             default: throw new AssertionError(kit);
         }
     }
@@ -186,16 +186,16 @@ final class Rework {
     // Only the last part of the windup fixes the aim. A stun can still cancel a warning.
     private void lock(int tick, Movement target) {
         int wait = self.windup;
-        if (kit == Loadout.HAMMER && wait == 8) {
-            Projectile site = attacks.site(SLAM, target, tick, 1, wait, 5.2, 3.5);
+        if (kit == Loadout.HAMMER && wait == 4) {
+            Projectile site = attacks.site(SLAM, target, tick, 1, wait, 5.2, 1.75);
             if (!self.motion.ricochet) self.motion.pull(site.atX(wait), site.atZ(wait), 2.1);
         } else if (kit == Loadout.ARC && wait == 10) {
             int phase = self.released + 1;
             double lead = phase == 1 ? 0 : phase == 2 ? 8 : 4;
             attacks.site(STORM, target, tick, phase, wait, phase == 3 ? 5.3 : 3.1, lead);
-        } else if (kit == Loadout.LASER && wait == 8) {
+        } else if (kit == Loadout.LASER && wait == 4) {
             double width = 1.24 + 0.06 * stacks + 1.35 * dispersion(target);
-            attacks.ray(ETCH, target, tick, 1, wait, width, 4);
+            attacks.ray(ETCH, target, tick, 1, wait, width, 2);
         }
     }
 
@@ -425,10 +425,11 @@ final class Rework {
         if (basic) {
             gain(kit.onHit);
             self.critical |= shot.critical;
-            double roll = shot.shape == MALLET ? 1 + (shot.roll - 1) * 0.2 : shot.roll;
+            boolean steady = shot.shape == MALLET || shot.shape == BEAM;
+            double roll = steady ? 1 + (shot.roll - 1) * 0.2 : shot.roll;
             power *= roll * (shot.critical ? 1.14 : 1);
         }
-        return amount(power, armor, tick, basic);
+        return strikeAmount(kit, power, armor, tick, basic);
     }
 
     static double etchPower(Machine target, int marks) {
@@ -443,9 +444,15 @@ final class Rework {
         return target.kind.health * (0.12 - 0.067 * distance / shot.radius);
     }
 
+    static int strikeAmount(Loadout source, double power, int armor, int tick, boolean basic) {
+        if (source == Loadout.HAMMER) power *= 0.48;
+        else if (source == Loadout.LASER) power *= basic ? 0.40 : 0.50;
+        return amount(power, armor, tick, basic);
+    }
+
     static int amount(double power, int armor, int tick, boolean basic) {
         if (armor > 0) power *= 100.0 / (100 + 1.5 * armor);
-        if (tick > OVERCLOCK && basic) power *= 1 + Math.min(1.7, (tick - OVERCLOCK) / 400.0);
+        if (basic) power *= Duel.basicMultiplier(tick);
         return Math.max(1, (int) Math.round(power));
     }
 
@@ -514,7 +521,7 @@ final class Rework {
             if (self.casting != SPECIAL) self.stun = heated ? 2 : 5;
         }
         if (!hit.slammed) return;
-        self.stun = self.motion.guard > 0 ? 8 : 16;
+        self.stun = self.motion.guard > 0 ? 4 : 8;
         if (self.casting == SPECIAL) {
             attacker.stats.interrupts++;
             self.interrupted = tick;

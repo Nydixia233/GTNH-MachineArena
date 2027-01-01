@@ -33,6 +33,11 @@ public final class Duel {
     private final boolean observeBeforeOrders;
     private final HydraulicDrive hydraulicDrive;
 
+    /** Preview damage and the visible multiplier use the same live combat clock. */
+    public static double basicMultiplier(int tick) {
+        return 1.0 + Math.min(5.0, Math.max(0, tick - OVERCLOCK) / 20.0);
+    }
+
     public static double radius(Machine a, Machine b) {
         return Math.ceil(15 + a.bodyRadius + b.bodyRadius);
     }
@@ -89,7 +94,7 @@ public final class Duel {
     public void step() {
         if (slowFrame >= 0) {
             slowFrame++;
-            if (slowFrame == SLOW_FRAMES) slowFrame = -1;
+            if (slowFrame == (hydraulicDrive == null ? SLOW_FRAMES : SLOW_FRAMES / 2)) slowFrame = -1;
             else if (slowFrame % SLOW_RATE != 0) return;
         }
         tick++;
@@ -184,7 +189,7 @@ public final class Duel {
             this.rules = rules;
             motion = new Movement(kind, direction, radius, pilot, rules);
             hp = kind.health;
-            recover((int) (rolls.getAsDouble() * 8));
+            recover((int) (rolls.getAsDouble() * (rules == Rules.REWORK ? 4 : 8)));
             charge = (rules == Rules.REWORK ? 28 + (int) (rolls.getAsDouble() * 45)
                 : 40 + (int) (rolls.getAsDouble() * 21)) * UNIT;
             kit = rules == Rules.REWORK ? new Rework(this, radius, rolls, charge / UNIT) : null;

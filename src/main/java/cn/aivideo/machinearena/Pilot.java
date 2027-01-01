@@ -256,7 +256,7 @@ final class Pilot {
         if (hammerLocked && rival.windup - 1 < preparation) return false;
         double power = hammer != null ? kit.power : kit.power * 0.80;
         if (hammer != null && self.kit.stacks > 0) power += 13;
-        int estimate = Rework.amount(power * 0.90, enemy.kind.armor, impact, true);
+        int estimate = Rework.strikeAmount(kit, power * 0.90, enemy.kind.armor, impact, true);
         // Guard cannot start before the end of the opposing wind-up. On the release
         // tick both sides steer before firing, so that tick is still locked.
         if (!body.ricochet && laser != null && (!hammerLocked || rival.windup - 1 < delay || rival.guard > delay + 1)) {
@@ -297,7 +297,7 @@ final class Pilot {
         int delay = DefensePlan.basicTime(kit);
         if (tick + delay + kit.interval <= Duel.LIMIT || rival.recovery <= delay
                 || rival.guard > delay + 1 || !inBasicRange(self, enemy)) return false;
-        int pulse = Rework.amount(kit.power * 0.8 * 0.9, enemy.kind.armor, tick + delay, true);
+        int pulse = Rework.strikeAmount(kit, kit.power * 0.8 * 0.9, enemy.kind.armor, tick + delay, true);
         long deficit = (long) enemy.hp * self.kind.health - (long) self.hp * enemy.kind.health;
         return deficit >= 0 && deficit < (long) pulse * self.kind.health;
     }

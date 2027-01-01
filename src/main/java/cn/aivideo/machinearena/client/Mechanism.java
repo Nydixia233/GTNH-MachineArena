@@ -77,7 +77,7 @@ final class Mechanism {
     private double compression() {
         int phase = actor.hydraulicPhase();
         if (phase == 0 || phase == 7) return 0;
-        return smooth((phase - 1 + time - actor.value(TIME)) / 6);
+        return smooth((phase - 1 + 2 * (time - actor.value(TIME))) / 6);
     }
 
     private double drop() {

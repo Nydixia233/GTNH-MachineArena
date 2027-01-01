@@ -119,7 +119,7 @@ final class BattleHud {
         String time = seconds / 60 + ":" + (seconds % 60 < 10 ? "0" : "") + seconds % 60;
         String phase = hot ? "超频 ×2" : "距超频 " + remaining + "s";
         if (hot && rules == Rules.REWORK) {
-            int tenths = 10 + Math.min(17, (tick - Duel.OVERCLOCK) / 40);
+            int tenths = (int) Math.floor(10 * Duel.basicMultiplier(tick) + 1e-8);
             phase = "普攻 ×" + tenths / 10 + "." + tenths % 10;
         }
         if (compact) {
