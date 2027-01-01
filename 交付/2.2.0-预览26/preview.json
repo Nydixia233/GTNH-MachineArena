@@ -1,0 +1,131 @@
+{
+  "version": "2.2.0-preview.26",
+  "commit": "ac194d742bf77100c97780c733ad35a328ebf59f",
+  "jar": "GTNH-MachineArena-2.2.0-preview.26.jar",
+  "sha256": "01c93c957d3bdbc21ea4c32f1aa5eceacdf84730492d2db014e35b5c98169729",
+  "environment": "GTNH 2.9.3",
+  "rules": "REWORK",
+  "camera": "FOLLOW",
+  "review": 104,
+  "cases": [
+    {
+      "batch": "Move26",
+      "case": "H26B",
+      "seed": 467,
+      "gold": "laser",
+      "blue": "hammer",
+      "mode": "normal",
+      "frames": 4821,
+      "video": "467-B-激光机对锻造锤.mp4",
+      "plan_sha256": "a379d5a36cfeecf07b18b4cd2fcd48248632bba12d8a717a82e91c657a7935d3",
+      "export_sha256": "bb42421376e2177aa1698b9a00a3d3382e0d8f1726fb70e0ef8d7cf674f1448b",
+      "trial": "B",
+      "command": "/dq rework b laser hammer 467"
+    },
+    {
+      "batch": "Move26",
+      "case": "H26D",
+      "seed": 467,
+      "gold": "laser",
+      "blue": "hammer",
+      "mode": "normal",
+      "frames": 4797,
+      "video": "467-D-激光机对锻造锤.mp4",
+      "plan_sha256": "358f1d3fc6cf8074f162c86543316f37773b6ea6c15611836936e780badf28fd",
+      "export_sha256": "e1629c82693292fd84a6f36fd23dd897d69a43051d28f18514ef55968b221a20",
+      "trial": "D",
+      "command": "/dq rework d laser hammer 467"
+    },
+    {
+      "batch": "Move26",
+      "case": "C26B",
+      "seed": 15,
+      "gold": "cutter",
+      "blue": "arc",
+      "mode": "normal",
+      "frames": 6681,
+      "video": "15-B-切割机对电弧炉.mp4",
+      "plan_sha256": "af0bae1d68bc0ab767e37a32e25c78dfe1d56f7298b27e65b859c0482f06d472",
+      "export_sha256": "31f38bcab37b5c008d766a443de836fa16e89fa9b00cf0f7636b3e03aebc30b6",
+      "trial": "B",
+      "command": "/dq rework b cutter arc 15"
+    },
+    {
+      "batch": "Move26",
+      "case": "C26D",
+      "seed": 15,
+      "gold": "cutter",
+      "blue": "arc",
+      "mode": "normal",
+      "frames": 6372,
+      "video": "15-D-切割机对电弧炉.mp4",
+      "plan_sha256": "d7345f0d1bc2a0d2efb900f0e0ddf12f7c427331d2ff03ce785117b72939c066",
+      "export_sha256": "6bf714390abd15109936e5a0f6b1112d43fe547c5598e2666f3567b516b4f4d2",
+      "trial": "D",
+      "command": "/dq rework d cutter arc 15"
+    }
+  ],
+  "trial_modes": {
+    "B": "碰后选向",
+    "D": "交锋时变线"
+  },
+  "fps": 60,
+  "excerpts": [
+    {
+      "case": "H26B",
+      "trial": "B",
+      "start_tick": 220,
+      "source_frame": 1016,
+      "frames": 540,
+      "video": "片段/467-B-激光机对锻造锤-9秒.mp4",
+      "sha256": "2b0f0d515a0c051a70596fa454567222a55814ed5c101469cd2d5db94793e0a6"
+    },
+    {
+      "case": "H26D",
+      "trial": "D",
+      "start_tick": 220,
+      "source_frame": 1019,
+      "frames": 540,
+      "video": "片段/467-D-激光机对锻造锤-9秒.mp4",
+      "sha256": "1161bfa1260129c86cb641592a6cc73bb2333d8e8a71cdf13cf6ba319e649713"
+    },
+    {
+      "case": "C26B",
+      "trial": "B",
+      "start_tick": 220,
+      "source_frame": 992,
+      "frames": 540,
+      "video": "片段/15-B-切割机对电弧炉-9秒.mp4",
+      "sha256": "05abd8038409e39a820585935e716d316eacda84d4b5ac658071965bf506e412"
+    },
+    {
+      "case": "C26D",
+      "trial": "D",
+      "start_tick": 220,
+      "source_frame": 992,
+      "frames": 540,
+      "video": "片段/15-D-切割机对电弧炉-9秒.mp4",
+      "sha256": "cb14370218c65930ee1e17549579df5453a018a3a5fb05e769ced292415fc205"
+    },
+    {
+      "video": "片段/两组走位盲看.mp4",
+      "frames": 1080,
+      "sha256": "d2c5a63ad91ccf4749bcf209d94992000161cfc668b4a7cdc5f1d84b4785e58e",
+      "audio": "左右两路原声混合",
+      "segments": [
+        {
+          "frame": 0,
+          "frames": 540,
+          "left": "H26D",
+          "right": "H26B"
+        },
+        {
+          "frame": 540,
+          "frames": 540,
+          "left": "C26B",
+          "right": "C26D"
+        }
+      ]
+    }
+  ]
+}

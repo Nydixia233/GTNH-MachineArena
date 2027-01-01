@@ -1,0 +1,4 @@
+version,seed,gold,blue,endTick,commonEndTick,baseRangeTicks0to1777,damage0to1777,baseRangeTicks60to1777,farTicks60to1777,rangeRuns17tPlus60to1777,longestBaseRangeRun60to1777,baseRangeTicks60toEnd,farTicks60toEnd,eligibleContacts,outsideAfter17t,sweepHits,echoHits,crossHits,sidecutTicks,totalDamage,source,sourceSHA256
+25,15,cutter,arc,1777,1777,1327,2006,1288,167,25,199,1288,167,,,101,49,4,239 743 1711,2006,p24/runs/inspectB/C24B.csv,407f059e306fdfa751eb87573952a7114be2f21a3dfe8bcbd80204ec755e964a
+26B,15,cutter,arc,2033,1777,375,675,370,969,7,48,404,1155,25,25,36,12,1,1575,790,p26/runs/second/C26B.csv,c16d9dbc3d1b9b11b15e19cbc89e8f5dd60c2f9ec0a8e16a33fa962dd9839a6c
+26D,15,cutter,arc,1930,1777,614,886,605,680,12,101,622,756,23,21,48,13,1,,949,p26/runs/second/C26D.csv,e277f30fac844166ed51cd54cb51a5b4cb37024a0cb6a5d4adbfb3b8bf7006cb
