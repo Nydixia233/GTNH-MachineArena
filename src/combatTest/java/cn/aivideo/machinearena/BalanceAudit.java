@@ -79,10 +79,11 @@ public final class BalanceAudit {
         int count = Integer.parseInt(args[1]);
         int first = args.length >= 3 ? Integer.parseInt(args[2]) : 0;
         if (count < 1 || first < 0 || first > Integer.MAX_VALUE - count + 1
-            || args.length == 4 || args.length > 5) throw new IllegalArgumentException("Invalid seed range or pair");
+            || args.length == 4 || args.length > 6) throw new IllegalArgumentException("Invalid seed range or pair");
         Machine[] left;
         Machine[] right;
-        if (args.length == 5) {
+        TrialCourse.Mode mode = args.length == 6 ? TrialCourse.Mode.valueOf(args[5]) : null;
+        if (args.length >= 5) {
             Machine a = Machine.byName(args[3]);
             Machine b = Machine.byName(args[4]);
             if (!rules.accepts(a) || !rules.accepts(b)) throw new IllegalArgumentException("Unknown machine");
@@ -100,7 +101,7 @@ public final class BalanceAudit {
         IntStream.range(0, result.length).parallel().forEach(i -> {
             BalanceAudit row = new BalanceAudit(count);
             for (int seed = 0; seed < count; seed++) {
-                row.run(new Duel(left[i], right[i], first + seed, rules), seed);
+                row.run(new Duel(left[i], right[i], first + seed, rules, mode), seed);
             }
             result[i] = row;
         });

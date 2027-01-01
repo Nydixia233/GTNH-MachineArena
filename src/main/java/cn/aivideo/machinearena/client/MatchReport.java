@@ -15,6 +15,7 @@ final class MatchReport {
     final Machine gold, blue;
     final Rules rules;
     final boolean film;
+    final String trial;
     final boolean spectator;
     private final int budget;
     private final int seed, result, ticks;
@@ -35,6 +36,7 @@ final class MatchReport {
         result = a.value(RESULT);
         seed = a.value(SEED);
         ticks = a.value(FINISH);
+        trial = a.trialPrefix();
         budget = a.filmLength();
         film = budget > 0;
         first = column(a, b);
@@ -45,7 +47,8 @@ final class MatchReport {
         Machine left = swap ? blue : gold;
         Machine right = swap ? gold : blue;
         String speed = film != switchSpeed ? "film " : "";
-        return "/dq " + rules.prefix + speed + left.key + " " + right.key + (replay ? " " + seed : "");
+        String prefix = trial.isEmpty() ? speed : trial;
+        return "/dq " + rules.prefix + prefix + left.key + " " + right.key + (replay ? " " + seed : "");
     }
 
     private static String accuracy(int hits, int total) {

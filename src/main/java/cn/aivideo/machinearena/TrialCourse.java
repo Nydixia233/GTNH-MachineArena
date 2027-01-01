@@ -11,7 +11,7 @@ final class TrialCourse {
     private static final int FORECAST = 12;
     private static final int TURN = 4;
     private static final int HOLD = 16;
-    private final Mode mode;
+    final Mode mode;
     private final Movement body;
     private double speed;
     private double x, z;

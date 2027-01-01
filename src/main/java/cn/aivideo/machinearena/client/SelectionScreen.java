@@ -116,7 +116,7 @@ final class SelectionScreen extends GuiScreen {
                 return;
             }
             int buttonWidth = (2 * (bayWidth + GAP) - 16) / 5;
-            String[] labels = { "重放本局", "换边对战", "再来一局", "返回选机", client.report.film ? "原速重放" : "录制本局" };
+            String[] labels = { "重放本局", "换边对战", "再来一局", "返回选机", !client.report.trial.isEmpty() ? "原速重放" : client.report.film ? "原速重放" : "录制本局" };
             for (int i = 0; i < labels.length; i++) {
                 buttonList.add(new Key(i == 4 ? 26 : 10 + i, bayX(0) + i * (buttonWidth + 4), bottom + 7,
                     buttonWidth, 24, labels[i]));

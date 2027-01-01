@@ -32,7 +32,8 @@ final class FighterFrame {
             Movement other = (fighter == duel.left ? duel.right : duel.left).motion;
             if (sendPath(body, other)) path = body.path;
         }
-        values[WINDUP] = fighter.windup | budget << 8;
+        int course = body.course == null ? 0 : body.course.mode == TrialCourse.Mode.BOUNCE ? 1 : 2;
+        values[WINDUP] = fighter.windup | budget << 8 | course << 28;
         values[STUN] = fighter.stun | fighter.bound << 8 | (fighter.lastGraze + 1) << 16;
         values[CHILL] = fighter.chill | elapsed << 8;
         values[BREACH] = fighter.breach | (fighter.kit == null ? 0 : fighter.kit.boost << 8) | body.guard << 16;
