@@ -2,7 +2,7 @@ package cn.aivideo.machinearena;
 
 /** Machine duel rework. Reach is measured from the two safe turning circles at contact. */
 public enum Loadout {
-    HAMMER("近身砸击", 28, 34, 3.6, 12, 17, 1.55, 0, 204,
+    HAMMER("近身砸击", 40, 34, 5.6, 12, 17, 1.55, 0, 204,
         1.93, 9, 64, 20, 0.30,
         "电磁重锤", "锁点跃击，中心削去 12% 耐久，眩晕打断",
         "液压蓄势", "每损失 1/8 耐久，下一锤更远更重", "受击蓄能"),

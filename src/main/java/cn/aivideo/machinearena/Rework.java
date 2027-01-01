@@ -84,7 +84,7 @@ final class Rework {
     }
 
     boolean malletLethal(int impact, int marks) {
-        double maximum = (Loadout.HAMMER.power * 1.32 + (marks > 0 ? 13 : 0)) * 1.10 * 1.14;
+        double maximum = (Loadout.HAMMER.power + (marks > 0 ? 13 : 0)) * 1.02 * 1.14;
         return self.hp <= amount(maximum, self.kind.armor, impact, true);
     }
 
@@ -188,7 +188,7 @@ final class Rework {
         int wait = self.windup;
         if (kit == Loadout.HAMMER && wait == 8) {
             Projectile site = attacks.site(SLAM, target, tick, 1, wait, 5.2, 3.5);
-            self.motion.pull(site.atX(wait), site.atZ(wait), 2.1);
+            if (!self.motion.ricochet) self.motion.pull(site.atX(wait), site.atZ(wait), 2.1);
         } else if (kit == Loadout.ARC && wait == 10) {
             int phase = self.released + 1;
             double lead = phase == 1 ? 0 : phase == 2 ? 8 : 4;
@@ -324,8 +324,6 @@ final class Rework {
         int armor = enemy.kind.armor;
         switch (shot.shape) {
             case MALLET:
-                // A head-on blow carries more force than a glancing hit on a retreating target.
-                power *= Math.max(0.70, Math.min(1.32, 1.0 - 1.24 * drift(enemy)));
                 if (stacks > 0) {
                     stacks--;
                     power += 13;
@@ -427,7 +425,8 @@ final class Rework {
         if (basic) {
             gain(kit.onHit);
             self.critical |= shot.critical;
-            power *= shot.roll * (shot.critical ? 1.14 : 1);
+            double roll = shot.shape == MALLET ? 1 + (shot.roll - 1) * 0.2 : shot.roll;
+            power *= roll * (shot.critical ? 1.14 : 1);
         }
         return amount(power, armor, tick, basic);
     }
@@ -499,8 +498,10 @@ final class Rework {
         if (kit == Loadout.ARC && newLoss * 6 / max > oldLoss * 6 / max) retaliate = true;
 
         Rework hit = attacker.kit;
-        if (hit.pulled) self.motion.pull(attacker.motion.x, attacker.motion.z, SUCTION);
-        else self.motion.recoil(hit.slammed ? SLAM_RECOIL : 0.045);
+        if (!self.motion.ricochet) {
+            if (hit.pulled) self.motion.pull(attacker.motion.x, attacker.motion.z, SUCTION);
+            else self.motion.recoil(hit.slammed ? SLAM_RECOIL : 0.045);
+        }
         if (hit.shocked && boost == 0) {
             self.motion.dodge = 0;
             self.bound = 12;

@@ -43,11 +43,15 @@ class MotionState extends Footprint {
         kickZ = dz * factor;
     }
 
-    private void move() {
+    void rememberPose() {
         prevX = x;
         prevZ = z;
         prevFaceX = faceX;
         prevFaceZ = faceZ;
+    }
+
+    private void move() {
+        rememberPose();
         x += vx + kickX;
         z += vz + kickZ;
         kickX *= DRAG;
@@ -63,6 +67,10 @@ class MotionState extends Footprint {
     static void advance(MotionState a, MotionState b) {
         a.move();
         b.move();
+        faceAndSeparate(a, b);
+    }
+
+    static void faceAndSeparate(MotionState a, MotionState b) {
         double dx = b.x - a.x, dz = b.z - a.z;
         double distance = Math.sqrt(square(dx, dz));
         double minimum = a.kind.bodyRadius + b.kind.bodyRadius + 0.55;

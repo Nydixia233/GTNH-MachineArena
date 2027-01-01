@@ -35,6 +35,7 @@ final class Pilot {
         laser = kit == Loadout.LASER ? new LaserPlan(body, rival) : null;
         hammer = kit == Loadout.HAMMER ? new HammerPlan(body, rival) : null;
         avoidance = new Avoidance(body);
+        avoidance.reaction = body.kind.tactic.reaction;
     }
 
     private double roll() { return body.random.getAsDouble(); }
@@ -253,18 +254,12 @@ final class Pilot {
         if (impact > Duel.LIMIT) return false;
         boolean hammerLocked = laser != null && rival.charging(avoidance.reaction);
         if (hammerLocked && rival.windup - 1 < preparation) return false;
-        // Usually assume a glancing hit. When a single pulse could end the
-        // fight, take a chance on the last observed closing speed instead.
-        double power = kit.power * (hammer != null ? 0.70 : 0.80);
-        if (hammer != null && self.hp <= Rework.amount(Loadout.LASER.power, self.kind.armor, impact, true)) {
-            double drift = rival.vx * body.faceX + rival.vz * body.faceZ;
-            power = kit.power * Math.max(0.70, Math.min(1.32, 1.0 - 1.24 * drift));
-        }
+        double power = hammer != null ? kit.power : kit.power * 0.80;
         if (hammer != null && self.kit.stacks > 0) power += 13;
         int estimate = Rework.amount(power * 0.90, enemy.kind.armor, impact, true);
         // Guard cannot start before the end of the opposing wind-up. On the release
         // tick both sides steer before firing, so that tick is still locked.
-        if (laser != null && (!hammerLocked || rival.windup - 1 < delay || rival.guard > delay + 1)) {
+        if (!body.ricochet && laser != null && (!hammerLocked || rival.windup - 1 < delay || rival.guard > delay + 1)) {
             estimate = enemy.kit.guardDamage(AttackShape.BEAM, estimate);
         }
         return enemy.hp <= estimate;
@@ -291,7 +286,8 @@ final class Pilot {
             }
             if (laser != null && lastPulseCanLead(self, enemy, tick)) return Order.BASIC;
         }
-        if (laser != null && enemy.kind.kit.melee()) return laser.opening(self, enemy, tick);
+        // A fixed course has no dash, withdrawal or repositioning window to wait for.
+        if (!body.ricochet && laser != null && enemy.kind.kit.melee()) return laser.opening(self, enemy, tick);
         return Order.SPECIAL;
     }
 

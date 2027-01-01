@@ -71,6 +71,8 @@ public final class MachineEntity extends Entity {
     }
     public boolean burstCritical() { return critical() || frame.values[DAMAGE] < 0; }
     public int lastGraze() { return (frame.values[STUN] >>> 16) - 1; }
+    public boolean ricochet() { return frame.values[CAST] < 0; }
+    public int hydraulicPhase() { return frame.values[CAST] >>> 28 & 7; }
     public int recovery() { return frame.values[CAST] >>> 8 & 255; }
     public int recoveryStart() { return frame.values[CAST] >>> 16 & 255; }
     public boolean beyondReach() { return (frame.values[CAST] & 1 << 24) != 0; }

@@ -31,6 +31,7 @@ public final class Duel {
     public int slowFrame = -1;
     private int lastPeak = NEVER;
     private final boolean observeBeforeOrders;
+    private final HydraulicDrive hydraulicDrive;
 
     public static double radius(Machine a, Machine b) {
         return Math.ceil(15 + a.bodyRadius + b.bodyRadius);
@@ -41,10 +42,20 @@ public final class Duel {
     }
 
     public Duel(Machine first, Machine second, long seed, Rules rules) {
-        this(first, second, seed, rules, new ReplayRolls(rules == Rules.REWORK ? seed * 0x9E3779B9L : seed));
+        this(first, second, seed, rules, damageRolls(seed, rules));
+    }
+
+    static DoubleSupplier damageRolls(long seed, Rules rules) {
+        return new ReplayRolls(rules == Rules.REWORK ? seed * 0x9E3779B9L : seed);
     }
 
     Duel(Machine first, Machine second, long seed, Rules rules, DoubleSupplier rolls) {
+        this(first, second, seed, rules, rolls, rules == Rules.REWORK
+            && (first == Machine.HAMMER && second == Machine.LASER || first == Machine.LASER && second == Machine.HAMMER));
+    }
+
+    // Directed pilot regressions replay the original steering against the same combat clock.
+    Duel(Machine first, Machine second, long seed, Rules rules, DoubleSupplier rolls, boolean ricochet) {
         if (!rules.accepts(first) || !rules.accepts(second)) throw new IllegalArgumentException("规则与选机不符");
         this.rules = rules;
         observeBeforeOrders = rules == Rules.REWORK && (first == Machine.LASER || second == Machine.LASER);
@@ -52,6 +63,8 @@ public final class Duel {
         // Movement has its own streams. A miss does not reroll either pilot's next waypoint.
         left = new Fighter(first, 1, rolls, new ReplayRolls(seed ^ 0x32e6da49), radius, rules);
         right = new Fighter(second, -1, rolls, new ReplayRolls(seed ^ 0x9e3779b9), radius, rules);
+        hydraulicDrive = ricochet ? new HydraulicDrive(left, right) : null;
+        if (ricochet) Ricochet.launch(left, right, seed);
     }
 
     private static final class ReplayRolls implements DoubleSupplier {
@@ -86,6 +99,7 @@ public final class Duel {
         double clearance = rules == Rules.REWORK ? a.kind.bodyRadius + b.kind.bodyRadius + 0.55
             : (left.kind.depth + right.kind.depth) * 0.5;
         double gap = Math.sqrt(Movement.square(a.x - b.x, a.z - b.z)) - clearance;
+        if (hydraulicDrive != null) hydraulicDrive.prepare(tick, clearance);
         if (observeBeforeOrders) observePilots();
         boolean firstOpening = rules == Rules.CLASSIC || left.kind.tactic.opening(left, right, gap);
         boolean secondOpening = rules == Rules.CLASSIC || right.kind.tactic.opening(right, left, gap);
@@ -94,9 +108,15 @@ public final class Duel {
         // Matchups without a coordinated pilot still prepare both attacks before
         // either steering decision, preserving the existing rules for those pairs.
         if (rules == Rules.REWORK && !observeBeforeOrders) observePilots();
-        a.steer(left, right, gap, tick);
-        b.steer(right, left, gap, tick);
-        Movement.advance(a, b);
+        if (a.ricochet) {
+            a.pilot.commit(left, right, tick, false);
+            b.pilot.commit(right, left, tick, false);
+            Ricochet.advance(a, b);
+        } else {
+            a.steer(left, right, gap, tick);
+            b.steer(right, left, gap, tick);
+            Movement.advance(a, b);
+        }
         left.fire(tick, right);
         right.fire(tick, left);
 
@@ -121,6 +141,7 @@ public final class Duel {
             left.finish(comparison);
             right.finish(-comparison);
         }
+        if (hydraulicDrive != null) hydraulicDrive.finishTick();
     }
 
     private void observePilots() {

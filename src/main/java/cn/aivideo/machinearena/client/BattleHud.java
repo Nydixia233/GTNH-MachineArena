@@ -373,6 +373,12 @@ final class BattleHud {
     }
 
     private static void dodge(MachineEntity actor, int x, int y, int width, boolean left) {
+        if (actor.ricochet()) {
+            int phase = actor.hydraulicPhase();
+            String label = phase == 0 ? "匀速反弹" : phase == 7 ? "液压短冲" : "蓄压中";
+            tab(x, y, width, label, phase == 0 ? MUTED : 0xFFFFD485, phase != 0);
+            return;
+        }
         if (actor.guard() > 0) {
             tab(x, y, width, actor.kind().kit.defense() + " " + seconds(actor.guard()), 0xFF8BE6FF, true);
             return;

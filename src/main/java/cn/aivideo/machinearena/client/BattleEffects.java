@@ -233,8 +233,40 @@ final class BattleEffects {
         blend(GL_ONE_MINUS_SRC_ALPHA);
     }
 
+    private static void hydraulics(MachineEntity actor, Vec3 floor, double radius, float partial) {
+        int phase = actor.hydraulicPhase();
+        if (phase < 7) {
+            double squeeze = smooth((phase - 1 + partial) / 6.0);
+            double reach = radius + 0.3 + (1 - squeeze) * 1.55;
+            Vec3 rim = floor.addVector(0, 0.16 + squeeze * 0.55, 0);
+            for (int part = 0; part < 6; part++) {
+                double angle = part * TAU / 6;
+                band(rim, reach, 0.22, angle, 0.79, 0xFFAA38, 0.72 + squeeze * 0.22);
+                band(rim, reach + 0.08, 0.065, angle, 0.79, 0xFFF1B4, squeeze);
+            }
+            return;
+        }
+
+        // The shell faces the opponent. The exhaust follows the actual path instead.
+        double dx = actor.posX - actor.lastTickPosX;
+        double dz = actor.posZ - actor.lastTickPosZ;
+        double length = Math.hypot(dx, dz);
+        if (length < 1e-6) return;
+        dx /= length;
+        dz /= length;
+        for (int side = -1; side <= 1; side += 2) {
+            double lateral = side * radius * 0.58;
+            Vec3 nozzle = floor.addVector(-dx * 1.9 - dz * lateral, 1.18, -dz * 1.9 + dx * lateral);
+            Vec3 tail = nozzle.addVector(-5.4 * dx, -0.62, -5.4 * dz);
+            stroke(nozzle, tail, 0.44, 0.02, 0xFFAE4B, 0.72);
+            stroke(nozzle, tail, 0.18, 0.01, 0xFFF6D7, 0.92);
+            glow(nozzle, 1.6, 0xFFC169, 0.66);
+        }
+    }
+
     private static void combat(MachineEntity actor, MachineEntity other, double time,
                                float partial, float battlePartial, double r, Vec3 base) {
+        if (actor.hydraulicPhase() != 0) hydraulics(actor, base, r, battlePartial);
         if (actor.value(STUN) > 0) stunned(actor, time);
         if (actor.value(CHILL) > 0) CryoEffects.frozen(actor, time, battlePartial, r, base);
         if (actor.rules() == Rules.REWORK && other.kind().weapon == Weapon.FROST) {

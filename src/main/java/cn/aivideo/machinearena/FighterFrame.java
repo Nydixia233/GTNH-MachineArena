@@ -20,6 +20,10 @@ final class FighterFrame {
         values[TIME] = duel.tick;
         values[ENERGY] = fighter.energy();
         values[CAST] = fighter.attackState();
+        if (body.ricochet) {
+            int phase = duel.endedAt < 0 ? body.hydraulicPhase : 0;
+            values[CAST] |= Integer.MIN_VALUE | phase << 28;
+        }
         values[WINDUP] = fighter.windup | budget << 8;
         values[STUN] = fighter.stun | fighter.bound << 8 | (fighter.lastGraze + 1) << 16;
         values[CHILL] = fighter.chill | elapsed << 8;

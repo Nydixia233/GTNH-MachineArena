@@ -59,6 +59,7 @@ final class MatchReport {
         if (self.rules() == Rules.REWORK) damage += " / " + s.skillDamage;
         String defense = String.valueOf(s.dodges);
         if (self.rules() == Rules.REWORK) defense += " / " + s.absorbed;
+        if (self.ricochet()) defense = "—";
         return new String[] {
             damage, accuracy(s.basicHits, s.basics),
             String.valueOf(s.criticals), String.valueOf(s.casts), accuracy(s.partHits, s.parts),

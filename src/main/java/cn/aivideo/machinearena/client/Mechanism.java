@@ -74,6 +74,12 @@ final class Mechanism {
         glScaled(1, 1 - sink, 1);
     }
 
+    private double compression() {
+        int phase = actor.hydraulicPhase();
+        if (phase == 0 || phase == 7) return 0;
+        return smooth((phase - 1 + time - actor.value(TIME)) / 6);
+    }
+
     private double drop() {
         return 0.89 * smooth(1 + age / 2) * (1 - smooth((age - 0.85) / 6.5));
     }
@@ -91,7 +97,7 @@ final class Mechanism {
     // The blocks in each batch still come from the same dummy world, at their original coordinates.
     void movePart(int index, double floor) {
         if (machine == Machine.HAMMER) {
-            glTranslated(0, -drop(), 0);
+            glTranslated(0, 0.36 * compression() - drop(), 0);
         } else if (machine == Machine.ARC) {
             glTranslated(0, electrodeShift(actor, index, time), 0);
         } else if (machine == Machine.CRYO) {
@@ -198,6 +204,12 @@ final class Mechanism {
     }
 
     private void hammer() {
+        double compression = compression();
+        if (compression > 0) {
+            Vec3 piston = point(0, 3.7 + compression * 0.38, 0);
+            ring(piston, 1.42 - compression * 0.55, 0.14, 0xFFB347, 0.88);
+            glow(piston, 1.3 + compression, 0xFFB04B, compression * 0.75);
+        }
         double fall = drop();
         if (fall > 0) {
             for (int i = 0; i < 6; i++) {

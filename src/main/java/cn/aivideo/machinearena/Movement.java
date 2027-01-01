@@ -7,6 +7,8 @@ final class Movement extends MotionState {
     final Pilot pilot;
     final DoubleSupplier random;
     private final Rules rules;
+    boolean ricochet;
+    int hydraulicPhase;
     int dodge, evadeIn, guard;
 
     private int turnIn, reaction;
