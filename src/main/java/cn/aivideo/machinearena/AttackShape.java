@@ -144,6 +144,7 @@ public enum AttackShape {
 
     static boolean touchesGrid(Projectile grid, Footprint target) {
         for (int i = 0; i < 3; i++) {
+            if (grid.cutEdge == i) continue;
             if (line(target, postX(grid, i), postZ(grid, i),
                     postX(grid, i + 1), postZ(grid, i + 1), 0.5) >= 0) return true;
         }
@@ -160,7 +161,7 @@ public enum AttackShape {
             target.kind.width * 0.5 + pad, target.kind.depth * 0.5 + pad);
     }
 
-    private static double sweep(MotionState target, double x, double z, double u, double v, double pad) {
+    static double sweep(MotionState target, double x, double z, double u, double v, double pad) {
         x -= target.prevX;
         z -= target.prevZ;
         u -= target.x;

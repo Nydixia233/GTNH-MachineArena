@@ -8,6 +8,7 @@ import net.minecraft.client.gui.ScaledResolution;
 import org.lwjgl.opengl.GL11;
 
 import cn.aivideo.machinearena.Clash;
+import cn.aivideo.machinearena.CombatEvent;
 import cn.aivideo.machinearena.Duel;
 import cn.aivideo.machinearena.FilmPlan;
 import cn.aivideo.machinearena.Machine;
@@ -376,6 +377,11 @@ final class BattleHud {
     }
 
     private static void dodge(MachineEntity actor, int x, int y, int width, boolean left) {
+        CombatEvent event = actor.latestEvent(15);
+        if (event != null && (event.type != CombatEvent.Type.BRACE || actor.reaction() != Clash.Cue.RIPOSTE)) {
+            tab(x, y, width, event.label(), 0xFF000000 | event.type.color, true);
+            return;
+        }
         if (actor.ricochet()) {
             Clash.Cue cue = actor.reaction();
             if (cue != Clash.Cue.NONE) {

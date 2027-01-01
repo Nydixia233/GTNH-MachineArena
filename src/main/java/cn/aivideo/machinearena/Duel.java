@@ -30,7 +30,6 @@ public final class Duel {
     public int endedAt = -1;
     public int slowFrame = -1;
     private int lastPeak = NEVER;
-    private final boolean observeBeforeOrders;
     private final HydraulicDrive hydraulicDrive;
 
     public static double radius(Machine a, Machine b) {
@@ -57,7 +56,6 @@ public final class Duel {
     Duel(Machine first, Machine second, long seed, Rules rules, DoubleSupplier rolls, boolean ricochet) {
         if (!rules.accepts(first) || !rules.accepts(second)) throw new IllegalArgumentException("规则与选机不符");
         this.rules = rules;
-        observeBeforeOrders = rules == Rules.REWORK && (first == Machine.LASER || second == Machine.LASER);
         radius = radius(first, second);
         // Movement has its own streams. A miss does not reroll either pilot's next waypoint.
         left = new Fighter(first, 1, rolls, new ReplayRolls(seed ^ 0x32e6da49), radius, rules);
@@ -103,14 +101,11 @@ public final class Duel {
             : (left.kind.depth + right.kind.depth) * 0.5;
         double gap = Math.sqrt(Movement.square(a.x - b.x, a.z - b.z)) - clearance;
         if (hydraulicDrive != null) hydraulicDrive.prepare(tick, clearance);
-        if (observeBeforeOrders) observePilots();
+        if (rules == Rules.REWORK) observePilots();
         boolean firstOpening = rules == Rules.CLASSIC || left.kind.tactic.opening(left, right, gap);
         boolean secondOpening = rules == Rules.CLASSIC || right.kind.tactic.opening(right, left, gap);
         left.prepare(gap, tick, firstOpening);
         right.prepare(gap, tick, secondOpening);
-        // Matchups without a coordinated pilot still prepare both attacks before
-        // either steering decision, preserving the existing rules for those pairs.
-        if (rules == Rules.REWORK && !observeBeforeOrders) observePilots();
         if (a.ricochet) {
             a.pilot.commit(left, right, tick, false);
             b.pilot.commit(right, left, tick, false);
@@ -118,10 +113,19 @@ public final class Duel {
         } else {
             a.steer(left, right, gap, tick);
             b.steer(right, left, gap, tick);
+            if (rules == Rules.REWORK) {
+                left.kit.maneuver.commitCut(left, tick);
+                right.kit.maneuver.commitCut(right, tick);
+            }
             Movement.advance(a, b);
         }
         left.fire(tick, right);
         right.fire(tick, left);
+
+        if (rules == Rules.REWORK) {
+            ReturnGuard.resolve(left, right, tick);
+            ReturnGuard.resolve(right, left, tick);
+        }
 
         // Both volleys are in flight before either side can be stunned or destroyed.
         int multiplier = rules != Rules.REWORK && tick > OVERCLOCK ? 2 : 1;
@@ -159,6 +163,15 @@ public final class Duel {
         final Movement motion;
         final Rework kit;
         final List<Projectile> shots = new ArrayList<>();
+        CombatEvent[] events = CombatEvent.EMPTY;
+
+        void signal(CombatEvent.Type type, int tick, int saved) {
+            signal(type, tick, saved, motion.x, motion.z);
+        }
+
+        void signal(CombatEvent.Type type, int tick, int saved, double x, double z) {
+            events = CombatEvent.append(events, new CombatEvent(type, tick, saved, x, z));
+        }
         private final double radius;
         private final DoubleSupplier rolls;
         public int hp, casting, windup, stun, chill, breach, bound, result;
@@ -235,6 +248,7 @@ public final class Duel {
             if (coordinated) outOfRange = gap > kit.reach();
             if (stun > 0) return;
             if (rules.recovers(tick, chill)) recovery = Math.max(0, recovery - 1);
+            if (kit != null && kit.maneuver.active(tick)) return;
             if (casting != NONE) {
                 windup--;
             } else if (!coordinated && canStart()) {

@@ -21,6 +21,8 @@ public final class Projectile {
     public double radius;
     public int variant, contactTick = -1;
     public int finished = -1;
+    public boolean intercepted;
+    public int cutEdge = -1, anchor = -1, cutAt = -1;
     public double travel;
     public boolean hit;
     public double contactX, contactZ;
@@ -172,6 +174,10 @@ public final class Projectile {
             if (s.shape != AttackShape.LEGACY) {
                 out.append(',').append(s.shape.ordinal()).append(',').append((float) s.radius)
                     .append(',').append(s.variant).append(',').append(s.contactTick);
+                if (s.intercepted || s.cutEdge >= 0) {
+                    out.append(',').append(s.intercepted ? 1 : 0).append(',').append(s.cutEdge)
+                        .append(',').append(s.anchor).append(',').append(s.cutAt);
+                }
             }
             out.append(';');
         }
@@ -196,6 +202,12 @@ public final class Projectile {
                 shot.radius = Double.parseDouble(v[13]);
                 shot.variant = Integer.parseInt(v[14]);
                 shot.contactTick = Integer.parseInt(v[15]);
+            }
+            if (v.length >= 20) {
+                shot.intercepted = v[16].equals("1");
+                shot.cutEdge = Integer.parseInt(v[17]);
+                shot.anchor = Integer.parseInt(v[18]);
+                shot.cutAt = Integer.parseInt(v[19]);
             }
             result.add(shot);
         }

@@ -75,6 +75,22 @@ public final class MachineEntity extends Entity {
     public int boost() { return frame.values[BREACH] >>> 8 & 255; }
     public int guard() { return frame.values[BREACH] >>> 16 & 255; }
     public Clash.Cue reaction() { return Clash.Cue.decode(frame.values[BREACH] >>> 24); }
+    public CombatEvent[] events() { return frame.events; }
+
+    public boolean hasEvent(CombatEvent.Type type, int lifetime) {
+        for (CombatEvent event : frame.events) {
+            if (event.type == type && value(TIME) - event.tick < lifetime) return true;
+        }
+        return false;
+    }
+
+    public CombatEvent latestEvent(int lifetime) {
+        CombatEvent[] events = frame.events;
+        if (events.length == 0) return null;
+        CombatEvent event = events[events.length - 1];
+        return value(TIME) - event.tick < lifetime ? event : null;
+    }
+
     public int displayedDamage() {
         int burst = frame.values[DAMAGE] >>> 16 & 0x7FFF;
         return burst == 0 ? value(DAMAGE) : burst;

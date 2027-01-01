@@ -7,6 +7,9 @@ import static cn.aivideo.machinearena.Movement.square;
 public final class Ricochet {
     // Change the wait after firing. The eight-tick wind-up and skill recovery use the original loadout.
     public static final int BASIC_INTERVAL = 21;
+    // The intercepting pair also scales damage. Other rework opponents use the original loadout.
+    static final int HAMMER_POWER = 40;
+    static final double HAMMER_REACH = 5.6;
 
     public static boolean applies(Machine first, Machine second, Rules rules) {
         return rules == Rules.REWORK && (first == Machine.HAMMER && second == Machine.LASER

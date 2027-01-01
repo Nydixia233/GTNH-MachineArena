@@ -6,6 +6,7 @@ import static org.lwjgl.opengl.GL11.*;
 import net.minecraft.util.Vec3;
 
 import cn.aivideo.machinearena.AttackShape;
+import cn.aivideo.machinearena.CombatEvent;
 import cn.aivideo.machinearena.MachineEntity;
 import cn.aivideo.machinearena.Projectile;
 import cn.aivideo.machinearena.Weapon;
@@ -38,6 +39,10 @@ final class FieldEffects {
         switch (shot.shape) {
             case ICE: ice(center, radius, age, time, fade, pulse); break;
             case VORTEX:
+                if (actor.hasEvent(CombatEvent.Type.LOCK, 16)) {
+                    groundDisc(VORTEX, center, radius, 0, 0x129E9C, fade * 0.24);
+                    return;
+                }
                 vortex(center, radius, time, fade, pulse);
                 if (other.kind().weapon == Weapon.FROST) {
                     iceBoundary(actor, other, center, radius, partial, time, fade);

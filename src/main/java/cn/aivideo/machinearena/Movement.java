@@ -57,12 +57,17 @@ final class Movement extends MotionState {
         if (evadeIn > 0) evadeIn--;
         if (dodge > 0) dodge--;
         if (guard > 0) guard--;
+        if (self.kit != null) self.kit.maneuver.stopIfDue(this, tick, self.stun > 0 || self.bound > 0);
         if (self.stun > 0) {
             dodge = 0;
             vx = vz = 0;
             return;
         }
         if (pilot != null) {
+            if (self.kit.maneuver.active(tick)) {
+                self.kit.maneuver.drive(this, tick);
+                return;
+            }
             pilot.steer(self, enemy, gap, tick);
             return;
         }

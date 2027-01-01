@@ -10,6 +10,7 @@ import java.util.function.DoubleSupplier;
 public final class DuelChecks {
     public static void main(String[] args) {
         ClashChecks.run();
+        ReactionChecks.run();
         trajectories();
         nearMisses();
         hammerInterrupts();
@@ -23,6 +24,12 @@ public final class DuelChecks {
         BroadcastChecks.run();
         for (Rules rules : Rules.values()) checkPairs(rules);
         duration(new Duel(CUTTER, CUTTER, 103, Rules.REWORK, new MaxDamage(103)));
+    }
+
+    // The historical steering tests exercise lateral approaches and dodges. The default
+    // hammer/laser entry now drives by reflection and has its own ClashChecks.
+    static Duel steering(Machine first, Machine second, long seed) {
+        return new Duel(first, second, seed, Rules.REWORK, Duel.damageRolls(seed, Rules.REWORK), false);
     }
 
     private static void checkPairs(Rules rules) {
@@ -236,6 +243,10 @@ public final class DuelChecks {
             elapsed++;
             Movement a = duel.left.motion, b = duel.right.motion;
             double gap = a.kind.bodyRadius + b.kind.bodyRadius + 0.55;
+            if (a.ricochet && b.ricochet) {
+                Movement hammer = a.kind == HAMMER ? a : b;
+                gap = hammer.height < Ricochet.PLINTH ? Ricochet.BASE : Ricochet.UPPER;
+            }
             require(Movement.square(a.x - b.x, a.z - b.z) + 1e-6 >= gap * gap, "Overlapping machines");
             require(Movement.square(a.x, a.z) <= a.limit * a.limit + 1e-6
                 && Movement.square(b.x, b.z) <= b.limit * b.limit + 1e-6, "Outside the rail");

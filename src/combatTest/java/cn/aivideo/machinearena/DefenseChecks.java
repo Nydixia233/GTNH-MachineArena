@@ -75,7 +75,7 @@ final class DefenseChecks {
     }
 
     private static Duel setup(int seed, double gap, int tick) {
-        Duel d = new Duel(HAMMER, LASER, seed, Rules.REWORK, () -> 0);
+        Duel d = new Duel(HAMMER, LASER, seed, Rules.REWORK, () -> 0, false);
         d.tick = tick - 1;
         double half = (gap + HAMMER.bodyRadius + LASER.bodyRadius + 0.55) * 0.5;
         d.left.motion.x = d.left.motion.prevX = -half;
@@ -177,7 +177,7 @@ final class DefenseChecks {
     }
 
     private static void guardCounter(int seed, int tick, int start, int incoming, int damage) {
-        Duel d = new Duel(HAMMER, LASER, seed, Rules.REWORK);
+        Duel d = DuelChecks.steering(HAMMER, LASER, seed);
         advanceTo(d, tick);
         DefensePlan plan = d.left.motion.pilot.defense;
         DefensePlan.Path path = plan.paths[plan.selected];
@@ -204,7 +204,7 @@ final class DefenseChecks {
     }
 
     private static void spentMallet() {
-        Duel d = new Duel(HAMMER, LASER, 711, Rules.REWORK);
+        Duel d = DuelChecks.steering(HAMMER, LASER, 711);
         advanceTo(d, 1998);
         DefensePlan plan = d.left.motion.pilot.defense;
         DefensePlan.Path path = plan.paths[plan.selected];
@@ -280,7 +280,7 @@ final class DefenseChecks {
     }
 
     private static void walkAndFire() {
-        Duel d = new Duel(LASER, HAMMER, 365, Rules.REWORK);
+        Duel d = DuelChecks.steering(LASER, HAMMER, 365);
         advanceTo(d, 1742);
         DefensePlan plan = d.left.motion.pilot.defense;
         DefensePlan.Path path = plan.paths[plan.selected];
@@ -295,7 +295,7 @@ final class DefenseChecks {
     }
 
     private static void reserveForEtch(boolean spend, boolean denyAtLock) {
-        Duel d = new Duel(LASER, HAMMER, 885, Rules.REWORK);
+        Duel d = DuelChecks.steering(LASER, HAMMER, 885);
         Duel.Fighter hammer = d.right, laser = d.left;
         advanceTo(d, 280);
         check(laser.kit.lastFired == 279 && laser.energy() == 100 && laser.casting == Duel.NONE,
@@ -385,7 +385,7 @@ final class DefenseChecks {
     }
 
     private static void visibleLift(boolean hold) {
-        Duel d = new Duel(HAMMER, LASER, 130, Rules.REWORK);
+        Duel d = DuelChecks.steering(HAMMER, LASER, 130);
         while (d.tick < 2026 && d.endedAt < 0) d.step();
         check(d.right.hp == 10 && d.right.energy() == Duel.MAX_EU && d.left.windup == 5,
             "Recheck the visible mallet prefix");
@@ -404,7 +404,7 @@ final class DefenseChecks {
     }
 
     private static void grazingCounter() {
-        Duel d = new Duel(LASER, HAMMER, 1848, Rules.REWORK);
+        Duel d = DuelChecks.steering(LASER, HAMMER, 1848);
         // Preserve the earlier duel's prefix by delaying the guard follow-up once.
         control(d.right, d.left, -1, 0).flipWaitAt = 1955;
         while (d.tick < 2033 && d.endedAt < 0) d.step();
@@ -423,7 +423,7 @@ final class DefenseChecks {
     }
 
     private static void lockedExit(int seed, boolean goldHammer, int tick, int age, int exit, int hp) {
-        Duel d = new Duel(goldHammer ? HAMMER : LASER, goldHammer ? LASER : HAMMER, seed, Rules.REWORK);
+        Duel d = DuelChecks.steering(goldHammer ? HAMMER : LASER, goldHammer ? LASER : HAMMER, seed);
         Duel.Fighter laser = goldHammer ? d.right : d.left;
         advanceTo(d, tick);
         DefensePlan plan = laser.motion.pilot.defense;
@@ -436,7 +436,7 @@ final class DefenseChecks {
     }
 
     private static void recoilRoom(boolean hold) {
-        Duel d = new Duel(HAMMER, LASER, 3641, Rules.REWORK);
+        Duel d = DuelChecks.steering(HAMMER, LASER, 3641);
         advanceTo(d, 1440);
         if (hold) control(d.right, d.left, -1, 0).holdThrough = 1445;
         d.step();
@@ -454,7 +454,7 @@ final class DefenseChecks {
     }
 
     private static void lastExchange(int seed, int tick, int exit, int afterSlam, int end, int remaining) {
-        Duel d = new Duel(HAMMER, LASER, seed, Rules.REWORK);
+        Duel d = DuelChecks.steering(HAMMER, LASER, seed);
         advanceTo(d, tick);
         DefensePlan plan = d.right.motion.pilot.defense;
         Projectile slam = plan.paths[0].first;
@@ -467,7 +467,7 @@ final class DefenseChecks {
     }
 
     private static void conditionalFinish(boolean forceCharge) {
-        Duel d = new Duel(LASER, HAMMER, 1725, Rules.REWORK);
+        Duel d = DuelChecks.steering(LASER, HAMMER, 1725);
         advanceTo(d, 1906);
         check(d.left.hp == 72 && d.right.hp == 50 && d.left.energy() == Duel.MAX_EU,
             "Recheck the unguarded pulse race");
@@ -482,7 +482,7 @@ final class DefenseChecks {
     }
 
     private static void grazingSlam(int seed, int tick, int impact, int hp, int loss) {
-        Duel d = new Duel(LASER, HAMMER, seed, Rules.REWORK);
+        Duel d = DuelChecks.steering(LASER, HAMMER, seed);
         advanceTo(d, tick);
         DefensePlan plan = d.left.motion.pilot.defense;
         Projectile slam = plan.paths[0].first;
@@ -497,7 +497,7 @@ final class DefenseChecks {
 
     private static void raceAgainstSlam() {
         for (boolean forceCharge : new boolean[] { false, true }) {
-            Duel d = new Duel(LASER, HAMMER, 684, Rules.REWORK);
+            Duel d = DuelChecks.steering(LASER, HAMMER, 684);
             advanceTo(d, 1882);
             check(d.right.hp == 18 && d.left.hp == 279 && d.left.energy() == Duel.MAX_EU,
                 "Recheck the natural close-out prefix");
@@ -516,7 +516,7 @@ final class DefenseChecks {
         // The earlier 966 prefix had one delayed guard follow-up. Replay it
         // on both branches, then alter only the choice at 1885.
         for (boolean forceCharge : new boolean[] { false, true }) {
-            Duel d = new Duel(HAMMER, LASER, 966, Rules.REWORK);
+            Duel d = DuelChecks.steering(HAMMER, LASER, 966);
             control(d.left, d.right, -1, 0).flipWaitAt = 1204;
             while (d.tick < 1884 && d.endedAt < 0) d.step();
             check(d.left.hp == 22 && d.right.energy() == Duel.MAX_EU, "Recheck the close-out prefix");

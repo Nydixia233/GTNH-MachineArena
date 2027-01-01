@@ -13,6 +13,7 @@ import org.lwjgl.opengl.GL11;
 
 import cn.aivideo.machinearena.MachineEntity;
 import cn.aivideo.machinearena.AttackShape;
+import cn.aivideo.machinearena.CombatEvent;
 import cn.aivideo.machinearena.Projectile;
 import cn.aivideo.machinearena.Rules;
 
@@ -174,6 +175,12 @@ final class MachineRenderer extends Render {
                 font.drawString(text, x, -1, edge);
                 font.drawString(text, x, 1, edge);
                 font.drawString(text, x, 0, alpha << 24 | color);
+                CombatEvent block = actor.latestEvent(11);
+                if (block != null && block.saved > 0 && block.tick == actor.value(HIT)) {
+                    String saved = "挡 " + block.saved;
+                    font.drawStringWithShadow(saved, x + font.getStringWidth(text) + 5, -3,
+                        alpha << 24 | block.type.color);
+                }
                 if (crit || combo) {
                     String label = combo ? "连击" : "暴击";
                     font.drawStringWithShadow(label, x - font.getStringWidth(label) - 3, 0, alpha << 24 | color);

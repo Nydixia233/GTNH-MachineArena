@@ -121,7 +121,7 @@ final class Pilot {
                 else if (hot || retreat > 0) pace *= 1.16;
                 break;
             case MIXER:
-                boolean pulling = active(self, AttackShape.VORTEX, tick) != null;
+                boolean pulling = !self.kit.locked(tick) && active(self, AttackShape.VORTEX, tick) != null;
                 forward = (gap - (pulling ? 1.15 : 2.15 + 0.85 * variation)) * 0.89;
                 side = across * 1.82 + 0.85 * flank;
                 if (gap > kit.reach) pace *= gap > 8 ? 1.42 : 1.08;
@@ -160,7 +160,8 @@ final class Pilot {
                 Projectile grid = active(self, AttackShape.GRID, tick);
                 if (grid != null) {
                     // Move around the perimeter to put a live segment in the path of pursuit.
-                    double angle = grid.variant * 0.001 + flank * AttackShape.TRIANGLE;
+                    int route = grid.cutEdge < 0 ? flank : (grid.cutEdge + 2) % 3;
+                    double angle = grid.variant * 0.001 + route * AttackShape.TRIANGLE;
                     double dx = grid.x + 10.6 * Math.cos(angle) - body.x;
                     double dz = grid.z + 10.6 * Math.sin(angle) - body.z;
                     forward = (dx * body.faceX + dz * body.faceZ) * 0.17 + (gap - 8) * 0.26;
@@ -254,7 +255,13 @@ final class Pilot {
         if (impact > Duel.LIMIT) return false;
         boolean hammerLocked = laser != null && rival.charging(avoidance.reaction);
         if (hammerLocked && rival.windup - 1 < preparation) return false;
-        double power = hammer != null ? kit.power : kit.power * 0.80;
+        double power = kit.power * (hammer != null ? 0.70 : 0.80);
+        if (hammer != null && body.ricochet) {
+            power = Ricochet.HAMMER_POWER;
+        } else if (hammer != null && self.hp <= Rework.amount(Loadout.LASER.power, self.kind.armor, impact, true)) {
+            double drift = rival.vx * body.faceX + rival.vz * body.faceZ;
+            power = kit.power * Math.max(0.70, Math.min(1.32, 1.0 - 1.24 * drift));
+        }
         if (hammer != null && self.kit.stacks > 0) power += 13;
         if (body.ricochet && hammer != null) power = self.kit.clash.counterPower(power, tick + preparation);
         int estimate = self.kit.strikeAmount(kit, power * 0.90, enemy.kind.armor, impact, true);
@@ -319,7 +326,7 @@ final class Pilot {
     private static Projectile active(Duel.Fighter self, AttackShape shape, int tick) {
         for (int i = self.shots.size() - 1; i >= 0; i--) {
             Projectile p = self.shots.get(i);
-            if (p.shape == shape && tick <= p.fired + p.duration) return p;
+            if (p.shape == shape && !p.intercepted && tick <= p.fired + p.duration) return p;
         }
         return null;
     }

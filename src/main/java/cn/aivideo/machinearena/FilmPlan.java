@@ -73,7 +73,11 @@ public final class FilmPlan {
 
     private static boolean skill(Duel.Fighter fighter, int tick) {
         if (fighter.casting == Duel.SPECIAL || fighter.interrupted == tick) return true;
+        for (CombatEvent event : fighter.events) {
+            if (tick - event.tick <= 3) return true;
+        }
         for (Projectile shot : fighter.shots) {
+            if (shot.intercepted && shot.shape == AttackShape.DISC_BACK && tick <= shot.fired + shot.duration) return true;
             if (shot.shape.protectsFilm(shot, tick)) return true;
         }
         return false;

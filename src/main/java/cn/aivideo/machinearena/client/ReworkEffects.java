@@ -43,6 +43,7 @@ final class ReworkEffects {
                 blade(origin, heading, shot, after);
                 break;
             case BOLT:
+                if (shot.intercepted) return;
                 double fade = shot.finished < 0 ? 1 : 1 - smooth((time - shot.finished) / 3.5);
                 if (fade > 0) {
                     Vec3 tip = position(actor, shot, age, partial, height);
@@ -54,6 +55,7 @@ final class ReworkEffects {
                 ArcEffects.strike(actor, end, shot.part, after, time, shot.radius);
                 break;
             case DISC_OUT: case DISC_BACK:
+                if (shot.intercepted && shot.shape == AttackShape.DISC_OUT) return;
                 if (after < 0 && actor.value(RESULT) == 0) disc(actor, shot, partial, age, time, base);
                 break;
             case SPRAY:
@@ -232,6 +234,13 @@ final class ReworkEffects {
             Vec3 pivot = position(actor, shot, 0, partial, height);
             Vec3 owner = base.addVector(0, height, 0);
             head = along(pivot, owner, age / shot.duration);
+            double dock = smooth(1 - (shot.duration - age) / 2.5);
+            if (dock > 0) head = along(head, local(actor, 0, 4.09, -0.5), dock);
+            if (shot.intercepted) {
+                ring(head, shot.radius, shot.radius, 0x494852, 0.88);
+                ring(head, shot.radius, 0.11, 0xFFBD6E, 0.91);
+                return;
+            }
             tail = along(pivot, owner, Math.max(0, age - 4.7) / shot.duration);
         } else {
             head = position(actor, shot, age, partial, height);

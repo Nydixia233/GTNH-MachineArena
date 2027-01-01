@@ -27,12 +27,13 @@ final class ThreatForecast {
         Projectile live, model;
 
         void read(Projectile shot) {
-            if (live == shot) return;
+            if (live == shot && model.cutEdge == shot.cutEdge) return;
             live = shot;
             model = new Projectile(shot.fired, shot.part, shot.x, shot.z, shot.dx, shot.dz, shot.duration);
             model.shape = shot.shape;
             model.radius = shot.radius;
             model.variant = shot.variant;
+            model.cutEdge = shot.cutEdge;
         }
     }
 
@@ -247,7 +248,9 @@ final class ThreatForecast {
                 } else {
                     path.follow += damage;
                 }
-                if (p.shape == VORTEX) actor.pull(source.x, source.z, 0.62);
+                if (p.shape == VORTEX) {
+                    if (tick + i >= seen.lockUntil) actor.pull(source.x, source.z, 0.62);
+                }
                 else actor.recoil(p.shape == SLAM ? Rework.SLAM_RECOIL : 0.045);
                 if (p.shape == SLAM) {
                     path.stun = guarded ? 8 : 16;

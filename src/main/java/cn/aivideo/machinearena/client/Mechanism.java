@@ -7,6 +7,7 @@ import static org.lwjgl.opengl.GL11.*;
 import net.minecraft.util.Vec3;
 
 import cn.aivideo.machinearena.AttackShape;
+import cn.aivideo.machinearena.CombatEvent;
 import cn.aivideo.machinearena.Duel;
 import cn.aivideo.machinearena.Loadout;
 import cn.aivideo.machinearena.Machine;
@@ -50,8 +51,7 @@ final class Mechanism {
         }
         if (age < 0) power = Math.max(power, 0.76 * smooth(1 + age / delay));
         if (actor.boost() > 0) power = Math.max(power, 0.86 * smooth(actor.boost() / 6.0));
-        double fault = (time + 13 * actor.value(SIDE) + 52) % 29;
-        tremor = actor.value(HP) * 10 <= machine.health ? smooth(fault / 2) * (1 - smooth((fault - 3) / 5)) : 0;
+        tremor = actor.value(HP) * 10 <= machine.health ? fault(actor, time) : 0;
         drive = Math.max(power, release) * (1 - 0.32 * tremor);
     }
 
@@ -79,6 +79,11 @@ final class Mechanism {
         // Short compression, followed by a small damped rebound. The base remains planted.
         double sink = force * clearance * (0.041 + 0.012 * Math.sin(since * 1.15)) + lift / machine.height;
         glScaled(1, 1 - sink, 1);
+    }
+
+    static double fault(MachineEntity actor, double time) {
+        double phase = (time + 13 * actor.value(SIDE) + 52) % 29;
+        return smooth(phase / 2) * (1 - smooth((phase - 3) / 5));
     }
 
     private double compression() {
@@ -166,12 +171,13 @@ final class Mechanism {
     }
 
     private void spool() {
-        double tension = drive * 0.34;
+        boolean reeling = actor.hasEvent(CombatEvent.Type.REEL, 10);
+        double tension = reeling ? 0.46 : drive * 0.34;
         for (int i = 0; i < 4; i++) {
             Vec3 last = null;
             for (int j = 0; j <= 21; j++) {
                 double x = j / 7.0 - 1.5;
-                double a = i * TAU / 4 + x * (2.7 - tension) - time * 0.21 - 0.92 * drive;
+                double a = i * TAU / 4 + x * (2.7 - tension) - time * (reeling ? -0.61 : 0.21) - 0.92 * drive;
                 double r = 1.07 - tension;
                 Vec3 p = point(x, 1.5 + r * Math.cos(a), r * Math.sin(a));
                 if (last != null) {
@@ -252,6 +258,9 @@ final class Mechanism {
 
     private double rotorAngle() {
         // A full extra turn per basic stroke, continuous when the next stroke starts.
+        for (CombatEvent event : actor.events()) {
+            if (event.type == CombatEvent.Type.LOCK && time - event.tick < 16) return event.tick * 0.14;
+        }
         return time * 0.14 + TAU * smooth(age / 9);
     }
 
@@ -313,7 +322,9 @@ final class Mechanism {
         for (Projectile shot : actor.shots()) {
             if (shot.shape != AttackShape.DISC_BACK || shot.variant != 0) continue;
             double back = time - shot.fired - shot.duration;
-            if (back >= 0 && back < 5) sparks(hub, 0xFFC957, 11, 1.82, back / 5);
+            if (back >= 0 && back < 5) {
+                ring(hub, 1.52 - back * 0.15, 0.14, shot.intercepted ? 0xDDBDA3 : 0xFFC957, 1 - back / 5);
+            }
         }
     }
 

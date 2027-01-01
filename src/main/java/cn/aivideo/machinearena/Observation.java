@@ -9,6 +9,8 @@ final class Observation {
     int casting, windup, energy, recovery, stun, guard, dodge, castAge, stacks;
     int rushSeen = -1000;
     int basicAge, boost, lastFreeEnergy;
+    boolean malletInFlight;
+    int lockUntil;
     double vx, vz;
 
     void read(Duel.Fighter rival, int tick) {
@@ -27,6 +29,16 @@ final class Observation {
         recovery = Rules.REWORK.recoveryTime(tick - 1, rival.chill, rival.recoveryLeft());
         stacks = rival.passiveProgress();
         boost = rival.kit.boost;
+        lockUntil = rival.kit.lockUntil;
+        malletInFlight = false;
+        if (rival.kind == Machine.HAMMER) {
+            for (Projectile shot : rival.shots) {
+                if (shot.shape == AttackShape.MALLET && shot.fired < tick && shot.finished < 0) {
+                    malletInFlight = true;
+                    break;
+                }
+            }
+        }
         Movement m = rival.motion;
         if (samples > 0) {
             int start = samples == HISTORY ? cursor : 0;

@@ -17,7 +17,12 @@ final class Rework {
     private final DoubleSupplier rolls;
     private int charge, strikes, decay, primed, nextRecovery;
     private int outgoingHits, returningHits, conduction;
-    private boolean retaliate, slowed, frozen, shocked, pulled, slammed;
+    private boolean slowed, frozen, shocked, pulled, slammed, recoiled, heavyRecoil;
+    private int capacitorAt = -1, protectedCast = -1;
+    int lockUntil;
+    private int armorUntil;
+    private boolean reinforced;
+    final Maneuver maneuver = new Maneuver();
     private int lastPeakCast = -1;
     int boost, stacks;
     Clash clash;
@@ -61,17 +66,21 @@ final class Rework {
     }
 
     double reach() {
-        if (energy() == MAX_EU) return kit.specialReach;
+        if (energy() == MAX_EU) return kit == Loadout.MIXER ? 7.6 : kit.specialReach;
         return basicReach();
     }
 
     double basicReach() { return basicReach(0, false); }
 
+    private double hammerReach() {
+        return self.motion.ricochet ? Ricochet.HAMMER_REACH : kit.reach;
+    }
+
     double basicReach(int incoming, boolean spentStack) {
         if (kit == Loadout.HAMMER) {
             int lost = self.kind.health - self.hp;
             int projected = stacks + stacksFromLoss(lost, lost + incoming);
-            if (projected > (spentStack ? 1 : 0)) return kit.reach + 2;
+            return hammerReach() + (projected > (spentStack ? 1 : 0) ? 2 : 0);
         }
         return kit.reach(boost);
     }
@@ -85,7 +94,8 @@ final class Rework {
     }
 
     boolean malletLethal(int impact, int marks) {
-        double maximum = (Loadout.HAMMER.power + (marks > 0 ? 13 : 0)) * 1.02 * 1.14;
+        double power = self.motion.ricochet ? Ricochet.HAMMER_POWER : Loadout.HAMMER.power * 1.32;
+        double maximum = (power + (marks > 0 ? 13 : 0)) * (self.motion.ricochet ? 1.02 : 1.10) * 1.14;
         return self.hp <= strikeAmount(Loadout.HAMMER, maximum, self.kind.armor, impact, true);
     }
 
@@ -99,7 +109,7 @@ final class Rework {
     void advance(int tick, double gap) {
         gain(kit.natural);
         if (boost > 0) boost--;
-        if (kit == Loadout.MIXER) {
+        if (kit == Loadout.MIXER && !locked(tick)) {
             if (gap <= kit.reach) {
                 if (++primed >= 20) {
                     if (stacks < 4) {
@@ -133,6 +143,7 @@ final class Rework {
 
     boolean fire(int tick, Fighter enemy) {
         if (clash != null) clash.prepare(tick, enemy.motion, attacks);
+        if (kit == Loadout.ARC) allocateCapacitor(tick, enemy);
         if (kit == Loadout.CUTTER && tick == self.castStart + kit.windup + Loadout.OVERDRIVE
                 && self.released > 0 && self.stun == 0) {
             attacks.swing(CROSS, enemy.motion, tick, 1, 3, kit.reach(1), 0);
@@ -167,7 +178,7 @@ final class Rework {
         int side = (strikes & 1) == 1 ? 1 : -1;
         switch (kit) {
             case HAMMER:
-                return attacks.mallet(target, tick, stacks > 0 ? kit.reach + 2 : kit.reach, stacks > 0);
+                return attacks.mallet(target, tick, basicReach(), stacks > 0);
             case CUTTER:
                 if (boost > 0) {
                     attacks.swing(ECHO, target, tick, 1, 6, kit.reach(boost), -side);
@@ -241,7 +252,7 @@ final class Rework {
 
     int resolve(int tick, Fighter enemy) {
         int total = 0;
-        slowed = frozen = shocked = pulled = slammed = false;
+        slowed = frozen = shocked = pulled = slammed = recoiled = heavyRecoil = false;
         for (int index = 0; index < self.shots.size(); ) {
             Projectile shot = self.shots.get(index);
             int age = tick - shot.fired;
@@ -260,20 +271,17 @@ final class Rework {
                     self.lastStrike = tick;
                     if (shot.part > 0) {
                         self.lastSpecial = tick;
-                        if (lastPeakCast != self.castStart && (shot.shape != STORM || shot.part == 3)) {
+                        if (shot.shape != ECHO && lastPeakCast != self.castStart && (shot.shape != STORM || shot.part == 3)) {
                             self.peak = true;
                             lastPeakCast = self.castStart;
                         }
                     }
+                    int cold = stacks;
                     int amount = damage(shot, tick, enemy);
-                    int reduced = amount;
-                    if (enemy.kit.clash != null) reduced = enemy.kit.clash.defend(shot, amount, tick);
-                    else if (enemy.motion.guard > 0) reduced = enemy.kit.guardDamage(shot.shape, amount);
-                    if (reduced < amount) {
-                        int left = Math.max(0, enemy.hp - total);
-                        enemy.stats.absorbed += Math.min(left, amount) - Math.min(left, reduced);
-                        amount = reduced;
-                    }
+                    boolean fracture = (shot.shape == SPRAY || shot.shape == ICE) && stacks < cold;
+                    int left = Math.max(0, enemy.hp - total);
+                    amount = enemy.kit.defend(shot, tick, amount, left, fracture);
+                    if (left > 0) displacement(shot.shape, enemy.kit, tick);
                     if (shot.part > 0) self.stats.skillDamage += Math.min(amount, Math.max(0, enemy.hp - total));
                     total += amount;
                 } else if (shot.shape == GRID) {
@@ -286,7 +294,7 @@ final class Rework {
                 }
             }
             if (age == shot.duration) {
-                if (shot.shape == DISC_OUT) attacks.recall(shot, tick);
+                if (shot.shape == DISC_OUT && !shot.intercepted) recall(shot, tick);
                 if (shot.shape == DISC_BACK && shot.part == 0) collect(tick, shot.hit);
                 if (shot.shape == STORM && shot.part == 3) {
                     attacks.field(ELECTRIC, tick, 36, 5.3, shot.atX(age), shot.atZ(age));
@@ -296,10 +304,69 @@ final class Rework {
         return total;
     }
 
+    void recall(Projectile shot, int tick) {
+        attacks.recall(shot, tick);
+    }
+
+    boolean locked(int tick) {
+        return tick < lockUntil;
+    }
+
+    void lockShaft(int tick) {
+        reinforced = true;
+        self.motion.guard = kit.guardTicks;
+        lockUntil = tick + kit.guardTicks;
+        stacks = 0;
+        primed = 0;
+        self.signal(CombatEvent.Type.LOCK, tick, 0);
+    }
+
+    void armor(int tick) {
+        stacks -= 4;
+        armorUntil = tick + 12;
+        self.signal(CombatEvent.Type.ARMOR, tick, 0);
+    }
+
+    private void displacement(AttackShape shape, Rework victim, int tick) {
+        if (shape == VORTEX && locked(tick)) return;
+        if (tick < victim.armorUntil) {
+            victim.armorUntil = 0;
+            victim.self.signal(CombatEvent.Type.SHATTER, tick, 0);
+            return;
+        }
+        if (shape == VORTEX) pulled = true;
+        else if (shape == SLAM) heavyRecoil = true;
+        else recoiled = true;
+    }
+
+    private int defend(Projectile shot, int tick, int amount, int left, boolean fracture) {
+        int reduced;
+        CombatEvent.Type event = null;
+        if (clash != null) {
+            reduced = clash.defend(shot, amount, tick);
+            if (reduced < amount) event = kit == Loadout.HAMMER ? CombatEvent.Type.BRACE : CombatEvent.Type.REFRACT;
+        } else if (self.motion.guard > 0) {
+            boolean strong = locked(tick) && reinforced && (shot.shape == SLAM || fracture);
+            reduced = guarded(shot.shape, amount, strong);
+            if (strong) {
+                reinforced = false;
+                event = CombatEvent.Type.ABSORB;
+            }
+        } else return amount;
+        int saved = Math.min(left, amount) - Math.min(left, reduced);
+        self.stats.absorbed += saved;
+        if (event != null && left > 0) self.signal(event, tick, saved);
+        return reduced;
+    }
+
     int guardDamage(AttackShape shape, int amount) {
+        return guarded(shape, amount, false);
+    }
+
+    private int guarded(AttackShape shape, int amount, boolean strong) {
         double block = kit.absorption;
         if (shape == ETCH) block *= 0.75;
-        if (shape == SLAM && kit == Loadout.MIXER && stacks == 4) block *= 1.75;
+        if (strong) block *= 1.75;
         return Math.max(1, (int) Math.round(amount * (1 - block)));
     }
 
@@ -335,6 +402,8 @@ final class Rework {
         int armor = enemy.kind.armor;
         switch (shot.shape) {
             case MALLET:
+                if (self.motion.ricochet) power = Ricochet.HAMMER_POWER;
+                else power *= Math.max(0.70, Math.min(1.32, 1.0 - 1.24 * drift(enemy)));
                 if (stacks > 0) {
                     stacks--;
                     power += 13;
@@ -403,7 +472,6 @@ final class Rework {
                 break;
             case VORTEX:
                 power = 12;
-                pulled = true;
                 break;
             case WHIP:
                 power *= tension(enemy);
@@ -439,7 +507,7 @@ final class Rework {
             if (clash != null) power = Clash.power(shot, power);
             gain(kit.onHit);
             self.critical |= shot.critical;
-            boolean steady = shot.shape == MALLET || (self.motion.ricochet && shot.shape == BEAM);
+            boolean steady = self.motion.ricochet && (shot.shape == MALLET || shot.shape == BEAM);
             double roll = steady ? 1 + (shot.roll - 1) * 0.2 : shot.roll;
             power *= roll * (shot.critical ? 1.14 : 1);
         }
@@ -520,12 +588,16 @@ final class Rework {
         int max = self.kind.health;
         gain(lossCharge(oldLoss, newLoss));
         if (kit == Loadout.HAMMER) stacks += stacksFromLoss(oldLoss, newLoss);
-        if (kit == Loadout.ARC && newLoss * 6 / max > oldLoss * 6 / max) retaliate = true;
+        if (kit == Loadout.ARC && capacitorAt < 0 && self.hp > 0 && newLoss * 6 / max > oldLoss * 6 / max) {
+            capacitorAt = tick;
+            self.signal(CombatEvent.Type.CAPACITOR, tick, 0);
+        }
 
         Rework hit = attacker.kit;
         if (!self.motion.ricochet) {
             if (hit.pulled) self.motion.pull(attacker.motion.x, attacker.motion.z, SUCTION);
-            else self.motion.recoil(hit.slammed ? SLAM_RECOIL : 0.045);
+            else if (hit.heavyRecoil) self.motion.recoil(SLAM_RECOIL);
+            else if (hit.recoiled) self.motion.recoil(0.045);
         }
         if (hit.shocked && boost == 0) {
             self.motion.dodge = 0;
@@ -539,6 +611,11 @@ final class Rework {
             if (self.casting != SPECIAL) self.stun = heated ? 2 : 5;
         }
         if (!hit.slammed) return;
+        if (protectedCast == self.castStart && self.casting == SPECIAL && self.released == 0 && self.hp > 0) {
+            protectedCast = -1;
+            self.signal(CombatEvent.Type.RESIST, tick, 0);
+            return;
+        }
         if (clash != null) clash.interrupt();
         self.stun = self.motion.guard > 0 ? 8 : 16;
         if (self.casting == SPECIAL) {
@@ -555,10 +632,32 @@ final class Rework {
         return burstDamage | (burstCritical ? 1 << 15 : 0);
     }
 
-    void counter(int tick, Fighter other) {
-        if (!retaliate) return;
-        retaliate = false;
+    private boolean saveForStorm(Fighter other) {
+        Observation seen = self.motion.pilot.rival;
+        return other.kind == Machine.HAMMER && (seen.casting == SPECIAL || seen.energy >= 73);
+    }
+
+    private void allocateCapacitor(int tick, Fighter other) {
+        if (capacitorAt < 0 || self.casting != SPECIAL || self.released != 0 || self.windup <= 0
+                || protectedCast == self.castStart || !saveForStorm(other)) return;
+        protectedCast = self.castStart;
+        capacitorAt = -1;
         passive(tick);
+        self.signal(CombatEvent.Type.INSULATE, tick, 0);
+    }
+
+    void counter(int tick, Fighter other) {
+        if (capacitorAt < 0 || tick - capacitorAt < 6 || self.stun > 0) return;
+        // Keep an exposed charge through the next approach if the hammer could interrupt.
+        if (other.kind == Machine.HAMMER && tick - capacitorAt < 240
+                && (saveForStorm(other) || self.energy() >= 48 || self.casting == SPECIAL && self.released == 0)) return;
+        // Hold a poor shot briefly if the target is crossing the barrel.
+        Observation seen = self.motion.pilot.rival;
+        double lateral = seen.vz * self.motion.faceX - seen.vx * self.motion.faceZ;
+        if (Math.abs(lateral) > 0.32 && tick - capacitorAt < 24) return;
+        capacitorAt = -1;
+        passive(tick);
+        self.signal(CombatEvent.Type.RETURN_FIRE, tick, 0);
         attacks.ray(BOLT, other.motion, tick, Projectile.RETURN, 0, 1.15, 2);
     }
 }

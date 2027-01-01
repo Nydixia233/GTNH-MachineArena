@@ -22,7 +22,7 @@ public final class Clash {
     private static final double PRISM_REDUCTION = 0.35;
     private static final double BRACE_REDUCTION = 0.50;
     private static final double NEAR = Machine.HAMMER.bodyRadius + Machine.LASER.bodyRadius
-        + 0.55 + Loadout.HAMMER.reach + 2;
+        + 0.55 + Ricochet.HAMMER_REACH + 2;
 
     private final Duel.Fighter owner;
     private boolean ready, braced;
@@ -44,8 +44,11 @@ public final class Clash {
 
         boolean near = Movement.square(body.x - target.x, body.z - target.z) <= NEAR * NEAR;
         if (near) ready = true;
+        Observation hammer = body.pilot.rival;
+        boolean incoming = hammer.casting == Duel.NORMAL || hammer.malletInFlight
+            || hammer.casting == Duel.NONE && hammer.recovery <= SHIELD_TICKS - DefensePlan.basicTime(Loadout.HAMMER);
         if (owner.kit.stacks < 3 || owner.stun > 0 || owner.casting == Duel.SPECIAL) return;
-        if (body.path.touch >= 0 && tick >= shieldUntil) {
+        if (body.path.touch >= 0 && tick >= shieldUntil && incoming) {
             owner.kit.stacks = 0;
             shieldUntil = tick + SHIELD_TICKS;
         } else if (!near && ready && owner.casting == Duel.NORMAL && owner.windup == LEAD) {

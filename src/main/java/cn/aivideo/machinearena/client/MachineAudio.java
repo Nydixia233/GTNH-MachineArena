@@ -13,6 +13,7 @@ import net.minecraft.util.ResourceLocation;
 
 import cn.aivideo.machinearena.AttackShape;
 import cn.aivideo.machinearena.Clash;
+import cn.aivideo.machinearena.CombatEvent;
 import cn.aivideo.machinearena.Duel;
 import cn.aivideo.machinearena.MachineEntity;
 import cn.aivideo.machinearena.Projectile;
@@ -87,23 +88,28 @@ final class MachineAudio {
 
     private final class Channel {
         private Voice drive, charge;
-        private int guard, dash, lastMetal;
+        private int guard, dash, lastMetal, lastField;
         private Clash.Cue reaction;
 
         void reset() {
             drive = charge = null;
             guard = dash = 0;
             reaction = Clash.Cue.NONE;
-            lastMetal = -100;
+            lastMetal = lastField = -100;
         }
 
         void update(MachineEntity actor, MachineEntity target) {
             Weapon weapon = actor.kind().weapon;
+            for (CombatEvent event : actor.events()) {
+                if (reached(event.tick)) action(actor, event.type);
+                if (event.type == CombatEvent.Type.SIDECUT && reached(event.tick + 2)) cue(actor, "blade.move", 0.40f);
+            }
             int end = actor.value(FINISH);
             if (end >= 0) {
                 if (drive != null) drive.stop();
                 if (charge != null) charge.stop();
                 if (actor.destroyed()) {
+                    if (reached(end + 1)) failure(actor);
                     if (reached(end + BattleEffects.BREAK_TICK)) cue(actor, "rupture", 0.81f);
                     if (reached(end + 12)) cue(actor, "case.spill", 0.44f);
                 }
@@ -121,7 +127,9 @@ final class MachineAudio {
                 cue(actor, "case.break", 0.48f);
             }
             if (actor.lastGraze() >= 0 && reached(actor.lastGraze())) cue(actor, "graze", 0.42f);
-            if (actor.guard() > guard) cue(actor, weapon == Weapon.ARC ? "case.shield" : "case.brace", 0.41f);
+            if (actor.guard() > guard && !actor.hasEvent(CombatEvent.Type.LOCK, 2)) {
+                cue(actor, weapon == Weapon.ARC ? "case.shield" : "case.brace", 0.41f);
+            }
             if (actor.dodge() > dash) cue(actor, "case.dash", 0.28f);
             guard = actor.guard();
             dash = actor.dodge();
@@ -133,7 +141,6 @@ final class MachineAudio {
                 switch (reaction) {
                     case PRISM: cue(actor, "case.shield", 0.33f); break;
                     case BRACE: cue(actor, "case.brace", 0.32f); break;
-                    case STORED: case REFRACT: cue(actor, "case.block", 0.47f); break;
                     case MISS: cue(actor, "case.miss", 0.41f); break;
                     default: break;
                 }
@@ -142,15 +149,50 @@ final class MachineAudio {
             if (reached(actor.value(HIT))) contact(actor);
         }
 
+        private void failure(MachineEntity actor) {
+            if (actor.rules() != cn.aivideo.machinearena.Rules.REWORK) return;
+            switch (actor.kind()) {
+                case HAMMER: cue(actor, "case.heavy", 0.54f); break;
+                case LASER: cue(actor, "case.glass", 0.53f); break;
+                case CUTTER: play(actor, "machinearena:blade.hit", 0.47f, 0.64f, false); break;
+                case ARC: cue(actor, "arc.hit", 0.54f); break;
+                case MIXER: play(actor, "machinearena:vortex.hit", 0.53f, 0.72f, false); break;
+                case CRYO: play(actor, "machinearena:frost.hit", 0.51f, 1.24f, false); break;
+                case WIRE: play(actor, "machinearena:wire.move", 0.43f, 0.71f, false); break;
+                case CENTRIFUGE: play(actor, "machinearena:case.brace", 0.55f, 0.68f, false); break;
+            }
+        }
+
+        private void action(MachineEntity actor, CombatEvent.Type action) {
+            switch (action) {
+                case BRACE: case REFRACT: cue(actor, "case.block", 0.44f); break;
+                case SIDECUT: cue(actor, "case.dash", 0.54f); break;
+                case CAPACITOR: cue(actor, "case.boost", 0.28f); break;
+                case RETURN_FIRE: cue(actor, "arc.hit", 0.47f); break;
+                case INSULATE: cue(actor, "case.shield", 0.51f); break;
+                case RESIST: cue(actor, "case.heavy", 0.59f); break;
+                case LOCK: play(actor, "machinearena:case.brace", 0.45f, 0.72f, false); break;
+                case ABSORB: cue(actor, "case.heavy", 0.39f); break;
+                case ARMOR: play(actor, "machinearena:frost.hit", 0.54f, 0.68f, false); break;
+                case SHATTER: cue(actor, "case.glass", 0.56f); break;
+                case REEL:
+                    cue(actor, "case.break", 0.42f);
+                    play(actor, "machinearena:wire.move", 0.57f, 1.39f, false);
+                    break;
+                case RECALL: cue(actor, "case.brace", 0.30f); break;
+                case INTERCEPT:
+                    play(actor, "machinearena:case.block", 0.62f, 1.29f, false);
+                    cue(actor, "disc.hit", 0.43f);
+                    break;
+            }
+        }
+
         private void contact(MachineEntity actor) {
             boolean blocked = actor.guard() > 0;
             boolean heavy = actor.value(DAMAGE) >= 42;
             if (!heavy && now - lastMetal < (blocked ? 6 : 10)) return;
             lastMetal = now;
-            if (blocked) {
-                cue(actor, "case.block", heavy ? 0.52f : 0.32f);
-                return;
-            }
+            if (blocked) cue(actor, "case.block", heavy ? 0.46f : 0.27f);
             Weapon weapon = actor.kind().weapon;
             String shell = weapon == Weapon.FROST || weapon == Weapon.LASER ? "case.glass"
                 : actor.kind().height >= 7 ? "case.heavy" : "case.light";
@@ -160,22 +202,22 @@ final class MachineAudio {
 
         private void strike(MachineEntity actor, MachineEntity target, Weapon weapon) {
             float accent = 0, contact = 0, rate = 1;
-            boolean field = false, volley = false;
+            boolean field = false, volley = false, dock = false;
             float normal = now <= duckUntil ? 0.50f : 1;
             // Several discs or samples can arrive together, particularly on a three-step film frame.
             for (Projectile shot : actor.shots()) {
                 AttackShape shape = shot.shape;
+                if (shape == AttackShape.DISC_BACK && reached(shot.fired + (int) shot.duration)) dock = true;
                 if (shot.focused() && reached(shot.fired)) cue(actor, "laser.focus", 0.24f * normal);
                 if (reached(shot.fired + (shot.focused() ? Clash.LEAD : 0))) {
                     if (shape == AttackShape.DISC_BACK) {
-                        if (shot.variant == 0) cue(actor, "disc.recall", 0.23f * normal);
+                        if (shot.variant == 0 && !shot.intercepted) cue(actor, "disc.recall", 0.23f * normal);
                     } else if (shot.part <= 0) {
                         play(actor, weapon.motionSound, 0.29f * normal, pitch(1, 0.16f), false);
                     } else if (shape == AttackShape.DISC_OUT && shot.variant == 0 || shape == AttackShape.CROSS) {
                         play(actor, weapon.fireSound, 0.52f, 0.88f, false);
                     } else if (shape.field() && shape != AttackShape.ELECTRIC) {
-                        field = true;
-                        accent = 0.66f;
+                        play(actor, weapon.fireSound, 0.28f, 0.86f, false);
                     }
                 }
                 if (shot.finished >= 0 && reached(shot.finished) && (shape.locked() || shape == AttackShape.CROSS)) {
@@ -190,10 +232,17 @@ final class MachineAudio {
                     }
                 }
                 if (shot.contactTick < 0 || !reached(shot.contactTick)) continue;
+                if (shape.field() && shape != AttackShape.ELECTRIC && lastField != shot.fired
+                        && !(shape == AttackShape.VORTEX && actor.hasEvent(CombatEvent.Type.LOCK, 16))) {
+                    field = true;
+                    lastField = shot.fired;
+                    accent = 0.66f;
+                }
                 if (shape.disc() && shot.part > 0) volley = true;
                 float gain = shape.period > 0 ? 0.16f : shape == AttackShape.ECHO ? 0.23f : 0.32f;
                 contact = Math.max(contact, gain);
             }
+            if (dock) play(actor, "machinearena:case.brace", 0.23f * normal, 1.40f, false);
             if (volley && actor.value(SLOW_FRAME) == 0) accent = 0.66f;
             if (accent > 0) {
                 play(field && weapon == Weapon.VORTEX ? actor : target, weapon.heavySound, accent, rate, false);
@@ -247,9 +296,12 @@ final class MachineAudio {
                 float gain = 0.058f + 0.037f * speed + (active ? 0.034f : 0);
                 if (source.value(STUN) > 0 || now <= duckUntil) gain *= 0.42f;
                 float pitch = 0.80f + 0.19f * speed + (active ? 0.21f : 0);
+                if (source.hasEvent(CombatEvent.Type.LOCK, 16)) pitch *= 0.63f;
+                if (source.hasEvent(CombatEvent.Type.REEL, 10)) pitch *= 1.24f;
                 if (source.value(HP) * 10 <= source.kind().health) {
-                    pitch += 0.08f * Math.sin(age * 0.69);
-                    gain *= 0.65f + 0.35f * Math.cos(age * 0.77);
+                    double fault = Mechanism.fault(source, source.value(TIME));
+                    pitch *= 1 - 0.24 * fault;
+                    gain *= 1 - 0.56 * fault;
                 }
                 field_147663_c += (pitch - field_147663_c) * 0.19f;
                 volume += (gain - volume) * 0.31f;

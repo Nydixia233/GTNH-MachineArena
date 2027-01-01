@@ -10,10 +10,12 @@ final class FighterFrame {
     final int[] values = new int[PROGRESS + 1];
     ContactPath path;
     String shots = "";
+    CombatEvent[] events = CombatEvent.EMPTY;
     private int shotRevision;
 
     void capture(Duel duel, Duel.Fighter fighter, int budget, int elapsed) {
         Movement body = fighter.motion;
+        events = fighter.events;
         int gridX = (int) Math.round(body.x * 256);
         int gridZ = (int) Math.round(body.z * 256);
         values[POSE] = gridX << 16 | gridZ & 0xFFFF;
@@ -76,6 +78,9 @@ final class FighterFrame {
         for (int field : FIELDS) out.append(values[field]).append(',');
         if (path != null) path.append(out);
         out.append(':').append(shots);
+        for (CombatEvent event : events) {
+            if (event.tick + CombatEvent.KEEP > values[TIME]) event.write(out);
+        }
     }
 
     static void decode(String data, FighterFrame gold, FighterFrame blue) {
@@ -90,6 +95,8 @@ final class FighterFrame {
         if (entries.length < FIELDS.length) throw new IllegalArgumentException("Invalid machine frame");
         for (int i = 0; i < FIELDS.length; i++) values[FIELDS[i]] = Integer.parseInt(entries[i]);
         path = entries.length == FIELDS.length ? null : ContactPath.read(entries, FIELDS.length);
-        shots = projectiles;
+        int marker = projectiles.indexOf('~');
+        shots = marker < 0 ? projectiles : projectiles.substring(0, marker);
+        events = marker < 0 ? CombatEvent.EMPTY : CombatEvent.read(projectiles.substring(marker + 1));
     }
 }

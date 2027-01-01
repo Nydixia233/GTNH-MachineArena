@@ -67,7 +67,7 @@ final class TacticalChecks {
     }
 
     private static Duel pair(boolean goldHammer, double gap) {
-        Duel d = new Duel(goldHammer ? HAMMER : LASER, goldHammer ? LASER : HAMMER, 81, Rules.REWORK, () -> 0);
+        Duel d = new Duel(goldHammer ? HAMMER : LASER, goldHammer ? LASER : HAMMER, 81, Rules.REWORK, () -> 0, false);
         d.tick = -1;
         double half = (gap + HAMMER.bodyRadius + LASER.bodyRadius + 0.55) * 0.5;
         d.left.motion.x = d.left.motion.prevX = -half;
@@ -313,7 +313,7 @@ final class TacticalChecks {
     }
 
     private static void mobileFinish(int seed, boolean goldHammer, int tick, int remaining) {
-        Duel d = new Duel(goldHammer ? HAMMER : LASER, goldHammer ? LASER : HAMMER, seed, Rules.REWORK);
+        Duel d = DuelChecks.steering(goldHammer ? HAMMER : LASER, goldHammer ? LASER : HAMMER, seed);
         Duel.Fighter laser = goldHammer ? d.right : d.left;
         Pilot pilot = laser.motion.pilot;
         while (d.tick < tick && d.endedAt < 0) d.step();
@@ -426,8 +426,8 @@ final class TacticalChecks {
     }
 
     private static void naturalShift(int seed, int fire, boolean hit) {
-        Duel live = new Duel(HAMMER, LASER, seed, Rules.REWORK);
-        Duel control = new Duel(HAMMER, LASER, seed, Rules.REWORK);
+        Duel live = DuelChecks.steering(HAMMER, LASER, seed);
+        Duel control = DuelChecks.steering(HAMMER, LASER, seed);
         while (live.tick < fire && live.endedAt < 0) {
             live.step();
             control.step();

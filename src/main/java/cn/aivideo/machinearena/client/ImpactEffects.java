@@ -7,6 +7,7 @@ import net.minecraft.util.Vec3;
 
 import cn.aivideo.machinearena.Machine;
 import cn.aivideo.machinearena.MachineEntity;
+import cn.aivideo.machinearena.Rules;
 
 final class ImpactEffects {
     private static final int GOLD = 0xFFAB32;
@@ -141,7 +142,93 @@ final class ImpactEffects {
         }
     }
 
+    // The failure starts at the working part. These short fragments have no hit volume.
+    private static void failure(MachineEntity actor, Vec3 base, double age, double radius) {
+        double t = clamp(age / 18);
+        double alpha = 1 - smooth((t - 0.52) / 0.48);
+        int tint = actor.kind().color;
+        switch (actor.kind()) {
+            case HAMMER:
+                Vec3 anvil = local(actor, 0, 5.1 - 4.5 * smooth(age / 6), 0);
+                ring(anvil, 1.69, 0.34, 0xFFBA52, alpha);
+                for (int i = 0; i < 6; i++) {
+                    Vec3 pin = polar(anvil, i * TAU / 6, 1.6, 0.1);
+                    stroke(pin, polar(pin, i * TAU / 6, t * 4.3, 2.3), 0.17, 0.074, LIGHT, alpha);
+                }
+                break;
+            case LASER:
+                for (int i = 0; i < 3; i++) {
+                    double split = smooth((age - i * 2) / 9);
+                    Vec3 lens = local(actor, 0, 1.6 + i * 1.13, 1);
+                    for (int j = 0; j < 6; j++) {
+                        double a = j * TAU / 6 + i * 0.42;
+                        Vec3 glass = polar(lens, a, 0.68 + split * 5, split * (i - 0.55));
+                        band(glass, 0.92, 0.16, a - 0.38, 0.76, tint, alpha);
+                        stroke(glass, polar(glass, a, 1.23, 0.35), 0.11, 0, 0xFFE5E2, alpha);
+                    }
+                }
+                break;
+            case CUTTER:
+                for (int side = -1; side <= 1; side += 2) {
+                    Vec3 saw = local(actor, side * (3.2 + t * 5.2), Math.max(0.25, 2.3 - t * 2.6), 1.5);
+                    ring(saw, 1.42, 0.20, tint, alpha);
+                    for (int i = 0; i < 8; i++) {
+                        double angle = i * TAU / 8 + side * age * 0.41;
+                        stroke(polar(saw, angle, 1.4, 0), polar(saw, angle + 0.24, 1.91, 0),
+                            0.24, 0.027, LIGHT, alpha);
+                    }
+                }
+                break;
+            case ARC:
+                for (int i = 0; i < 3; i++) {
+                    double collapse = smooth((age - i * 2) / 11);
+                    Vec3 pole = local(actor, (i - 3) * (1 - collapse), 11 - 8 * collapse, 3.3 * (1 - collapse));
+                    beam(pole, polar(base, i * TAU / 3, radius * 1.1, 0.5), 0.14, tint, alpha);
+                    flash(pole, 2.4, 0xF8EDFF, alpha);
+                }
+                break;
+            case MIXER:
+                for (int i = 0; i < 18; i++) {
+                    double a = i * 2.4 + t * 1.8;
+                    Vec3 spray = polar(base, a, 2.5 + t * 5.2, 0.6 + (1 - t) * random(i) * 6);
+                    stroke(spray, polar(spray, a + 1.6, 1.3, -0.5), 0.18, 0.02, tint, alpha);
+                    fleck(spray, 0.18, a, LIGHT, alpha);
+                }
+                break;
+            case CRYO:
+                for (int i = 0; i < 14; i++) {
+                    Vec3 chip = polar(base, i * 2.4, radius + 3.9 * t, 0.43 + random(i + 1) * 4 * (1 - t));
+                    shard(chip, polar(chip, i * 2.4, 0.7, 1.33 - 1.6 * t), 0.41, alpha);
+                    sprite(MIST, chip, 2 + t, 1.34, i, 0xB9EEFF, alpha * 0.41);
+                }
+                break;
+            case WIRE:
+                for (int i = 0; i < 5; i++) {
+                    Vec3 from = base.addVector(0, 1.4 * (1 - t), 0);
+                    for (int j = 1; j <= 7; j++) {
+                        double step = j / 7.0;
+                        Vec3 to = polar(base, i * 2.4 + 0.52 * Math.sin(step * 4 + t * 7),
+                            step * (3.7 + 4.4 * t), (1 - t) * (1.45 + step * 2 * Math.sin(step * 6 + age)));
+                        stroke(from, to, 0.097, 0.082, 0xDA8548, alpha);
+                        from = to;
+                    }
+                    glow(from, 0.62, LIGHT, alpha);
+                }
+                break;
+            case CENTRIFUGE:
+                for (int i = 0; i < 10; i++) {
+                    double a = i * TAU / 10;
+                    Vec3 rim = polar(base, a, 2.13, Math.max(0.28, 4 - t * t * 5));
+                    Vec3 piece = polar(rim, a + Math.PI / 2, t * 8.6, 0);
+                    stroke(piece, polar(piece, a, 1.37, 0.21), 0.22, 0.12, tint, alpha);
+                    stroke(piece, polar(piece, a - Math.PI / 2, 1.7, 0.09), 0.082, 0, LIGHT, alpha);
+                }
+                break;
+        }
+    }
+
     static void destruction(MachineEntity actor, double age, double radius, Vec3 base) {
+        if (actor.rules() == Rules.REWORK && age >= 0 && age < 18) failure(actor, base, age, radius);
         double t = age - BattleEffects.BREAK_TICK;
         double reach = Math.min(7.5, 2.54 + radius * 0.82);
         Vec3 center = point(0, actor.height * 0.41, 0);

@@ -46,7 +46,8 @@ final class Avoidance {
                 dz *= factor;
             }
         }
-        if (body.guard > 0) body.accelerate(dx * 0.34, dz * 0.34, 0.32);
+        if (self.kit.maneuver.active(tick)) self.kit.maneuver.drive(body, tick);
+        else if (body.guard > 0) body.accelerate(dx * 0.34, dz * 0.34, 0.32);
         else if (body.dodge > 0) body.accelerate(moveX, moveZ, 0.72);
         else if (walkTicks > 0 && self.casting != Duel.SPECIAL) body.accelerate(moveX, moveZ, 0.27);
         else body.accelerate(dx, dz, 0.21);
@@ -100,6 +101,11 @@ final class Avoidance {
         boolean reserve = rival.energy >= 92 || rival.casting == Duel.SPECIAL;
         boolean ready = body.evadeIn == 0 && self.bound == 0;
         Loadout kit = self.kind.kit;
+        if (ReturnGuard.covered(self, primary.shot, tick, primary.delay)) return;
+        if (ready && spendResource(self, enemy, tick, primary, risk)) {
+            body.evadeIn = kit.defenseDelay + (int) (body.random.getAsDouble() * 24);
+            return;
+        }
         boolean minor = primary.shot.part <= 0;
         boolean dash = ready && kit.dashTicks > 0 && (!minor || !reserve) && primary.delay >= 2;
         // Walking out of a field costs no cooldown. Do not turn away from every rapid melee hit.
@@ -123,6 +129,109 @@ final class Avoidance {
             body.evadeIn = kit.defenseDelay + (int) (body.random.getAsDouble() * 24);
             walkTicks = 0;
         }
+    }
+
+    private boolean spendResource(Duel.Fighter self, Duel.Fighter enemy, int tick, Window threat, double risk) {
+        AttackShape shape = threat.shot.shape;
+        switch (self.kind) {
+            case CUTTER:
+                if (self.kit.stacks < 2 || threat.delay <= Maneuver.CUT_LEAD
+                        || (shape != STORM && shape != SLAM && shape != ETCH && shape != GRID)) return false;
+                return evadeByTool(self, enemy, tick, threat, risk, null);
+            case WIRE:
+                if (threat.delay <= Maneuver.REEL_LEAD || shape.field()) return false;
+                for (Projectile grid : self.shots) {
+                    if (grid.shape == GRID && grid.cutEdge < 0 && grid.finished < 0
+                            && tick - grid.fired + Maneuver.REEL_LEAD + Maneuver.TRAVEL <= grid.duration) {
+                        return evadeByTool(self, enemy, tick, threat, risk, grid);
+                    }
+                }
+                return false;
+            case MIXER:
+                if (self.kit.stacks != 4) return false;
+                boolean fracture = shape == SPRAY && body.pilot.rival.stacks >= 7
+                    || shape == ICE && body.pilot.rival.stacks >= 6;
+                if (!fracture && shape != SLAM) return false;
+                walkTicks = 0;
+                self.kit.lockShaft(tick);
+                return true;
+            case CRYO:
+                if (self.kit.stacks < 4 || (shape != VORTEX && shape != SLAM)) return false;
+                if (shape == VORTEX && !canExitVortex(enemy, tick, threat)) return false;
+                self.kit.armor(tick);
+                walkTicks = Math.min(8, threat.delay + 4);
+                moveX = -body.faceX * self.kind.speed;
+                moveZ = -body.faceZ * self.kind.speed;
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private boolean canExitVortex(Duel.Fighter enemy, int tick, Window threat) {
+        int first = tick + threat.delay - 1;
+        if (first < body.pilot.rival.lockUntil) return false;
+        int next = first + VORTEX.period;
+        if (next > threat.shot.fired + threat.shot.duration) return false;
+        // Project the outward step with inertia and rail contact, using only observed rival drift.
+        double x = body.x, z = body.z, vx = body.vx, vz = body.vz;
+        for (int i = 0; i <= next - tick; i++) {
+            vx += (-body.faceX * body.kind.speed - vx) * 0.27;
+            vz += (-body.faceZ * body.kind.speed - vz) * 0.27;
+            x += vx;
+            z += vz;
+        }
+        double scale = Math.min(1, body.limit / Math.max(0.01, Math.hypot(x, z)));
+        double dx = enemy.motion.x + 5 * body.pilot.rival.vx - x * scale;
+        double dz = enemy.motion.z + 5 * body.pilot.rival.vz - z * scale;
+        return Math.hypot(dx, dz) - body.kind.depth * 0.5 > threat.shot.radius;
+    }
+
+    private boolean evadeByTool(Duel.Fighter self, Duel.Fighter enemy, int tick, Window threat, double risk,
+                                Projectile grid) {
+        int lead = grid == null ? Maneuver.CUT_LEAD : Maneuver.REEL_LEAD;
+        int best = -1;
+        double lowest = risk - 0.2, bestX = 0, bestZ = 0;
+        for (int i = 0; i < (grid == null ? 2 : 3); i++) {
+            double side = i == 0 ? -1 : 1;
+            double x = grid == null ? -side * body.faceZ * Maneuver.CUT_DISTANCE : postX(grid, i) - body.x;
+            double z = grid == null ? side * body.faceX * Maneuver.CUT_DISTANCE : postZ(grid, i) - body.z;
+            double len = Math.hypot(x, z);
+            if (len < 1) continue;
+            double factor = grid == null ? 1 : Math.min(1, Maneuver.REEL_DISTANCE / len);
+            x *= factor;
+            z *= factor;
+            if (Math.hypot(body.x + x, body.z + z) > body.limit + 0.25) continue;
+            double score = 0;
+            for (int n = 0; n < count; n++) {
+                Window w = windows.get(n);
+                int steps = Math.max(0, Math.min(Maneuver.TRAVEL, w.delay - lead));
+                double scale = (double) steps / Maneuver.TRAVEL;
+                if (crossesAt(w, enemy.motion, body.x + x * scale + body.kickX * SLIDE[w.delay],
+                        body.z + z * scale + body.kickZ * SLIDE[w.delay])) score += w.weight;
+            }
+            if (score < lowest) {
+                best = i;
+                bestX = x;
+                bestZ = z;
+                lowest = score;
+            }
+        }
+        if (best < 0) return false;
+        walkTicks = 0;
+        threat.shot.evaded = true;
+        if (grid == null) {
+            self.kit.stacks -= 2;
+            self.signal(CombatEvent.Type.SIDECUT, tick, 0, body.x + bestX, body.z + bestZ);
+        } else {
+            // Unhook the nearer of the two leads attached to the chosen post.
+            int before = (best + 2) % 3, after = (best + 1) % 3;
+            int cutEdge = square(postX(grid, before) - body.x, postZ(grid, before) - body.z)
+                < square(postX(grid, after) - body.x, postZ(grid, after) - body.z) ? before : best;
+            self.kit.maneuver.cut(grid, cutEdge, best);
+        }
+        self.kit.maneuver.start(self, tick, lead, bestX / Maneuver.TRAVEL, bestZ / Maneuver.TRAVEL);
+        return true;
     }
 
     private boolean escape(Movement other, double dx, double dz, double speed, double risk, boolean dash) {
@@ -179,6 +288,11 @@ final class Avoidance {
         double inertia = dash ? 0.39 : Math.min(2.65, time * 0.67);
         double x = body.x + body.vx * inertia + dx * (time - inertia) + body.kickX * SLIDE[time];
         double z = body.z + body.vz * inertia + dz * (time - inertia) + body.kickZ * SLIDE[time];
+        return crossesAt(w, other, x, z);
+    }
+
+    private boolean crossesAt(Window w, Movement other, double x, double z) {
+        int time = w.delay;
         double len = Math.sqrt(square(x, z));
         if (len > body.limit) {
             x *= body.limit / len;

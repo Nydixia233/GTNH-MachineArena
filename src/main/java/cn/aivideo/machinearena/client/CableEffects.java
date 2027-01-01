@@ -42,9 +42,19 @@ final class CableEffects {
             posts[i] = foot;
             post(foot, fade, pulse);
         }
-        // Only the three segments are live. Leave the safe interior open.
+        // A severed edge has no floor strip or current. The two loose ends retract to their posts.
+        if (shot.cutEdge >= 0) {
+            double loose = 0.48 * (1 - smooth((time - shot.cutAt) / 7));
+            Vec3 a = posts[shot.cutEdge], b = posts[(shot.cutEdge + 1) % 3];
+            for (int i = 0; i < 2; i++) {
+                Vec3 foot = i == 0 ? a : b;
+                Vec3 tip = along(foot, i == 0 ? b : a, 0.07 + loose);
+                stroke(foot.addVector(0, 2.1, 0), tip, 0.10, 0.048, 0x745D50, fade);
+            }
+        }
         for (int i = 0; i < 3; i++) {
             Vec3 a = posts[i], b = posts[(i + 1) % 3];
+            if (i == shot.cutEdge) continue;
             Vec3 side = point(a.zCoord - b.zCoord, 0, b.xCoord - a.xCoord).normalize();
             Vec3 half = scaled(side, 0.5), back = scaled(side, -0.5);
             quad(BLUR, offset(a, half), offset(a, back), offset(b, back), offset(b, half), COPPER, 0.71 * fade);
@@ -66,6 +76,7 @@ final class CableEffects {
         Arsenal.begin(GL_ONE);
         for (int i = 0; i < 3; i++) {
             Vec3 a = posts[i], b = posts[(i + 1) % 3];
+            if (i == shot.cutEdge) continue;
             Vec3 normal = screenNormal(a, b);
             for (int row = 0; row < 2; row++) {
                 Vec3 last = cable(a, b, 0, row, fade);
@@ -84,7 +95,7 @@ final class CableEffects {
         if (shot.hit && shot.contactTick >= 0 && since >= 0 && since < 6) {
             Vec3 body = point(mix(other.lastTickPosX, other.posX, partial) - ax, floor + 2.1,
                 mix(other.lastTickPosZ, other.posZ, partial) - az);
-            discharge(posts, body, time, since, fade);
+            discharge(posts, body, time, since, fade, shot.cutEdge);
         }
     }
 
@@ -124,11 +135,12 @@ final class CableEffects {
 
     // The grid snapshot stores its centre. Project onto its closest live cable for the flash,
     // and only do so during a contact confirmed by the simulation.
-    private static void discharge(Vec3[] posts, Vec3 body, double time, double since, double fade) {
+    private static void discharge(Vec3[] posts, Vec3 body, double time, double since, double fade, int cutEdge) {
         double nearest = Double.POSITIVE_INFINITY;
         Vec3 at = null;
         for (int i = 0; i < 3; i++) {
             Vec3 a = posts[i], b = posts[(i + 1) % 3];
+            if (i == cutEdge) continue;
             double dx = b.xCoord - a.xCoord, dz = b.zCoord - a.zCoord;
             double t = clamp(((body.xCoord - a.xCoord) * dx + (body.zCoord - a.zCoord) * dz) / (dx * dx + dz * dz));
             Vec3 foot = along(a, b, t);

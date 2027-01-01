@@ -191,6 +191,7 @@ final class BattleEffects {
         band(floor, r + 0.29, 0.3, yaw - 0.29, 0.58, color, 0.95 * smooth((room - r) / 0.45));
         if (actor.guard() > 0) shield(actor, floor, r, yaw);
         if (actor.ricochet()) reaction(actor, floor, r, yaw);
+        ReactionEffects.draw(actor, floor, r, yaw, partial);
         if (actor.dodge() > 0) {
             double vx = actor.posX - actor.lastTickPosX;
             double vz = actor.posZ - actor.lastTickPosZ;

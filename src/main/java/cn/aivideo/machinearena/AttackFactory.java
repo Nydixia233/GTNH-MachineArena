@@ -107,6 +107,21 @@ final class AttackFactory {
         double ux = Math.cos(angle), uz = Math.sin(angle);
         double range = Math.min(rail(x, z, ux, uz), distance + target.kind.depth * 0.5 + 3.5);
         int duration = Math.max(1, (int) Math.ceil(range / 1.47));
+        // Against a visible charging barrel, turn this ordinary disc before it enters the furnace.
+        // It still has to intersect the actual round on the way back.
+        Observation seen = body.pilot.rival;
+        if (part == 0 && target.kind == Machine.ARC && seen.casting == Duel.NORMAL
+                && seen.basicAge >= body.kind.tactic.reaction && seen.windup > 0) {
+            double open = distance - target.kind.depth * 0.5;
+            // The first tick of the visible remainder elapses before this launch.
+            double arrival = seen.windup - 1 + (open - 1.7) / 1.6;
+            int outward = (int) Math.round((arrival + 1.1) / 1.86);
+            if (outward >= 2 && outward * 1.47 < open - 0.9 && outward < duration) {
+                duration = outward;
+                range = outward * 1.47;
+                owner.signal(CombatEvent.Type.RECALL, tick, 0);
+            }
+        }
         return add(DISC_OUT, tick, part, duration, part == 0 ? 0.83 : 1.23, lane, x, z,
             x + ux * range, z + uz * range);
     }
@@ -119,6 +134,10 @@ final class AttackFactory {
             x, z, body.x, body.z);
         back.roll = outward.roll;
         back.critical = outward.critical;
+        if (outward.intercepted) {
+            back.intercepted = true;
+            back.finished = tick;
+        }
     }
 
     private double rail(double x, double z, double ux, double uz) {
