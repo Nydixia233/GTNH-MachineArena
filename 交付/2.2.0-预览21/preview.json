@@ -1,0 +1,45 @@
+{
+  "version": "2.2.0-preview.21",
+  "commit": "eda1220b014cd1277032f2a27dfe74d2d9adb427",
+  "jar": "GTNH-MachineArena-2.2.0-preview.21.jar",
+  "sha256": "aa466e0977d9f97f45f1a61e07d41ae90d83cd8fbc275ac0eeac225618cbbafe",
+  "environment": "GTNH 2.9.3",
+  "rules": "REWORK",
+  "camera": "FOLLOW",
+  "review": 81,
+  "cases": [
+    {
+      "batch": "Rhythm21C",
+      "case": "H21C",
+      "seed": 467,
+      "gold": "hammer",
+      "blue": "laser",
+      "mode": "normal",
+      "frames": 5157,
+      "video": "467-金锤蓝激光.mp4",
+      "plan_sha256": "b09101f43917f01d64e6bd4cd9c61a5646fb9dbb362394ae44089ee67634adde"
+    },
+    {
+      "batch": "Rhythm21B",
+      "case": "L21B",
+      "seed": 467,
+      "gold": "laser",
+      "blue": "hammer",
+      "mode": "normal",
+      "frames": 5111,
+      "video": "467-金激光蓝锤.mp4",
+      "plan_sha256": "7f2c3f5d22246ffb3636e43df668f56b7bcf2ebe77805c6be4b36c5e50197a7b"
+    },
+    {
+      "batch": "Rhythm21B",
+      "case": "R21B",
+      "seed": 661303,
+      "gold": "hammer",
+      "blue": "laser",
+      "mode": "normal",
+      "frames": 5166,
+      "video": "661303-金锤蓝激光.mp4",
+      "plan_sha256": "f828489352df837a2c77b20db5c60b965ce15ffa16f4e37553accd0f8d1b58ba"
+    }
+  ]
+}

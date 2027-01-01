@@ -1,0 +1,45 @@
+{
+  "version": "2.2.0-preview.22",
+  "commit": "b635ad8aba256863cfd42bd882e79248550b3956",
+  "jar": "GTNH-MachineArena-2.2.0-preview.22.jar",
+  "sha256": "5193d655f6b19351a449af5803923ae232ac72f2b0125016fe4eb77e918a5aed",
+  "environment": "GTNH 2.9.3",
+  "rules": "REWORK",
+  "camera": "FOLLOW",
+  "review": 88,
+  "cases": [
+    {
+      "batch": "Contact22B",
+      "case": "H22B",
+      "seed": 467,
+      "gold": "hammer",
+      "blue": "laser",
+      "mode": "normal",
+      "frames": 4980,
+      "video": "467-金锤蓝激光.mp4",
+      "plan_sha256": "113e731e6103ed6ceab6b0c1a96d1a2624c8ab9736f1f7cffe08c87aecca97ce"
+    },
+    {
+      "batch": "Contact22B",
+      "case": "L22B",
+      "seed": 467,
+      "gold": "laser",
+      "blue": "hammer",
+      "mode": "normal",
+      "frames": 5037,
+      "video": "467-金激光蓝锤.mp4",
+      "plan_sha256": "b321d2401c22b8a25bf4946df056b768d14c90f1dc46daeb91b49cd36236f43e"
+    },
+    {
+      "batch": "Contact22B",
+      "case": "R22B",
+      "seed": 661303,
+      "gold": "hammer",
+      "blue": "laser",
+      "mode": "normal",
+      "frames": 5157,
+      "video": "661303-金锤蓝激光.mp4",
+      "plan_sha256": "c0473941118e47422b172d9d73a8b0accfa34b5f25373d6cfff711de724b6c80"
+    }
+  ]
+}

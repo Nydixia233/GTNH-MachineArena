@@ -1,0 +1,45 @@
+{
+  "version": "2.2.0-preview.19",
+  "commit": "80b4bac87f484339e70e980e16edefc88ba1861c",
+  "jar": "GTNH-MachineArena-2.2.0-preview.19.jar",
+  "sha256": "5d184037015e5efa6a99871a0e1efabc042e20d14b82ad9f1646cdde4f837435",
+  "environment": "GTNH 2.9.3",
+  "rules": "REWORK",
+  "camera": "FOLLOW",
+  "review": 73,
+  "cases": [
+    {
+      "batch": "Bounce19",
+      "case": "H19",
+      "seed": 467,
+      "gold": "hammer",
+      "blue": "laser",
+      "mode": "normal",
+      "frames": 5679,
+      "video": "467-金锤蓝激光.mp4",
+      "plan_sha256": "472700d77bf9e6fbe633e0781cf1c6c8b419017022854d0798693d98d97dfea5"
+    },
+    {
+      "batch": "Bounce19",
+      "case": "L19",
+      "seed": 467,
+      "gold": "laser",
+      "blue": "hammer",
+      "mode": "normal",
+      "frames": 6233,
+      "video": "467-金激光蓝锤.mp4",
+      "plan_sha256": "a5890463299fd2d20ec572edae20cd3b2a6e0ca133dc2eb7ca4f2dfa4b10cce4"
+    },
+    {
+      "batch": "Bounce19",
+      "case": "R01",
+      "seed": 661303,
+      "gold": "hammer",
+      "blue": "laser",
+      "mode": "normal",
+      "frames": 5718,
+      "video": "661303-金锤蓝激光.mp4",
+      "plan_sha256": "ec79532d298f9314afbf74ae6ae10df01259ea0b700975ac903bc3d886dea984"
+    }
+  ]
+}

@@ -476,6 +476,18 @@ def check_release(local, baseline):
                 continue
         verify(path, checksum)
     require(len(lines(MANIFEST)) == 207 and len(archives) == 142, "交付清单数量异常")
+    # 新交审媒体按各自清单登记。仓库模式允许缺本机媒体，完整模式重算内容。
+    for manifest in sorted(RELEASE.glob("2.2.0-*/SHA256SUMS.txt")):
+        for row in lines(manifest):
+            checksum, name = row.split("  ", 1)
+            path = (manifest.parent / name).resolve()
+            require(path.is_relative_to(manifest.parent) and re.fullmatch("[a-f0-9]{64}", checksum),
+                    f"无效交付记录 {row}")
+            if path.suffix.lower() in (".mp4", ".png", ".jar", ".zip", ".wav"):
+                archives.add(path)
+                if not local:
+                    continue
+            verify(path, checksum)
     check_links(archives, local)
     sources = [p for p in (baseline / "src").rglob("*") if p.is_file()]
     sources += [baseline / "build.gradle.kts", baseline / "settings.gradle.kts"]
