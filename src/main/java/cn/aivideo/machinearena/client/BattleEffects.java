@@ -236,7 +236,7 @@ final class BattleEffects {
     private static void hydraulics(MachineEntity actor, Vec3 floor, double radius, float partial) {
         int phase = actor.hydraulicPhase();
         if (phase < 7) {
-            double squeeze = smooth((phase - 1 + 2 * partial) / 6.0);
+            double squeeze = smooth((phase - 1 + partial) / 6.0);
             double reach = radius + 0.3 + (1 - squeeze) * 1.55;
             Vec3 rim = floor.addVector(0, 0.16 + squeeze * 0.55, 0);
             for (int part = 0; part < 6; part++) {

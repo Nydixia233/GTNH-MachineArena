@@ -12,6 +12,7 @@ import cn.aivideo.machinearena.FilmPlan;
 import cn.aivideo.machinearena.Machine;
 import cn.aivideo.machinearena.MachineEntity;
 import cn.aivideo.machinearena.Projectile;
+import cn.aivideo.machinearena.Ricochet;
 import cn.aivideo.machinearena.Rules;
 import cn.aivideo.machinearena.AttackShape;
 import cn.aivideo.machinearena.Loadout;
@@ -87,7 +88,7 @@ final class BattleHud {
             int top = compact ? 20 : 8;
             bar(a, center - half, top, wing, true, now);
             bar(b, center + gap, top, wing, false, other);
-            clock(center, end < 0 ? tick : end, compact, a.rules());
+            clock(center, end < 0 ? tick : end, compact, a);
             if (a.filmLength() > 0 && result == 0) filmClock(a, center, compact);
             if (result != 0) {
                 if (compact) GL11.glTranslatef(0, 12, 0);
@@ -110,7 +111,7 @@ final class BattleHud {
         fill(center - 29, y + 12, width, 1, color);
     }
 
-    private static void clock(int center, int tick, boolean compact, Rules rules) {
+    private static void clock(int center, int tick, boolean compact, MachineEntity actor) {
         int seconds = Math.max(0, tick) / 20;
         boolean hot = tick > Duel.OVERCLOCK;
         int remaining = Math.max(1, (Duel.OVERCLOCK - Math.max(0, tick) + 19) / 20);
@@ -118,8 +119,9 @@ final class BattleHud {
         int rim = warning ? HOT : 0xFF8499AB;
         String time = seconds / 60 + ":" + (seconds % 60 < 10 ? "0" : "") + seconds % 60;
         String phase = hot ? "超频 ×2" : "距超频 " + remaining + "s";
-        if (hot && rules == Rules.REWORK) {
-            int tenths = (int) Math.floor(10 * Duel.basicMultiplier(tick) + 1e-8);
+        if (hot && actor.rules() == Rules.REWORK) {
+            int tenths = actor.ricochet() ? (int) Math.floor(10 * Ricochet.multiplier(tick) + 1e-8)
+                : 10 + Math.min(17, (tick - Duel.OVERCLOCK) / 40);
             phase = "普攻 ×" + tenths / 10 + "." + tenths % 10;
         }
         if (compact) {

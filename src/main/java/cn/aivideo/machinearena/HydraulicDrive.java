@@ -1,13 +1,13 @@
 package cn.aivideo.machinearena;
 
-/** A single lock, followed by at most five ticks of powered travel.
+/** A single lock, followed by at most ten ticks of powered travel.
  * Only the REWORK hammer/laser preview constructs this controller. */
 final class HydraulicDrive {
-    private static final int COOLDOWN = 50;
-    private static final int FORECAST = 6;
-    private static final int WARNING = 3;
-    private static final int DURATION = 5;
-    private static final double SPEED = 2.4;
+    private static final int COOLDOWN = 100;
+    private static final int FORECAST = 12;
+    private static final int WARNING = 6;
+    private static final int DURATION = 10;
+    private static final double SPEED = 1.2;
 
     private final Duel.Fighter hammer;
     private final Duel.Fighter laser;
@@ -41,7 +41,7 @@ final class HydraulicDrive {
                 launch(body);
             }
         }
-        body.hydraulicPhase = launchAt > tick ? 1 + 2 * (WARNING - (launchAt - tick)) : 0;
+        body.hydraulicPhase = launchAt > tick ? WARNING + 1 - (launchAt - tick) : 0;
         if (remaining > 0) {
             body.hydraulicPhase = 7;
             departureX = body.vx;
@@ -66,7 +66,7 @@ final class HydraulicDrive {
         remaining--;
         boolean deflected = body.vx != departureX || body.vz != departureZ;
         if (remaining == 0 || deflected || hammer.casting == Duel.SPECIAL) {
-            double scale = 2 * Machine.HAMMER.speed / Math.hypot(body.vx, body.vz);
+            double scale = Ricochet.speed(Machine.HAMMER) / Math.hypot(body.vx, body.vz);
             body.vx *= scale;
             body.vz *= scale;
             remaining = 0;

@@ -62,7 +62,7 @@ final class AttackFactory {
         double extension = reach(body, target, extra) - 1.65;
         double contact = Math.sqrt(square(target.x - body.x, target.z - body.z)) - target.kind.depth * 0.5;
         double distance = Math.min(extension, contact + 0.7);
-        return create(MALLET, tick, 0, 1, 1.65, loaded ? 1 : 0, body.x, body.z,
+        return create(MALLET, tick, 0, 2, 1.65, loaded ? 1 : 0, body.x, body.z,
             body.x + body.faceX * distance, body.z + body.faceZ * distance);
     }
 

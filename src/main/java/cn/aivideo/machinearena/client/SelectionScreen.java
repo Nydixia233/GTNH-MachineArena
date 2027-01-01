@@ -13,6 +13,7 @@ import org.lwjgl.opengl.GL11;
 import cn.aivideo.machinearena.Duel;
 import cn.aivideo.machinearena.Machine;
 import cn.aivideo.machinearena.MachineEntity;
+import cn.aivideo.machinearena.Ricochet;
 import cn.aivideo.machinearena.Rules;
 import cn.aivideo.machinearena.Tournament;
 
@@ -223,6 +224,10 @@ final class SelectionScreen extends GuiScreen {
         title("VS", center, y, 1.35f, WHITE);
     }
 
+    private boolean ricochet() {
+        return Ricochet.applies(choices[0], choices[1], client.rules);
+    }
+
     private boolean bay(int side, int mouseX, int mouseY, float partialTick) {
         Machine type = choices[side];
         int x = bayX(side);
@@ -259,8 +264,12 @@ final class SelectionScreen extends GuiScreen {
         }
         if (client.rules == Rules.TACTICAL) speed = type.tactic.title + "   " + speed;
         if (client.rules == Rules.REWORK) {
-            speed = type.kit.basic + "  " + type.kit.interval / 20f + " 秒/次   " + type.kit.source;
-            if (type.kit.absorption > 0) speed += "   " + type.kit.defense() + "减伤" + Math.round(type.kit.absorption * 100) + "%";
+            boolean bouncing = ricochet();
+            int interval = bouncing ? Ricochet.BASIC_INTERVAL : type.kit.interval;
+            speed = type.kit.basic + "  " + interval / 20f + " 秒/次   " + type.kit.source;
+            if (!bouncing && type.kit.absorption > 0) {
+                speed += "   " + type.kit.defense() + "减伤" + Math.round(type.kit.absorption * 100) + "%";
+            }
         }
         String info = hover ? size : speed;
         int room = bayWidth - 10;
@@ -307,7 +316,9 @@ final class SelectionScreen extends GuiScreen {
         fill(x + 5, y - 3, bayWidth - 10, 16, 0x8A050E17);
         int cell = (bayWidth - 10) / 3;
         stat(x + 5 + cell / 2, y, Glyph.HEART, 0xFFFF7871, "耐久", type.health);
-        stat(x + bayWidth / 2, y, Glyph.SWORD, 0xFFFFCA6C, "攻击", client.rules.power(type));
+        int power = client.rules.power(type);
+        if (ricochet()) power = (int) Math.round(power * Ricochet.scale(type.kit, true));
+        stat(x + bayWidth / 2, y, Glyph.SWORD, 0xFFFFCA6C, "攻击", power);
         stat(x + bayWidth - 5 - cell / 2, y, Glyph.SHIELD, 0xFF79C6FF, "护甲", type.armor);
         fill(x + 5 + cell, y, 1, 9, STEEL);
         fill(x + bayWidth - 5 - cell, y, 1, 9, STEEL);
@@ -341,7 +352,9 @@ final class SelectionScreen extends GuiScreen {
             cost = details;
         }
         right(cost, x + bayWidth - 10, y + 3, MUTED);
-        fitLabel(rework ? type.kit.skillText : type.skill.description, x + 37, y + 17, bayWidth - 44, WHITE);
+        String description = rework ? type.kit.skillText : type.skill.description;
+        if (ricochet() && type == Machine.HAMMER) description = "锁点跃击，中心重砸，眩晕打断";
+        fitLabel(description, x + 37, y + 17, bayWidth - 44, WHITE);
         int passiveY = y + 37;
         label(rework ? type.kit.passive : type.passive.title, x + 10, passiveY, tint);
         boolean wrap = bayWidth < 188;
