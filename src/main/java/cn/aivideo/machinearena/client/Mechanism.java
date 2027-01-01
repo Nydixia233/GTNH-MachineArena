@@ -27,10 +27,10 @@ final class Mechanism {
         float partial = actor.combatPartial(worldPartial);
         this.actor = actor;
         machine = actor.kind();
-        MachineEntity other = actor.ricochet() ? actor.rival() : null;
+        MachineEntity other = actor.rival();
         // Set the feet down at contact. Pistons, compression and flashes still follow the attack.
-        clearance = other == null ? 1 : smooth(actor.renderDistance(other, worldPartial)
-            - (machine.depth + other.kind().depth) * 0.5);
+        clearance = other == null ? 1 : smooth(Math.min(actor.railGap(other, worldPartial),
+            actor.renderDistance(other, worldPartial) - (machine.depth + other.kind().depth) * 0.5));
         time = actor.value(TIME) + partial;
         Projectile last = null;
         for (Projectile shot : actor.shots()) {

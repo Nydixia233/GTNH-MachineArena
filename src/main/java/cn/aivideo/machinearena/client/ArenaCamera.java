@@ -79,7 +79,7 @@ final class ArenaCamera {
         double pitchGoal = 49;
         if (rework) {
             // Let a sidestep finish before changing the lens. The heading stays fixed throughout.
-            double clear = gap - a.kind().bodyRadius - b.kind().bodyRadius - 0.55;
+            double clear = gap - (a.kind().depth + b.kind().depth) * 0.5;
             double depth = Math.abs((bx - ax) * forwardX + (bz - az) * forwardZ);
             double ease = first ? 1 : 1 - Math.exp(-dt * 0.055);
             separation = mix(separation, smooth((clear - 1.5) / 10), ease);

@@ -23,6 +23,18 @@ public enum Machine {
 
     public static final Machine[] CLASSICS = { HAMMER, CRYO, CUTTER, ARC };
     public static final Machine[] ROSTER = values();
+    final MachineHull hull;
+
+    static {
+        for (Machine machine : ROSTER) {
+            machine.hull.pairWith(ROSTER);
+        }
+    }
+
+    public boolean occupied(int x, int y, int z) {
+        return hull.occupied(x, y, z);
+    }
+
     public final String key, title;
     public final StructureProfile structure;
     public final Weapon weapon;
@@ -47,9 +59,10 @@ public enum Machine {
         this.height = structure.height;
         this.depth = structure.depth;
         markerRadius = Math.max(width, depth) * 0.58;
-        // Turning a full-size structure must never sweep its corners through the rail or its rival.
+        // Legacy replay radius, spawn spacing and weapon balance. Contact uses the occupied blocks.
         bodyRadius = Math.sqrt(width * width + depth * depth) * 0.5;
         this.blocks = structure.blocks;
+        hull = new MachineHull(this);
         this.health = health;
         this.armor = armor;
         this.power = power;

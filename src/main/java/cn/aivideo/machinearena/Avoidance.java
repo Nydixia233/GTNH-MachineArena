@@ -252,7 +252,8 @@ final class Avoidance {
             double factor = grid == null ? 1 : Math.min(1, Maneuver.REEL_DISTANCE / len);
             x *= factor;
             z *= factor;
-            if (Math.hypot(body.x + x, body.z + z) > body.limit + 0.25) continue;
+            if (body.kind.hull.outerSquared(body.x + x, body.z + z, body.faceX, body.faceZ)
+                    > body.arenaRadius * body.arenaRadius) continue;
             if (body.course != null && !body.course.canFinishCut(enemy, threat.shot, threat.delay, x, z)) continue;
             double score = 0;
             for (int n = 0; n < count; n++) {
@@ -349,19 +350,21 @@ final class Avoidance {
 
     private boolean crossesAt(Window w, Movement other, double x, double z) {
         int time = w.delay;
-        double len = Math.sqrt(square(x, z));
-        if (len > body.limit) {
-            x *= body.limit / len;
-            z *= body.limit / len;
-        }
+        pose.strips = body.strips;
         double ox = other.x + (other.x - other.prevX) * Math.min(5, time);
         double oz = other.z + (other.z - other.prevZ) * Math.min(5, time);
         double range = Math.sqrt(square(ox - x, oz - z));
         pose.faceX = range > 0 ? (ox - x) / range : body.faceX;
         pose.faceZ = range > 0 ? (oz - z) / range : body.faceZ;
-        double separation = Math.max(range, body.kind.bodyRadius + other.kind.bodyRadius + 0.55);
+        double separation = Math.max(range, MachineHull.contact(body, other));
         pose.x = ox - pose.faceX * separation;
         pose.z = oz - pose.faceZ * separation;
+        double outer = body.kind.hull.outerSquared(pose.x, pose.z, pose.faceX, pose.faceZ);
+        if (outer > body.arenaRadius * body.arenaRadius) {
+            double factor = (body.arenaRadius - body.kind.hull.radius) / (Math.sqrt(outer) - body.kind.hull.radius);
+            pose.x *= factor;
+            pose.z *= factor;
+        }
         Projectile p = w.shot;
         switch (p.shape) {
             case GRID: return touchesGrid(p, pose);

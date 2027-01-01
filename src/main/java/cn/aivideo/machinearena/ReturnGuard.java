@@ -77,15 +77,14 @@ final class ReturnGuard {
         double x = shot.atX(flight - 1), z = shot.atZ(flight - 1);
         double u = shot.atX(flight), v = shot.atZ(flight);
         double radius = disc.radius + shot.radius;
-        double hit = meet(bx - x, bz - z, ex - u, ez - v, radius);
+        double hit = Projectile.meet(bx - x, bz - z, ex - u, ez - v, radius);
         if (!Double.isFinite(hit)) return hit;
         // The blades may already overlap on entering the last two blocks of the shield zone.
         double w = disc.radius / radius;
-        double ax = bx + (x - bx) * w - home.prevX, az = bz + (z - bz) * w - home.prevZ;
-        double cx = ex + (u - ex) * w - home.x, cz = ez + (v - ez) * w - home.z;
-        hit = Math.max(hit, nearHull(home, ax * home.prevFaceZ - az * home.prevFaceX,
-            ax * home.prevFaceX + az * home.prevFaceZ, cx * home.faceZ - cz * home.faceX,
-            cx * home.faceX + cz * home.faceZ));
+        double near = sweep(home, bx + (x - bx) * w, bz + (z - bz) * w,
+            ex + (u - ex) * w, ez + (v - ez) * w, REACH);
+        if (near < 0) return Double.POSITIVE_INFINITY;
+        hit = Math.max(hit, near);
         if (hit > 1 || square(bx - x + (ex - bx - u + x) * hit, bz - z + (ez - bz - v + z) * hit)
                 > radius * radius + EPS) return Double.POSITIVE_INFINITY;
         double bodyHit = sweep(home, x, z, u, v, shot.radius);
@@ -94,31 +93,5 @@ final class ReturnGuard {
             return Double.POSITIVE_INFINITY;
         }
         return hit;
-    }
-
-    private static double nearHull(MotionState body, double x, double z, double u, double v) {
-        double w = body.kind.width * 0.5, d = body.kind.depth * 0.5;
-        double across = Projectile.enter(x, z, u, v, w + REACH, d);
-        double along = Projectile.enter(x, z, u, v, w, d + REACH);
-        double first = Math.min(across < 0 ? Double.POSITIVE_INFINITY : across,
-            along < 0 ? Double.POSITIVE_INFINITY : along);
-        for (int i = -1; i <= 1; i += 2) {
-            for (int j = -1; j <= 1; j += 2) {
-                first = Math.min(first, meet(x - i * w, z - j * d, u - i * w, v - j * d, REACH));
-            }
-        }
-        return first;
-    }
-
-    // Relative motion of two discs over the same tick. A visual crossing at two times is a miss.
-    private static double meet(double x, double z, double u, double v, double radius) {
-        double c = square(x, z) - radius * radius;
-        if (c <= EPS) return 0;
-        double dx = u - x, dz = v - z;
-        double a = square(dx, dz), b = x * dx + z * dz;
-        double determinant = b * b - a * c;
-        if (a < EPS || b >= 0 || determinant < -EPS) return Double.POSITIVE_INFINITY;
-        double t = c / (-b + Math.sqrt(Math.max(0, determinant)));
-        return t <= 1 ? t : Double.POSITIVE_INFINITY;
     }
 }

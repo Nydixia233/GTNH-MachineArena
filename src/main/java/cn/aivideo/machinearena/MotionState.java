@@ -6,16 +6,26 @@ import static cn.aivideo.machinearena.Movement.square;
  * Predicted poses carry no pilot, random stream or live projectiles. */
 class MotionState extends Footprint {
     static final double DRAG = 0.72;
-    final double limit;
+    final double limit, arenaRadius;
+    double height;
+    ContactPath path;
     double prevX, prevZ, prevFaceX, prevFaceZ;
     double vx, vz, kickX, kickZ;
 
     MotionState(Machine kind, double limit) {
         super(kind);
         this.limit = limit;
+        arenaRadius = limit + kind.bodyRadius + 0.45;
     }
 
     void reset(Movement body, double velocityX, double velocityZ) {
+        height = body.height;
+        strips = body.strips;
+        if (body.path != null) {
+            if (path == null) path = new ContactPath();
+            path.begin(body);
+            path.supported = body.path.supported;
+        }
         x = body.x;
         z = body.z;
         faceX = body.faceX;
@@ -65,6 +75,11 @@ class MotionState extends Footprint {
     }
 
     static void advance(MotionState a, MotionState b) {
+        if (a.path != null && b.path != null) {
+            BodyContact.advance(a, b, a.height, b.height, false);
+            return;
+        }
+        // Classic and tactical recordings use the original centre-disc rule.
         a.move();
         b.move();
         faceAndSeparate(a, b);

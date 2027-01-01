@@ -8,14 +8,17 @@ final class ContactPath {
     private static final int STRIDE = 4;
     private double[] points = new double[4 * STRIDE];
     int count;
-    int touch;
+    int touch = -1;
+    ContactPath rival;
     boolean deflected;
+    boolean rail;
     boolean supported;
 
-    void begin(Movement m) {
+    void begin(MotionState m) {
         count = 0;
         touch = -1;
         deflected = false;
+        rail = false;
         supported = false;
         add(0, m.x, m.z, m.height, false);
     }
@@ -43,7 +46,7 @@ final class ContactPath {
 
     // Cover one 60 Hz frame plus scheduling jitter at the contact pose. Keep both tick endpoints exact.
     double displayTime(double partial, int slowRate) {
-        if (touch < 0) return partial;
+        if (touch <= 0) return partial;
         double hold = 0.45 / slowRate;
         double at = time(touch);
         double before = partial / (1 - hold);

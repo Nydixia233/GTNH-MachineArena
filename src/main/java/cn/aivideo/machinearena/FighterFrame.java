@@ -27,8 +27,10 @@ final class FighterFrame {
         if (body.ricochet) {
             int phase = duel.endedAt < 0 ? body.hydraulicPhase : 0;
             values[CAST] |= Integer.MIN_VALUE | phase << 28;
+        }
+        if (body.path != null && body.path.count >= 2 && duel.tick >= 0) {
             Movement other = (fighter == duel.left ? duel.right : duel.left).motion;
-            if (duel.tick >= 0 && sendPath(body, other)) path = body.path;
+            if (sendPath(body, other)) path = body.path;
         }
         values[WINDUP] = fighter.windup | budget << 8;
         values[STUN] = fighter.stun | fighter.bound << 8 | (fighter.lastGraze + 1) << 16;
@@ -60,8 +62,14 @@ final class FighterFrame {
         // whenever the last straight step could have reached the envelope, including rounding error.
         double dx = body.x - other.x, dz = body.z - other.z;
         double travel = Math.hypot(dx - (body.prevX - other.prevX), dz - (body.prevZ - other.prevZ));
-        double bound = Ricochet.BASE + travel + 2.0 / 256;
+        if (nearRail(body) || nearRail(other)) return true;
+        double bound = MachineHull.contact(body.kind, other.kind, 0) + travel + 2.0 / 256;
         return dx * dx + dz * dz <= bound * bound;
+    }
+
+    private static boolean nearRail(Movement m) {
+        double safe = m.arenaRadius - m.kind.hull.radius - 0.05;
+        return Movement.square(m.x, m.z) > safe * safe || Movement.square(m.prevX, m.prevZ) > safe * safe;
     }
 
     // Projectiles use commas and semicolons, and the optional report starts with a vertical bar.

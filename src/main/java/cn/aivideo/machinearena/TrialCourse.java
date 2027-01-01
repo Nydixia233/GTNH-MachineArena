@@ -43,7 +43,6 @@ final class TrialCourse {
         Movement m = fighter.motion;
         if (!m.ricochet) {
             double angle = turn * 2 * Math.PI;
-            m.path = new ContactPath();
             m.vx = fighter.direction * m.kind.speed * StrictMath.cos(angle);
             m.vz = m.kind.speed * StrictMath.sin(angle);
         }
@@ -131,7 +130,7 @@ final class TrialCourse {
         MotionState blade = new MotionState(body.kind, body.limit);
         blade.reset(body, body.vx, body.vz);
         Observation seen = body.pilot.rival;
-        double minDistance = body.kind.bodyRadius + enemy.kind.bodyRadius + 0.55;
+        double minDistance = MachineHull.contact(body, enemy.motion);
         int end = Maneuver.CUT_LEAD + Maneuver.TRAVEL;
         for (int n = 0; n < Math.max(delay, end); n++) {
             boolean travel = n >= Maneuver.CUT_LEAD && n < end;
@@ -144,9 +143,10 @@ final class TrialCourse {
             double rx = enemy.motion.x + (n + 1) * seen.vx - blade.x;
             double rz = enemy.motion.z + (n + 1) * seen.vz - blade.z;
             double distance = Math.hypot(rx, rz);
-            if (distance < minDistance || Math.hypot(blade.x, blade.z) > blade.limit) return false;
+            if (distance < minDistance) return false;
             blade.faceX = rx / distance;
             blade.faceZ = rz / distance;
+            if (ArenaRail.excess(blade) > 0) return false;
             if (n + 1 == delay && AttackShape.distance(blade, site.atX(site.duration),
                     site.atZ(site.duration)) <= site.radius) return false;
         }

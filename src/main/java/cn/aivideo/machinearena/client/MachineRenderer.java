@@ -33,7 +33,7 @@ final class MachineRenderer extends Render {
     public void doRender(Entity entity, double x, double y, double z, float yaw, float partialTick) {
         if (client.automaticView()) return;
         MachineEntity actor = (MachineEntity) entity;
-        if (actor.ricochet()) {
+        if (actor.rules() == Rules.REWORK) {
             // Vanilla already subtracted the viewer and interpolated the two tick endpoints.
             x += actor.renderX(partialTick) - FxGeometry.mix(actor.lastTickPosX, actor.posX, partialTick);
             y += actor.renderY(partialTick) - FxGeometry.mix(actor.lastTickPosY, actor.posY, partialTick);

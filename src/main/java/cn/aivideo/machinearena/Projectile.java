@@ -141,6 +141,19 @@ public final class Projectile {
         return true;
     }
 
+    // Relative motion of two discs over the same tick. A visual crossing at two times is a miss.
+    static double meet(double x, double z, double u, double v, double radius) {
+        final double epsilon = 1e-9;
+        double c = square(x, z) - radius * radius;
+        if (c <= epsilon) return 0;
+        double dx = u - x, dz = v - z;
+        double a = square(dx, dz), b = x * dx + z * dz;
+        double determinant = b * b - a * c;
+        if (a < epsilon || b >= 0 || determinant < -epsilon) return Double.POSITIVE_INFINITY;
+        double t = c / (-b + Math.sqrt(Math.max(0, determinant)));
+        return t <= 1 ? t : Double.POSITIVE_INFINITY;
+    }
+
     /** Entry fraction for a segment against a centred rectangle, or -1 for no contact. */
     static double enter(double x, double z, double u, double v, double halfWidth, double halfDepth) {
         double lo = 0, hi = 1;

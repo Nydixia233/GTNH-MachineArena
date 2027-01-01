@@ -75,7 +75,7 @@ final class DefenseChecks {
     }
 
     private static Duel setup(int seed, double gap, int tick) {
-        Duel d = new Duel(HAMMER, LASER, seed, Rules.REWORK, () -> 0, false);
+        Duel d = DuelChecks.steering(HAMMER, LASER, seed, () -> 0);
         d.tick = tick - 1;
         double half = (gap + HAMMER.bodyRadius + LASER.bodyRadius + 0.55) * 0.5;
         d.left.motion.x = d.left.motion.prevX = -half;

@@ -97,11 +97,12 @@ public final class Duel {
         tick++;
         if (tick < 0) return;
         if (endedAt >= 0) {
-            if (hydraulicDrive != null) hydraulicDrive.settle();
+            if (left.motion.path != null) BodyContact.settle(left.motion, right.motion);
             return;
         }
 
         Movement a = left.motion, b = right.motion;
+        // Engagement distances set the weapon timing independently of physical contact.
         double clearance = rules == Rules.REWORK ? a.kind.bodyRadius + b.kind.bodyRadius + 0.55
             : (left.kind.depth + right.kind.depth) * 0.5;
         double gap = Math.sqrt(Movement.square(a.x - b.x, a.z - b.z)) - clearance;
@@ -126,8 +127,12 @@ public final class Duel {
                 left.kit.maneuver.commitCut(left, tick);
                 right.kit.maneuver.commitCut(right, tick);
             }
-            if (a.course == null) Movement.advance(a, b);
-            else Ricochet.advanceFlat(a, b, clearance);
+            if (a.path != null) {
+                BodyContact.advance(a, b, a.kind.lift(left.casting, left.windup),
+                    b.kind.lift(right.casting, right.windup), a.course != null);
+            } else {
+                Movement.advance(a, b);
+            }
         }
         if (a.course != null) {
             a.course.finish(left, tick);

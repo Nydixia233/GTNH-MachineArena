@@ -231,37 +231,44 @@ final class ReactionChecks {
 
     private static void escape() {
         Duel ice = new Duel(CRYO, MIXER, 79, Rules.REWORK);
-        while (ice.tick < 1011 && ice.endedAt < 0) ice.step();
+        // The selected cast now spends its four layers at 1827, one step after the first pulse.
+        while (ice.tick < 1826 && ice.endedAt < 0) ice.step();
         int frost = ice.left.kit.stacks;
         ice.step();
         check(frost - ice.left.kit.stacks == 4 && ice.left.casting == Duel.NONE, "Slide did not spend frost");
         check(ice.left.recoveryLeft() >= ice.left.motion.dodge + CRYO.kit.interval - 1, "Free spray on slide");
-        while (ice.tick < 1018 && ice.endedAt < 0) ice.step();
+        while (ice.tick < 1833 && ice.endedAt < 0) ice.step();
         double residualX = ice.left.motion.kickX * MotionState.DRAG;
         double residualZ = ice.left.motion.kickZ * MotionState.DRAG;
         int health = ice.left.hp;
         ice.step();
         int remaining = ice.left.motion.dodge;
-        check(remaining >= VORTEX.period && ice.left.lastHit == 1019, "Ice spent without taking the pull");
+        check(remaining >= VORTEX.period && ice.left.lastHit == 1834, "Ice spent without taking the pull");
         check(ice.left.hp < health && ice.left.motion.kickX == residualX
             && ice.left.motion.kickZ == residualZ, "Slide must take damage and absorb only the new pull");
         Projectile field = null;
         for (Projectile p : ice.right.shots) {
-            if (p.shape == VORTEX && p.contactTick == 1019) field = p;
+            if (p.shape == VORTEX && p.contactTick == 1834) field = p;
         }
         check(field != null, "No live vortex for exit check");
-        while (ice.tick < 1027 && ice.endedAt < 0) ice.step();
+        while (ice.tick < 1842 && ice.endedAt < 0) ice.step();
         check(field.fired + field.duration >= ice.tick && !field.hit
             && distance(ice.left.motion, ice.right.motion.x, ice.right.motion.z) > field.radius,
             "Slide still exposed to next pulse");
 
-        Duel wire = new Duel(WIRE, CENTRIFUGE, 159, Rules.REWORK);
-        while (wire.tick < 359 && wire.endedAt < 0) wire.step();
+        Duel wire = new Duel(WIRE, CENTRIFUGE, 160, Rules.REWORK);
+        while (wire.tick < 518 && wire.endedAt < 0) wire.step();
         int hp = wire.left.hp;
-        check(wire.left.kit.maneuver.active(359), "Reel never started");
-        // The outgoing disc turns at 374, completes the return at 389. A different disc hits at 390.
-        while (wire.tick < 389 && wire.endedAt < 0) wire.step();
-        check(wire.left.hp == hp, "Disc still struck through a predicted exit");
+        check(wire.left.kit.maneuver.active(518), "Reel never started");
+        // The disc released at 517 turns at 529 and returns at 539. A new volley lands at 558.
+        while (wire.tick < 529 && wire.endedAt < 0) wire.step();
+        Projectile returning = null;
+        for (Projectile p : wire.right.shots) {
+            if (p.shape == DISC_BACK && p.fired == 529) returning = p;
+        }
+        check(returning != null && returning.duration == 10, "No return through the reel window");
+        while (wire.tick < 557 && wire.endedAt < 0) wire.step();
+        check(wire.left.hp == hp && !returning.hit, "Disc still struck through a predicted exit");
         wire.step();
         check(wire.left.hp < hp, "Reel should not grant immunity to the next disc");
     }
@@ -274,10 +281,25 @@ final class ReactionChecks {
             compareStart(CUTTER, ARC, 15, reverse);
         }
 
-        Duel d = new Duel(CUTTER, ARC, 15, Rules.REWORK, TrialCourse.Mode.EXCHANGE);
-        while (d.tick < 273 && d.endedAt < 0) d.step();
-        check(d.left.motion.dodge > 0 && !d.left.kit.maneuver.active(d.tick) && d.left.kit.stacks == 2,
-            "Third blade lunge spent the same two marks again on a sidecut");
+        // Here the first strike of the storm and the boosted third blade are both in flight.
+        Duel actual = lunge();
+        Duel control = lunge();
+        for (Projectile p : control.left.shots) {
+            if (p.shape == SWEEP && p.finished < 0) p.variant /= 2;
+        }
+        actual.step();
+        control.step();
+        check(actual.left.motion.dodge > 0 && !actual.left.kit.maneuver.active(actual.tick)
+                && actual.left.kit.stacks == 2, "Third blade lunge spent the same two marks again on a sidecut");
+        check(control.left.kit.maneuver.active(control.tick) && control.left.kit.stacks == 0,
+            "The same warning without the lunge should have spent both marks");
+    }
+
+    private static Duel lunge() {
+        Duel d = new Duel(CUTTER, ARC, 22, Rules.REWORK, TrialCourse.Mode.EXCHANGE);
+        while (d.tick < 962 && d.endedAt < 0) d.step();
+        check(d.left.kit.stacks == 2 && d.left.motion.course.committedBlade(d.left), "Missing a loaded third blade");
+        return d;
     }
 
     private static void compareStart(Machine melee, Machine ranged, int seed, boolean reverse) {

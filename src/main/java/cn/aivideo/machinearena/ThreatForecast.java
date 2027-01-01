@@ -102,7 +102,7 @@ final class ThreatForecast {
         }
         // At contact the integrator splits the overlap equally. Our
         // observed displacement minus our own drive recovers that push.
-        double contact = body.kind.bodyRadius + other.kind.bodyRadius + 0.55;
+        double contact = MachineHull.contact(body, other);
         boolean touching = square(body.x - other.x, body.z - other.z) <= contact * contact + 1e-6;
         if (touching) {
             x += body.x - body.prevX - body.vx - body.kickX / MotionState.DRAG;

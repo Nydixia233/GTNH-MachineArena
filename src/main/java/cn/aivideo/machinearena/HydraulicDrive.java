@@ -45,11 +45,8 @@ final class HydraulicDrive {
     }
 
     void advance() {
-        Ricochet.advance(hammer.motion, laser.motion, hammer.kind.lift(hammer.casting, hammer.windup));
-    }
-
-    void settle() {
-        Ricochet.settle(hammer.motion, laser.motion);
+        hammer.motion.kickX = hammer.motion.kickZ = laser.motion.kickX = laser.motion.kickZ = 0;
+        BodyContact.advance(hammer.motion, laser.motion, hammer.kind.lift(hammer.casting, hammer.windup), 0, true);
     }
 
     private void launch(Movement body) {

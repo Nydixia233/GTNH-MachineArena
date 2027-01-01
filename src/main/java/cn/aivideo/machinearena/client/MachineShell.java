@@ -46,6 +46,9 @@ final class MachineShell {
         for (long pos : positions) {
             int x = unpackX(pos), y = unpackY(pos), z = unpackZ(pos);
             int dx = (int) (x + 0.5 - centerX), dy = (int) (y - floorY), dz = (int) (z + 0.5 - centerZ);
+            if (!type.occupied(dx + type.width / 2, dy, dz + type.depth / 2)) {
+                throw new IllegalStateException(type.title + " 的实际结构和碰撞轮廓不匹配");
+            }
             int partIndex = movingPart(type, dx, dy, dz);
             if (partIndex >= 0) parts[partIndex].add(pos);
             else if (window(type, dx, dy, dz)) glass.add(pos);

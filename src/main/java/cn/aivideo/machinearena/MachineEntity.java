@@ -187,8 +187,16 @@ public final class MachineEntity extends Entity {
         return Math.hypot(renderX(partial) - other.renderX(partial), renderZ(partial) - other.renderZ(partial));
     }
 
+    // The local X axis is mirrored in world space. Keep visual recoil inside the same rail.
+    public double railGap(MachineEntity other, float partial) {
+        double yaw = Math.toRadians(renderYaw(partial));
+        double outer = kind().hull.outerSquared(arenaX() - renderX(partial), renderZ(partial) - arenaZ(),
+            Math.sin(yaw), Math.cos(yaw));
+        return Duel.radius(kind(), other.kind()) - Math.sqrt(outer);
+    }
+
     public float renderYaw(float partial) {
-        MachineEntity other = ricochet() ? rival() : null;
+        MachineEntity other = rules() == Rules.REWORK ? rival() : null;
         if (other == null) return prevRotationYaw + (rotationYaw - prevRotationYaw) * partial;
         return (float) Math.toDegrees(Math.atan2(renderX(partial) - other.renderX(partial),
             other.renderZ(partial) - renderZ(partial)));
@@ -233,7 +241,7 @@ public final class MachineEntity extends Entity {
         gold.sync(duel, duel.left, budget, elapsed);
         blue.sync(duel, duel.right, budget, elapsed);
         String pair = FighterFrame.encode(gold.frame, blue.frame);
-        if (budget == 0 && gold.ricochet()) {
+        if (budget == 0 && duel.rules == Rules.REWORK) {
             int serial = gold.publications++;
             gold.dataWatcher.updateObject((serial & 1) == 0 ? MATCH_FRAME : ODD_FRAME, FrameWindow.packet(serial, pair));
         } else {
@@ -244,7 +252,7 @@ public final class MachineEntity extends Entity {
     private void sync(Duel duel, Duel.Fighter fighter, int budget, int elapsed) {
         frame.capture(duel, fighter, budget, elapsed);
         Movement body = fighter.motion;
-        double height = body.ricochet ? body.height : fighter.kind.lift(fighter.casting, fighter.windup);
+        double height = body.path != null ? body.height : fighter.kind.lift(fighter.casting, fighter.windup);
         setPosition(worldX(body.x, body.z), value(GROUND) + height, worldZ(body.x, body.z));
         rotationYaw = viewYaw() + (float) Math.toDegrees(Math.atan2(body.faceX, body.faceZ));
     }

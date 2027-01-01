@@ -9,9 +9,7 @@ final class Movement extends MotionState {
     final int spawnSide;
     private final Rules rules;
     boolean ricochet;
-    ContactPath path;
     TrialCourse course;
-    double height;
     int hydraulicPhase;
     int dodge, evadeIn, guard;
 
@@ -27,6 +25,7 @@ final class Movement extends MotionState {
         prevX = x = -side * limit * 0.68;
         prevFaceX = faceX = side;
         evadeIn = 8 + (int) (random.getAsDouble() * 63);
+        if (rules == Rules.REWORK) path = new ContactPath();
         pilot = rules == Rules.REWORK ? new Pilot(this) : null;
     }
 

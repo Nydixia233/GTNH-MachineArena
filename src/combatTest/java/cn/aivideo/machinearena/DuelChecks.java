@@ -9,6 +9,7 @@ import java.util.function.DoubleSupplier;
 /** Run the server combat regressions without a Minecraft world. */
 public final class DuelChecks {
     public static void main(String[] args) {
+        HullChecks.run();
         ClashChecks.run();
         ReactionChecks.run();
         trajectories();
@@ -26,10 +27,27 @@ public final class DuelChecks {
         duration(new Duel(CUTTER, CUTTER, 103, Rules.REWORK, new MaxDamage(103)));
     }
 
-    // The historical steering tests exercise lateral approaches and dodges. The default
-    // hammer/laser entry now drives by reflection and has its own ClashChecks.
+    // These archived pilot scenarios rely on the pre-ricochet disc separation and rectangular
+    // shot targets. Install those fixtures only here. All game entries exercise the live hull.
     static Duel steering(Machine first, Machine second, long seed) {
-        return new Duel(first, second, seed, Rules.REWORK, Duel.damageRolls(seed, Rules.REWORK), false);
+        return steering(first, second, seed, Duel.damageRolls(seed, Rules.REWORK));
+    }
+
+    static Duel steering(Machine first, Machine second, long seed, DoubleSupplier rolls) {
+        Duel duel = new Duel(first, second, seed, Rules.REWORK, rolls, false);
+        for (Movement m : new Movement[] {duel.left.motion, duel.right.motion}) {
+            m.path = null;
+            double w = m.kind.width * 0.5, d = m.kind.depth * 0.5;
+            MachineHull.Strip box = new MachineHull.Strip(-w, w, -d) {
+                @Override
+                double entry(double x, double z, double u, double v, double pad) {
+                    return Projectile.enter(x, z, u, v, w + pad, d + pad);
+                }
+            };
+            box.front = d;
+            m.strips = new MachineHull.Strip[] {box};
+        }
+        return duel;
     }
 
     private static void checkPairs(Rules rules) {
@@ -242,14 +260,14 @@ public final class DuelChecks {
             duel.step();
             elapsed++;
             Movement a = duel.left.motion, b = duel.right.motion;
-            double gap = a.kind.bodyRadius + b.kind.bodyRadius + 0.55;
-            if (a.ricochet && b.ricochet) {
-                Movement hammer = a.kind == HAMMER ? a : b;
-                gap = hammer.height < Ricochet.PLINTH ? Ricochet.BASE : Ricochet.UPPER;
-            }
+            double gap = MachineHull.contact(a, b);
             require(Movement.square(a.x - b.x, a.z - b.z) + 1e-6 >= gap * gap, "Overlapping machines");
-            require(Movement.square(a.x, a.z) <= a.limit * a.limit + 1e-6
-                && Movement.square(b.x, b.z) <= b.limit * b.limit + 1e-6, "Outside the rail");
+            if (a.path != null) {
+                require(ArenaRail.excess(a) <= 1e-6 && ArenaRail.excess(b) <= 1e-6, "Casing outside the rail");
+            } else {
+                require(Movement.square(a.x, a.z) <= a.limit * a.limit + 1e-6
+                    && Movement.square(b.x, b.z) <= b.limit * b.limit + 1e-6, "Outside the rail");
+            }
         }
         require(duel.endedAt > Duel.OVERCLOCK && duel.endedAt < Duel.LIMIT,
             duel.left.kind + " / " + duel.right.kind + " ended at " + duel.endedAt);
