@@ -322,6 +322,12 @@ final class Rework {
     }
 
     void armor(int tick) {
+        // The slide uses the nozzle. Finishing a spray here would give both actions for one charge.
+        if (self.motion.dodge > 0) {
+            self.casting = NONE;
+            self.windup = 0;
+            self.recover(self.motion.dodge + kit.interval);
+        }
         stacks -= 4;
         armorUntil = tick + 12;
         self.signal(CombatEvent.Type.ARMOR, tick, 0);

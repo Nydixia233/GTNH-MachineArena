@@ -157,34 +157,75 @@ final class Avoidance {
                 return true;
             case CRYO:
                 if (self.kit.stacks < 4 || (shape != VORTEX && shape != SLAM)) return false;
-                if (shape == VORTEX && !canExitVortex(enemy, tick, threat)) return false;
+                if (shape == VORTEX) {
+                    if (!slideOutside(enemy, tick, threat)) return false;
+                } else {
+                    walkTicks = Math.min(8, threat.delay + 4);
+                    moveX = -body.faceX * self.kind.speed;
+                    moveZ = -body.faceZ * self.kind.speed;
+                }
                 self.kit.armor(tick);
-                walkTicks = Math.min(8, threat.delay + 4);
-                moveX = -body.faceX * self.kind.speed;
-                moveZ = -body.faceZ * self.kind.speed;
                 return true;
             default:
                 return false;
         }
     }
 
-    private boolean canExitVortex(Duel.Fighter enemy, int tick, Window threat) {
+    private boolean slideOutside(Duel.Fighter enemy, int tick, Window threat) {
         int first = tick + threat.delay - 1;
-        if (first < body.pilot.rival.lockUntil) return false;
         int next = first + VORTEX.period;
-        if (next > threat.shot.fired + threat.shot.duration) return false;
-        // Project the outward step with inertia and rail contact, using only observed rival drift.
-        double x = body.x, z = body.z, vx = body.vx, vz = body.vz;
-        for (int i = 0; i <= next - tick; i++) {
-            vx += (-body.faceX * body.kind.speed - vx) * 0.27;
-            vz += (-body.faceZ * body.kind.speed - vz) * 0.27;
-            x += vx;
-            z += vz;
+        if (first < body.pilot.rival.lockUntil
+                || next > threat.shot.fired + threat.shot.duration) return false;
+        // Project the chassis through the first exposed pulse and the following sampling tick.
+        int duration = next - tick + 1;
+        double best = 0;
+        double speed = body.kind.speed * body.kind.kit.dashSpeed;
+        for (int direction = 2; direction <= 6; direction++) {
+            double axial = DIRECTIONS[direction] * speed;
+            double lateral = DIRECTIONS[(direction + 6) % 8] * speed;
+            double dx = axial * body.faceX - lateral * body.faceZ;
+            double dz = axial * body.faceZ + lateral * body.faceX;
+            MotionState slide = new MotionState(body.kind, body.limit);
+            MotionState rotor = new MotionState(enemy.kind, enemy.motion.limit);
+            slide.reset(body, body.vx, body.vz);
+            rotor.reset(enemy.motion, body.pilot.rival.vx, body.pilot.rival.vz);
+            for (int step = 0; step < duration; step++) {
+                slide.accelerate(dx, dz, 0.72);
+                rotor.accelerate(rotor.faceX * enemy.kind.speed * 0.81, rotor.faceZ * enemy.kind.speed * 0.81, 0.21);
+                MotionState.advance(slide, rotor);
+            }
+            double clearance = distance(slide, rotor.x, rotor.z) - threat.shot.radius;
+            if (clearance <= best) continue;
+            best = clearance;
+            moveX = dx;
+            moveZ = dz;
         }
-        double scale = Math.min(1, body.limit / Math.max(0.01, Math.hypot(x, z)));
-        double dx = enemy.motion.x + 5 * body.pilot.rival.vx - x * scale;
-        double dz = enemy.motion.z + 5 * body.pilot.rival.vz - z * scale;
-        return Math.hypot(dx, dz) - body.kind.depth * 0.5 > threat.shot.radius;
+        if (best <= 0) return false;
+        walkTicks = 0;
+        body.dodge = duration;
+        return true;
+    }
+
+    // A shot can cross the cable machine after the centre has left the warning.
+    // Check every swept step through the pull, including the wide corners as the chassis turns.
+    private boolean hitsReel(Projectile p, Movement enemy, int tick, double x, double z) {
+        MotionState wire = new MotionState(body.kind, body.limit);
+        MotionState source = new MotionState(enemy.kind, enemy.limit);
+        wire.reset(body, body.vx, body.vz);
+        source.reset(enemy, body.pilot.rival.vx, body.pilot.rival.vz);
+        Projectile model = new Projectile(p.fired, p.part, p.x, p.z, p.dx, p.dz, p.duration);
+        model.shape = p.shape;
+        model.radius = p.radius;
+        model.travel = p.travel;
+        int end = Math.min(16, p.fired + (int) p.duration - tick + 1);
+        for (int i = 0; i < end; i++) {
+            boolean moving = i >= Maneuver.REEL_LEAD && i < Maneuver.REEL_LEAD + Maneuver.TRAVEL;
+            wire.vx = moving ? x / Maneuver.TRAVEL : 0;
+            wire.vz = moving ? z / Maneuver.TRAVEL : 0;
+            MotionState.advance(wire, source);
+            if (model.shape.sample(model, source, wire, tick + i) && model.hit) return true;
+        }
+        return false;
     }
 
     private boolean evadeByTool(Duel.Fighter self, Duel.Fighter enemy, int tick, Window threat, double risk,
@@ -205,6 +246,10 @@ final class Avoidance {
             double score = 0;
             for (int n = 0; n < count; n++) {
                 Window w = windows.get(n);
+                if (grid != null && (w.shot.shape.disc() || w.shot.shape == BOLT)) {
+                    if (hitsReel(w.shot, enemy.motion, tick, x, z)) score += w.weight;
+                    continue;
+                }
                 int steps = Math.max(0, Math.min(Maneuver.TRAVEL, w.delay - lead));
                 double scale = (double) steps / Maneuver.TRAVEL;
                 if (crossesAt(w, enemy.motion, body.x + x * scale + body.kickX * SLIDE[w.delay],

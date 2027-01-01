@@ -3,7 +3,7 @@ package cn.aivideo.machinearena;
 /** Telegraph followed by one committed, collision-limited translation. No immunity. */
 final class Maneuver {
     static final int CUT_LEAD = 2, REEL_LEAD = 4, TRAVEL = 6;
-    static final double CUT_DISTANCE = 8.5, REEL_DISTANCE = 4;
+    static final double CUT_DISTANCE = 8.5, REEL_DISTANCE = 7.5;
     private int launch, until;
     private double vx, vz;
     private Projectile pending;

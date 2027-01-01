@@ -26,6 +26,7 @@ final class ReactionChecks {
         delivery();
         movement();
         capacitor();
+        escape();
     }
 
     private static void prism(boolean reverse) {
@@ -225,6 +226,43 @@ final class ReactionChecks {
         check(resisted, "Missing capacitor resistance");
         while (d.left.released == 0 && d.endedAt < 0 && d.tick < 930) d.step();
         check(d.left.released > 0, "Protected cast did not release");
+    }
+
+    private static void escape() {
+        Duel ice = new Duel(CRYO, MIXER, 79, Rules.REWORK);
+        while (ice.tick < 1011 && ice.endedAt < 0) ice.step();
+        int frost = ice.left.kit.stacks;
+        ice.step();
+        check(frost - ice.left.kit.stacks == 4 && ice.left.casting == Duel.NONE, "Slide did not spend frost");
+        check(ice.left.recoveryLeft() >= ice.left.motion.dodge + CRYO.kit.interval - 1, "Free spray on slide");
+        while (ice.tick < 1018 && ice.endedAt < 0) ice.step();
+        double residualX = ice.left.motion.kickX * MotionState.DRAG;
+        double residualZ = ice.left.motion.kickZ * MotionState.DRAG;
+        int health = ice.left.hp;
+        ice.step();
+        int remaining = ice.left.motion.dodge;
+        check(remaining >= VORTEX.period && ice.left.lastHit == 1019, "Ice spent without taking the pull");
+        check(ice.left.hp < health && ice.left.motion.kickX == residualX
+            && ice.left.motion.kickZ == residualZ, "Slide must take damage and absorb only the new pull");
+        Projectile field = null;
+        for (Projectile p : ice.right.shots) {
+            if (p.shape == VORTEX && p.contactTick == 1019) field = p;
+        }
+        check(field != null, "No live vortex for exit check");
+        while (ice.tick < 1027 && ice.endedAt < 0) ice.step();
+        check(field.fired + field.duration >= ice.tick && !field.hit
+            && distance(ice.left.motion, ice.right.motion.x, ice.right.motion.z) > field.radius,
+            "Slide still exposed to next pulse");
+
+        Duel wire = new Duel(WIRE, CENTRIFUGE, 159, Rules.REWORK);
+        while (wire.tick < 359 && wire.endedAt < 0) wire.step();
+        int hp = wire.left.hp;
+        check(wire.left.kit.maneuver.active(359), "Reel never started");
+        // The outgoing disc turns at 374, completes the return at 389. A different disc hits at 390.
+        while (wire.tick < 389 && wire.endedAt < 0) wire.step();
+        check(wire.left.hp == hp, "Disc still struck through a predicted exit");
+        wire.step();
+        check(wire.left.hp < hp, "Reel should not grant immunity to the next disc");
     }
 
     private static void check(boolean condition, String reason) {

@@ -20,6 +20,18 @@ final class ReactionEffects {
         int color = event.type.color;
         Vec3 at = point(actor.worldX(event.x, event.z) - actor.renderX(partial), floor.yCoord,
             actor.worldZ(event.x, event.z) - actor.renderZ(partial));
+        if (actor.dodge() > 0 && actor.hasEvent(CombatEvent.Type.ARMOR, 10)) {
+            // The two ice tracks point along actual travel, including a slide against the rail.
+            double heading = Math.atan2(actor.lastTickPosZ - actor.posZ, actor.lastTickPosX - actor.posX);
+            for (int sign = -1; sign <= 1; sign += 2) {
+                Vec3 edge = polar(floor, heading + sign * Math.PI * 0.5, 1.55, 0.12);
+                stroke(edge, polar(edge, heading, 5, 0), 0.26, 0, 0x72DFFF, 0.72);
+                for (int i = 0; i < 5; i++) {
+                    Vec3 start = polar(edge, heading, 1 + i * 0.76, 0.04);
+                    shard(start, polar(start, heading, 0.53, 0.54 * random(i + 3)), 0.16, 0.75);
+                }
+            }
+        }
         switch (event.type) {
             case BRACE: case REFRACT:
                 // Visible outside the overlapping machine fronts even after a two-tick shield.
