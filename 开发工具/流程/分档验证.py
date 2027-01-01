@@ -82,9 +82,12 @@ def audit(args, report):
     package = Path("cn/aivideo/machinearena")
     source = ROOT / "src/combatTest/java" / package / "BalanceAudit.java"
     target = project / "src/combatTest/java" / package / "BalanceAudit.java"
-    # Frozen previews retain the old CLI. Compile the current test harness outside the project.
-    contour = (project / "src/main/java" / package / "ContactPath.java").is_file()
-    if contour or source.read_bytes() != target.read_bytes():
+    # Volume previews have the full audit CLI and check the occupied blocks themselves.
+    # Earlier previews need the matching harness compiled outside the project.
+    geometry = project / "src/main/java" / package
+    volume = (geometry / "MachineHull.java").is_file()
+    contour = (geometry / "ContactPath.java").is_file()
+    if not volume and (contour or source.read_bytes() != target.read_bytes()):
         extra = args.out / "audit-classes"
         extra.mkdir()
         sources = [source]

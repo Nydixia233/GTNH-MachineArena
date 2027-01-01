@@ -1,0 +1,122 @@
+{
+  "version": "2.2.0-preview.27",
+  "commit": "4c8e3447aca2007912c7fc06f4d6d9abb9c5b8a4",
+  "jar": "GTNH-MachineArena-2.2.0-preview.27.jar",
+  "sha256": "3b61dd18aa87f50430d24be04075e5fc88dc9cee9577c7d4200988043779c429",
+  "environment": "GTNH 2.9.3",
+  "rules": "REWORK",
+  "camera": "FOLLOW",
+  "review": 107,
+  "cases": [
+    {
+      "batch": "Contact27",
+      "case": "C27RD",
+      "seed": 15,
+      "gold": "cutter",
+      "blue": "arc",
+      "mode": "normal",
+      "frames": 6843,
+      "video": "15-D-切割机对电弧炉.mp4",
+      "plan_sha256": "0fd16e7d48125abbc55ecfec0e4d6554f17442f3d4c3db304f5257c71130177f",
+      "export_sha256": "640bf68b7df9a2c223d42a7302570df319a8c68cb7fc36000155f337f26d6542",
+      "trial": "D",
+      "command": "/dq rework d cutter arc 15",
+      "server_frames": 2280,
+      "recorded_poses": 6820,
+      "contact_ticks": 8,
+      "verified_contact_ticks": 8
+    },
+    {
+      "batch": "Contact27",
+      "case": "H27RB",
+      "seed": 467,
+      "gold": "laser",
+      "blue": "hammer",
+      "mode": "normal",
+      "frames": 5129,
+      "video": "467-B-激光机对锻造锤.mp4",
+      "plan_sha256": "7351d6e3b37d63cfcfb39439939c9902a5066d38388f984d95ed102a37266585",
+      "export_sha256": "5408ac71749f24982f4758c2f226a6ddfc484624f93ddc4a994a3233a60e2bfb",
+      "trial": "B",
+      "command": "/dq rework b laser hammer 467",
+      "server_frames": 1709,
+      "recorded_poses": 5129,
+      "contact_ticks": 6,
+      "verified_contact_ticks": 6
+    },
+    {
+      "batch": "Contact27",
+      "case": "I27R",
+      "seed": 79,
+      "gold": "cryo",
+      "blue": "mixer",
+      "mode": "normal",
+      "frames": 6810,
+      "video": "79-冷冻机对搅拌机.mp4",
+      "plan_sha256": "1b12456b1a0cc85764aec088e80e20cc0e32d34992c80d9c4ae9beee8db34f7d",
+      "export_sha256": "2fd26fc76a2ddb1aba229f020353e51fcda24177f0447b1ba2c1c016ac22961e",
+      "trial": null,
+      "command": "/dq rework cryo mixer 79",
+      "server_frames": 2269,
+      "recorded_poses": 6809,
+      "contact_ticks": 3,
+      "verified_contact_ticks": 3
+    }
+  ],
+  "fps": 60,
+  "model_sha256": "28bc4966454666741f1ceca284e5018ab8b92665711fc68a71be7352d55d8493",
+  "excerpts": [
+    {
+      "video": "片段/八机体积碰撞-实机四个接触点.mp4",
+      "frames": 1200,
+      "fps": 60,
+      "sha256": "9989734f6f6f5598d7ad539f5b714a156ee78b8c838b6103481f676e02737a09",
+      "segments": [
+        {
+          "case": "C27RD",
+          "tick": 564,
+          "source_frame": 1777,
+          "frames": 300,
+          "output_frame": 0,
+          "contact_frame": 120,
+          "raw_contact_frame": 2049,
+          "distance": 11.0,
+          "lift": 0.0
+        },
+        {
+          "case": "H27RB",
+          "tick": 921,
+          "source_frame": 2899,
+          "frames": 300,
+          "output_frame": 300,
+          "contact_frame": 420,
+          "raw_contact_frame": 3171,
+          "distance": 5.0,
+          "lift": 0.0
+        },
+        {
+          "case": "I27R",
+          "tick": 1429,
+          "source_frame": 4519,
+          "frames": 300,
+          "output_frame": 600,
+          "contact_frame": 720,
+          "raw_contact_frame": 4790,
+          "distance": 6.0,
+          "lift": 0.0
+        },
+        {
+          "case": "H27RB",
+          "tick": 1343,
+          "source_frame": 4189,
+          "frames": 300,
+          "output_frame": 900,
+          "contact_frame": 1020,
+          "raw_contact_frame": 4461,
+          "distance": 4.500894,
+          "lift": -1.0
+        }
+      ]
+    }
+  ]
+}
