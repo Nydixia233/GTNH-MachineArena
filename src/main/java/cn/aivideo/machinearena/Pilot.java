@@ -70,7 +70,7 @@ final class Pilot {
         if (escape > 0) escape--;
         Movement other = enemy.motion;
         double across = (other.z - other.prevZ) * body.faceX - (other.x - other.prevX) * body.faceZ;
-        pace = body.kind.speed;
+        pace = body.kind.speed * body.tuning.speed;
         boolean charging = coordinated ? rival.charging(avoidance.reaction) : rival.casting == Duel.SPECIAL;
         boolean ready = self.casting == Duel.NONE && body.guard == 0 && body.dodge == 0;
         if (laser != null && enemy.kind.kit.melee()) {

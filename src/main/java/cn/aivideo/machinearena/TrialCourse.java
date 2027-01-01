@@ -13,7 +13,7 @@ final class TrialCourse {
     private static final int HOLD = 16;
     private final Mode mode;
     private final Movement body;
-    private final double speed;
+    private double speed;
     private double x, z;
     private double radians;
     private int remaining;
@@ -113,9 +113,9 @@ final class TrialCourse {
             }
         }
         if (selected == 0) return;
-        radians = selected / TURN;
-        remaining = TURN;
-        turnAfter = tick + TURN + HOLD;
+        remaining = Math.max(1, (int) Math.round(TURN / body.tuning.turn));
+        radians = selected / remaining;
+        turnAfter = tick + remaining + HOLD;
     }
 
     // A boosted third stroke is already using both feed marks for its lunge.
@@ -183,6 +183,12 @@ final class TrialCourse {
             default:
                 throw new AssertionError(body.kind);
         }
+    }
+
+    void tune(double factor) {
+        speed *= factor;
+        x *= factor;
+        z *= factor;
     }
 
     double vx() { return x; }

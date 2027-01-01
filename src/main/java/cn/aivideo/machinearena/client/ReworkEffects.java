@@ -26,7 +26,8 @@ final class ReworkEffects {
         }
         double after = age - shot.duration;
         double height = actor.kind().weapon.height;
-        int tint = actor.kind().color;
+        cn.aivideo.machinearena.LabTuning profile = actor.labTuning();
+        int tint = profile.tint < 0 ? actor.kind().color : profile.tint;
         if (shot.shape.field()) {
             FieldEffects.draw(actor, other, shot, partial, age, time, base);
             return;
@@ -73,11 +74,13 @@ final class ReworkEffects {
             default: break;
         }
         if (!shot.hit || shot.contactTick < 0) return;
-        double since = time - shot.contactTick;
+        double since = (time - shot.contactTick) / profile.lifetime;
         if (since < 0 || since > 9) return;
         Vec3 contact = contact(actor, other, shot, partial);
         double strength = shot.part > 0 || actor.value(PASSIVE) == shot.contactTick ? 1.4 : 0.87;
+        strength *= profile.size;
         if (actor.kind().kit == Loadout.CUTTER) {
+            if (profile.tint >= 0 || profile.size != 1) flash(contact, strength, tint, 1 - smooth(since / 7));
             int edge = shot.variant < 0 ? 1 : 3;
             CuttingEffects.impact(actor, contact, side, edge, since);
             if (shot.shape == AttackShape.CROSS) CuttingEffects.impact(actor, contact, side, 1, since);

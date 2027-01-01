@@ -104,6 +104,8 @@ public final class ArenaCommand extends CommandBase {
                 if (current == null || current.lab != lab) {
                     Match next = new Match(player, lab.gold, lab.blue, lab.seed, Rules.REWORK, false, null, lab.mode, lab);
                     next.spawn();
+                    LabTuning.bind(next.left.getEntityId(), lab.profiles[0]);
+                    LabTuning.bind(next.right.getEntityId(), lab.profiles[1]);
                     matches.put(id, next);
                     if (current != null) current.remove();
                 } else {
@@ -366,6 +368,10 @@ public final class ArenaCommand extends CommandBase {
         }
 
         void remove() {
+            if (lab != null) {
+                LabTuning.remove(left.getEntityId());
+                LabTuning.remove(right.getEntityId());
+            }
             left.setDead();
             right.setDead();
         }

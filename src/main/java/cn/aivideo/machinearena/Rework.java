@@ -48,11 +48,11 @@ final class Rework {
 
     private int lossCharge(int oldLoss, int newLoss) {
         int total = kit.onLoss * UNIT;
-        return newLoss * total / self.kind.health - oldLoss * total / self.kind.health;
+        return newLoss * total / self.maxHp() - oldLoss * total / self.maxHp();
     }
 
     boolean fullBeforeAttack(int delay, int incoming) {
-        int lost = self.kind.health - self.hp;
+        int lost = self.maxHp() - self.hp;
         return charge + delay * kit.natural + lossCharge(lost, lost + incoming) >= MAX_CHARGE;
     }
 
@@ -64,7 +64,10 @@ final class Rework {
     }
 
     private void gain(int units) {
-        if (self.casting != SPECIAL) charge = Math.min(MAX_CHARGE, charge + units);
+        if (self.casting != SPECIAL) {
+            int gain = (int) Math.round(units * self.motion.tuning.charge);
+            charge = Math.min(MAX_CHARGE, charge + gain);
+        }
     }
 
     double reach() {
@@ -80,7 +83,7 @@ final class Rework {
 
     double basicReach(int incoming, boolean spentStack) {
         if (kit == Loadout.HAMMER) {
-            int lost = self.kind.health - self.hp;
+            int lost = self.maxHp() - self.hp;
             int projected = stacks + stacksFromLoss(lost, lost + incoming);
             return hammerReach() + (projected > (spentStack ? 1 : 0) ? 2 : 0);
         }
@@ -88,7 +91,7 @@ final class Rework {
     }
 
     private int stacksFromLoss(int oldLoss, int newLoss) {
-        return newLoss * 8 / self.kind.health - oldLoss * 8 / self.kind.health;
+        return newLoss * 8 / self.maxHp() - oldLoss * 8 / self.maxHp();
     }
 
     static int malletDamage(Machine target, int marks, int impact) {
@@ -140,6 +143,7 @@ final class Rework {
     int recovery() { return nextRecovery; }
 
     int basicInterval() {
+        if (self.motion.tuning.interval >= 0) return self.motion.tuning.interval;
         return self.motion.ricochet ? Ricochet.BASIC_INTERVAL : kit.interval(boost, stacks);
     }
 
@@ -161,7 +165,8 @@ final class Rework {
         }
         if (self.windup > 0) return false;
         int interval = basicInterval();
-        nextRecovery = interval - kit.preparation(boost, stacks) + (int) (rolls.getAsDouble() * 3) - 1;
+        int preparation = self.motion.tuning.windup < 0 ? kit.preparation(boost, stacks) : self.motion.tuning.windup;
+        nextRecovery = Math.max(0, interval - preparation + (int) (rolls.getAsDouble() * 3) - 1);
         Projectile basic = basic(tick, enemy.motion);
         if (clash != null && basic.shape == MALLET) clash.swing(basic, tick);
         // A pre-emptive escape refers to this particular lift, even if the
@@ -279,7 +284,7 @@ final class Rework {
                         }
                     }
                     int cold = stacks;
-                    int amount = damage(shot, tick, enemy);
+                    int amount = (int) Math.round(damage(shot, tick, enemy) * self.motion.tuning.damage);
                     boolean fracture = (shot.shape == SPRAY || shot.shape == ICE) && stacks < cold;
                     int left = Math.max(0, enemy.hp - total);
                     amount = enemy.kit.defend(shot, tick, amount, left, fracture);
@@ -448,7 +453,7 @@ final class Rework {
                 else power *= 0.92 + Math.min(0.11, shot.travel * 0.01);
                 break;
             case STORM:
-                power = enemy.kind.health * (shot.part == 1 ? 0.032 : shot.part == 2 ? 0.035 : 0.045);
+                power = enemy.maxHp() * (shot.part == 1 ? 0.032 : shot.part == 2 ? 0.035 : 0.045);
                 armor = 0;
                 break;
             case ELECTRIC:
@@ -502,7 +507,7 @@ final class Rework {
                 }
                 break;
             case ETCH:
-                power = etchPower(enemy.kind, stacks);
+                power = enemy.maxHp() * (0.15 + 0.01 * stacks);
                 armor = 0;
                 if (stacks > 0) {
                     stacks = 0;
@@ -531,7 +536,9 @@ final class Rework {
         double dz = shot.atZ(shot.duration) - target.z;
         double distance = Math.max(0, Math.sqrt(Movement.square(dx, dz)) - 2.4);
         distance = Math.min(shot.radius, distance * shot.radius / (shot.radius + target.kind.depth * 0.5 - 2.4));
-        return target.kind.health * (0.12 - 0.067 * distance / shot.radius);
+        int health = target instanceof MotionState
+            ? ((MotionState) target).tuning.maximum(target.kind.health) : target.kind.health;
+        return health * (0.12 - 0.067 * distance / shot.radius);
     }
 
     int strikeAmount(Loadout attacker, double power, int armor, int tick, boolean basic) {
@@ -593,7 +600,7 @@ final class Rework {
         lastContact = tick;
         burstDamage += self.damage;
         burstCritical |= self.hitCritical;
-        int max = self.kind.health;
+        int max = self.maxHp();
         gain(lossCharge(oldLoss, newLoss));
         if (kit == Loadout.HAMMER) stacks += stacksFromLoss(oldLoss, newLoss);
         if (kit == Loadout.ARC && capacitorAt < 0 && self.hp > 0 && newLoss * 6 / max > oldLoss * 6 / max) {
@@ -604,8 +611,8 @@ final class Rework {
         Rework hit = attacker.kit;
         if (!self.motion.ricochet) {
             if (hit.pulled) self.motion.pull(attacker.motion.x, attacker.motion.z, SUCTION);
-            else if (hit.heavyRecoil) self.motion.recoil(SLAM_RECOIL);
-            else if (hit.recoiled) self.motion.recoil(0.045);
+            else if (hit.heavyRecoil) self.motion.recoil(SLAM_RECOIL * attacker.motion.tuning.knockback);
+            else if (hit.recoiled) self.motion.recoil(0.045 * attacker.motion.tuning.knockback);
         }
         if (hit.shocked && boost == 0) {
             self.motion.dodge = 0;

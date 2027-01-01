@@ -7,6 +7,7 @@ import static cn.aivideo.machinearena.Movement.square;
 class MotionState extends Footprint {
     static final double DRAG = 0.72;
     final double limit, arenaRadius;
+    LabTuning tuning = LabTuning.normal();
     double height;
     ContactPath path;
     double prevX, prevZ, prevFaceX, prevFaceZ;
@@ -19,6 +20,7 @@ class MotionState extends Footprint {
     }
 
     void reset(Movement body, double velocityX, double velocityZ) {
+        tuning = body.tuning;
         height = body.height;
         strips = body.strips;
         if (body.path != null) {
@@ -37,6 +39,7 @@ class MotionState extends Footprint {
     }
 
     void accelerate(double dx, double dz, double steering) {
+        steering = Math.min(1, steering * tuning.turn);
         vx += (dx - vx) * steering;
         vz += (dz - vz) * steering;
     }

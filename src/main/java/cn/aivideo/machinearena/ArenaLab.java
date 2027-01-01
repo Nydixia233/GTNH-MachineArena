@@ -10,6 +10,7 @@ final class ArenaLab {
     final TrialCourse.Mode mode;
     final Duel duel;
     private final double[] spawn;
+    final LabTuning[] profiles;
     private int rate;
     private int target = Integer.MAX_VALUE;
 
@@ -25,16 +26,19 @@ final class ArenaLab {
             else if ("d".equals(args[5])) mode = TrialCourse.Mode.EXCHANGE;
             else throw new IllegalArgumentException("模式用 b 或 d");
         }
-        return new ArenaLab(gold, blue, Integer.parseInt(args[4]), mode, null);
+        return new ArenaLab(gold, blue, Integer.parseInt(args[4]), mode, null, LabTuning.defaults());
     }
 
-    private ArenaLab(Machine gold, Machine blue, int seed, TrialCourse.Mode mode, double[] spawn) {
+    private ArenaLab(Machine gold, Machine blue, int seed, TrialCourse.Mode mode, double[] spawn, LabTuning[] profiles) {
         this.gold = gold;
         this.blue = blue;
         this.seed = seed;
         this.mode = mode;
         this.spawn = spawn;
         duel = new Duel(gold, blue, seed, Rules.REWORK, mode);
+        this.profiles = profiles;
+        profiles[0].apply(duel.left);
+        profiles[1].apply(duel.right);
         if (spawn != null) {
             double dx = spawn[2] - spawn[0], dz = spawn[3] - spawn[1];
             double d = Math.hypot(dx, dz);
@@ -63,20 +67,28 @@ final class ArenaLab {
         return n;
     }
 
+    String recipe() {
+        return gold.key + " " + blue.key + " " + seed + " " + mode + " " + Arrays.toString(spawn);
+    }
+
     ArenaLab command(String... args) {
         require(args.length >= 2, "new/restart/place/seek/pause/step/play/until/hp/charge/skill/cast/status");
         switch (args[1]) {
+            case "reload":
+                require(args.length == 3, "reload <参数组名>");
+                LabTuning[] next = "default".equals(args[2]) ? LabTuning.defaults() : LabTuning.load(args[2], this);
+                return new ArenaLab(gold, blue, seed, mode, spawn, next);
             case "restart":
                 require(args.length == 2, "restart");
-                return new ArenaLab(gold, blue, seed, mode, spawn);
+                return new ArenaLab(gold, blue, seed, mode, spawn, profiles);
             case "place":
                 require(args.length == 6, "place <金X> <金Z> <蓝X> <蓝Z>");
                 double[] xy = Arrays.stream(args, 2, 6).mapToDouble(Double::parseDouble).toArray();
-                return new ArenaLab(gold, blue, seed, mode, xy);
+                return new ArenaLab(gold, blue, seed, mode, xy, profiles);
             case "seek":
                 require(args.length == 3, "seek <战斗刻>");
                 int tick = bounded(args[2], -Duel.COUNTDOWN, Duel.LIMIT);
-                ArenaLab fresh = new ArenaLab(gold, blue, seed, mode, spawn);
+                ArenaLab fresh = new ArenaLab(gold, blue, seed, mode, spawn, profiles);
                 while (fresh.duel.tick < tick && fresh.duel.endedAt < 0) fresh.duel.step();
                 require(fresh.duel.tick == tick, "目标晚于击毁");
                 return fresh;
@@ -115,7 +127,7 @@ final class ArenaLab {
         switch (args[1]) {
             case "hp":
                 require(args.length == 4, "hp g|b <生命>");
-                f.hp = bounded(args[3], 1, f.kind.health);
+                f.hp = bounded(args[3], 1, f.maxHp());
                 break;
             case "charge":
                 require(args.length == 4, "charge g|b <0～100>");

@@ -158,8 +158,8 @@ final class BattleHud {
         }
         int lo = x + (left && emblem ? 38 : 7);
         int hi = x + w - (!left && emblem ? 38 : 7);
-        int healthColor = !defeated && hp * 5 <= type.health ? BROKEN : color;
-        heading(type, hp, lo, hi, y + 4, left, defeated, healthColor);
+        int healthColor = !defeated && hp * 5 <= actor.maximumHealth() ? BROKEN : color;
+        heading(type, actor.maximumHealth(), hp, lo, hi, y + 4, left, defeated, healthColor);
         healthBar(actor, lo, hi, y + 15, left, age, healthColor);
         if (actor.value(RESULT) == 0 && now >= 0) attackGauge(actor, lo, hi, y + 23, left, color);
         skill(actor, lo, hi, y + 26, left, now, defeated ? MUTED : accent);
@@ -168,20 +168,20 @@ final class BattleHud {
         }
     }
 
-    private static void heading(Machine type, int hp, int lo, int hi, int y, boolean left, boolean defeated, int color) {
+    private static void heading(Machine type, int maxHp, int hp, int lo, int hi, int y, boolean left, boolean defeated, int color) {
         // Reserve the largest possible value so a digit dropping off never moves the other labels.
         int nameWidth = font().getStringWidth(type.title);
-        int space = hi - lo - nameWidth - font().getStringWidth(String.valueOf(type.health));
+        int space = hi - lo - nameWidth - font().getStringWidth(String.valueOf(maxHp));
         boolean percent = space >= font().getStringWidth("100%") + 16;
-        boolean maximum = space >= font().getStringWidth("100%/" + type.health) + 16;
-        String points = maximum ? hp + "/" + type.health : String.valueOf(hp);
+        boolean maximum = space >= font().getStringWidth("100%/" + maxHp) + 16;
+        String points = maximum ? hp + "/" + maxHp : String.valueOf(hp);
         int titleInk = defeated ? MUTED : WHITE;
         int pointWidth = font().getStringWidth(points);
         int available = hi - lo - pointWidth - 5;
         fitLabel(type.title, left ? lo : hi - Math.min(available, nameWidth), y, available, titleInk);
         label(points, left ? hi - pointWidth : lo, y, color);
         if (percent) {
-            int value = hp * 100 / type.health;
+            int value = hp * 100 / maxHp;
             String text = hp > 0 && value == 0 ? "<1%" : value + "%";
             int divider = left ? lo + nameWidth + 4 : hi - nameWidth - 5;
             fill(divider, y + 1, 1, 7, STEEL);
@@ -192,7 +192,7 @@ final class BattleHud {
 
     private static void healthBar(MachineEntity actor, int lo, int hi, int y, boolean left, float age, int color) {
         int hp = actor.value(HP);
-        int max = actor.kind().health;
+        int max = actor.maximumHealth();
         int length = hi - lo;
         int width = hp == 0 ? 0 : Math.max(1, Math.round(length * hp / (float) max));
         fill(lo - 1, y - 1, length + 2, 9, INK);

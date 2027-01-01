@@ -76,7 +76,8 @@ final class MachineAudio {
     }
 
     private Voice play(MachineEntity source, String sound, float gain, float pitch, boolean loop) {
-        Voice v = new Voice(source, sound, gain, pitch, loop);
+        Voice v = new Voice(source, sound, gain * source.labTuning().volume,
+            pitch * source.labTuning().pitch, loop);
         voices.add(v);
         mc.getSoundHandler().playSound(v);
         return v;
@@ -298,7 +299,7 @@ final class MachineAudio {
                 float pitch = 0.80f + 0.19f * speed + (active ? 0.21f : 0);
                 if (source.hasEvent(CombatEvent.Type.LOCK, 16)) pitch *= 0.63f;
                 if (source.hasEvent(CombatEvent.Type.REEL, 10)) pitch *= 1.24f;
-                if (source.value(HP) * 10 <= source.kind().health) {
+                if (source.value(HP) * 10 <= source.maximumHealth()) {
                     double fault = Mechanism.fault(source, source.value(TIME));
                     pitch *= 1 - 0.24 * fault;
                     gain *= 1 - 0.56 * fault;

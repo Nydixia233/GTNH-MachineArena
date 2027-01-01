@@ -163,7 +163,7 @@ public final class Duel {
         }
         if (left.hp == 0 || right.hp == 0 || tick == LIMIT) {
             endedAt = tick;
-            int comparison = Long.compare((long) left.hp * right.kind.health, (long) right.hp * left.kind.health);
+            int comparison = Long.compare((long) left.hp * right.maxHp(), (long) right.hp * left.maxHp());
             left.finish(comparison);
             right.finish(-comparison);
         }
@@ -304,7 +304,10 @@ public final class Duel {
             if (kit != null) kit.start();
         }
 
+        int maxHp() { return motion.tuning.maximum(kind.health); }
+
         private int normalWindup() {
+            if (motion.tuning.windup >= 0) return motion.tuning.windup;
             if (kit != null) return kind.kit.preparation(kit.boost, kit.stacks);
             return Math.min(8, kind.interval / 4);
         }
@@ -459,9 +462,9 @@ public final class Duel {
             hitCritical = attacker.critical;
             damage = Math.min(amount, hp);
             attacker.stats.biggestHit = Math.max(attacker.stats.biggestHit, damage);
-            int oldLoss = kind.health - hp;
+            int oldLoss = maxHp() - hp;
             hp -= damage;
-            int newLoss = kind.health - hp;
+            int newLoss = maxHp() - hp;
             if (kit != null) {
                 kit.receive(tick, attacker, oldLoss, newLoss);
                 return;

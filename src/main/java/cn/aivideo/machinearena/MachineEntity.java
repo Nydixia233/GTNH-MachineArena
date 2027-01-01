@@ -108,6 +108,10 @@ public final class MachineEntity extends Entity {
     }
     public boolean waiting() { return (frame.values[CAST] & 1 << 26) != 0; }
 
+    public LabTuning labTuning() { return LabTuning.visual(getEntityId()); }
+
+    public int maximumHealth() { return labTuning().maximum(kind().health); }
+
     public Machine kind() {
         int meta = value(TYPE);
         return current != null && current.controller == meta ? current : Machine.byController(meta);

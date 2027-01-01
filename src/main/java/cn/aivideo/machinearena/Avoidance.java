@@ -63,10 +63,11 @@ final class Avoidance {
     }
 
     private void decide(Duel.Fighter self, Duel.Fighter enemy, int tick, double dx, double dz) {
+        int response = body.tuning.reaction < 0 ? reaction : body.tuning.reaction;
         if (body.pilot.coordinated && (body.kind == Machine.HAMMER || enemy.kind.kit.melee())) {
             if (body.pilot.defense == null) body.pilot.defense = new DefensePlan(self, enemy);
             DefensePlan plan = body.pilot.defense;
-            DefensePlan.Path path = plan.choose(enemy, tick, reaction, dx, dz, walkTicks > 0);
+            DefensePlan.Path path = plan.choose(enemy, tick, response, dx, dz, walkTicks > 0);
             if (path == null || path.move == DefensePlan.Move.CONTINUE) return;
             moveX = path.x;
             moveZ = path.z;
@@ -83,7 +84,7 @@ final class Avoidance {
             } else {
                 body.guard = path.duration;
             }
-            body.evadeIn = body.kind.kit.defenseDelay + (int) (body.random.getAsDouble() * 24);
+            body.evadeIn = body.tuning.evade >= 0 ? body.tuning.evade : body.kind.kit.defenseDelay + (int) (body.random.getAsDouble() * 24);
             return;
         }
         count = 0;
@@ -91,7 +92,7 @@ final class Avoidance {
             Projectile p = enemy.shots.get(i);
             // Retreating pilots and a spinning mixer can read a narrowing beam a tick sooner.
             boolean early = p.shape == ETCH && (self.kind.tactic == Tactic.KITE || self.kind.kit == Loadout.MIXER);
-            if (p.finished >= 0 || tick - p.fired < (early ? reaction - 1 : reaction)) continue;
+            if (p.finished >= 0 || tick - p.fired < (early ? response - 1 : response)) continue;
             if (count == windows.size()) windows.add(new Window());
             if (windows.get(count).predict(p, body, enemy.motion, tick)) count++;
         }
@@ -112,7 +113,7 @@ final class Avoidance {
         Loadout kit = self.kind.kit;
         if (ReturnGuard.covered(self, primary.shot, tick, primary.delay)) return;
         if (ready && spendResource(self, enemy, tick, primary, risk)) {
-            body.evadeIn = kit.defenseDelay + (int) (body.random.getAsDouble() * 24);
+            body.evadeIn = body.tuning.evade >= 0 ? body.tuning.evade : kit.defenseDelay + (int) (body.random.getAsDouble() * 24);
             return;
         }
         boolean minor = primary.shot.part <= 0;
@@ -130,12 +131,12 @@ final class Avoidance {
             primary.shot.evaded = true;
             walkTicks = 0;
             body.dodge = kit.dashTicks;
-            body.evadeIn = kit.defenseDelay + (int) (body.random.getAsDouble() * 24);
+            body.evadeIn = body.tuning.evade >= 0 ? body.tuning.evade : kit.defenseDelay + (int) (body.random.getAsDouble() * 24);
             return;
         }
-        if (kit.guardTicks > 0 && (!minor || primary.shot.shape.disc() || self.hp < self.kind.health / 3)) {
+        if (kit.guardTicks > 0 && (!minor || primary.shot.shape.disc() || self.hp < self.maxHp() / 3)) {
             body.guard = kit.guardTicks;
-            body.evadeIn = kit.defenseDelay + (int) (body.random.getAsDouble() * 24);
+            body.evadeIn = body.tuning.evade >= 0 ? body.tuning.evade : kit.defenseDelay + (int) (body.random.getAsDouble() * 24);
             walkTicks = 0;
         }
     }

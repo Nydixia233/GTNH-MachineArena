@@ -65,7 +65,7 @@ final class HydraulicDrive {
         Movement body = hammer.motion;
         remaining--;
         if (remaining == 0 || body.path.deflected || hammer.casting == Duel.SPECIAL) {
-            double scale = Ricochet.speed(Machine.HAMMER) / Math.hypot(body.vx, body.vz);
+            double scale = Ricochet.speed(Machine.HAMMER) * body.tuning.speed / Math.hypot(body.vx, body.vz);
             body.vx *= scale;
             body.vz *= scale;
             remaining = 0;
