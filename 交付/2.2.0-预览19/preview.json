@@ -17,7 +17,8 @@
       "mode": "normal",
       "frames": 5679,
       "video": "467-金锤蓝激光.mp4",
-      "plan_sha256": "472700d77bf9e6fbe633e0781cf1c6c8b419017022854d0798693d98d97dfea5"
+      "plan_sha256": "472700d77bf9e6fbe633e0781cf1c6c8b419017022854d0798693d98d97dfea5",
+      "export_sha256": "b46f20ff6ec4abf6d3e5250443dbc04e8eb533913991f49fab985ca7554622af"
     },
     {
       "batch": "Bounce19",
@@ -28,7 +29,8 @@
       "mode": "normal",
       "frames": 6233,
       "video": "467-金激光蓝锤.mp4",
-      "plan_sha256": "a5890463299fd2d20ec572edae20cd3b2a6e0ca133dc2eb7ca4f2dfa4b10cce4"
+      "plan_sha256": "a5890463299fd2d20ec572edae20cd3b2a6e0ca133dc2eb7ca4f2dfa4b10cce4",
+      "export_sha256": "7fb342e4697770d09ad268ca2b2a54dec9b80ecf6b5e7b9cc3084dd7dee3208c"
     },
     {
       "batch": "Bounce19",
@@ -39,7 +41,8 @@
       "mode": "normal",
       "frames": 5718,
       "video": "661303-金锤蓝激光.mp4",
-      "plan_sha256": "ec79532d298f9314afbf74ae6ae10df01259ea0b700975ac903bc3d886dea984"
+      "plan_sha256": "ec79532d298f9314afbf74ae6ae10df01259ea0b700975ac903bc3d886dea984",
+      "export_sha256": "50e63849b59ccc6fe8b79b763493b3b2d5cd22e1d2c4b9e0bd8e6a657012e714"
     }
   ]
 }

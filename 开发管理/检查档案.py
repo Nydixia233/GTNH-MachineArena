@@ -259,6 +259,11 @@ def current_handoff():
     require(candidate == RELEASE / version[1] / "SHA256SUMS.txt" and candidate.is_file(),
             "02 构建版本与主线清单不一致")
     require(preview in RELEASE.glob("*/preview.json"), "02 缺交审源码与实机清单")
+    number = preview.parent.name.split("-预览")[-1]
+    require(f"[交审预览 {number}]" in field("**版本**") and f"[主线 {version[1]}]" in field("**版本**"),
+            "02 版本标签与清单路径不一致")
+    require(all(found == number for line in (top[2], node) for found in re.findall(r"预览 (\d+) 已交审", line)),
+            "02 标题与当前交审版不符")
     require(any("GTNH-MachineArena-" + version[1] + ".jar" == row[66:] for row in lines(candidate)),
             "候选清单未登记当前安装包")
     return preview
@@ -286,7 +291,7 @@ def current_issues(goals):
             section = proof.split(f"## 关闭 {number} ", 1)[1].split("\n## ", 1)[0]
             for key in ("复现版本", "同种子对照", "未筛选样本", "反例", "用户意见"):
                 value = re.search(rf"^{key}　(.+)$", section, re.M)
-                require(value and value[1].strip() not in ("待填", "待补", "TODO", "待确认", "—"),
+                require(value and value[1].strip() not in ("", "待填", "待补", "TODO", "待确认", "—"),
                         f"{at} 关闭缺{key}")
                 if key in ("同种子对照", "未筛选样本"):
                     refs = LINK.findall(value[1])
@@ -335,13 +340,16 @@ def check_previews(selected, local):
         require(info["environment"] and info["camera"] and info["rules"], f"{version} 缺实机环境")
         require(len({case["case"] for case in cases}) == len(cases), f"{version} 有重复场次")
         folder = QA / "combat22" / f"p{number}"
+        hashes = {line[66:]: line[:64] for line in lines(path.parent / "SHA256SUMS.txt")}
         for case in cases:
+            require(hashes[case["video"]] == case["export_sha256"], f"{version} 采集与交付文件错配")
             batch, name = case["batch"], case["case"]
             require(batch.isalnum() and name.isalnum() and case["frames"] > 0
                     and re.fullmatch("[0-9a-f]{64}", case["plan_sha256"]), f"{version} 无效实机批次")
             if local:
                 capture = folder / "qa/milestones" / batch
                 verify(capture / info["jar"], info["sha256"])
+                verify(folder / "media" / f"{name}.mp4", case["export_sha256"])
                 pairs, cameras = capture_settings(capture / "run.log")
                 expected = [case["gold"], case["blue"], info["rules"], str(case["seed"])]
                 require(pairs.get(name) == expected and cameras.get(name) == {info["camera"]},

@@ -16,6 +16,32 @@ python -X utf8 -B 开发工具/流程/分档验证.py formal --out ../qa-formal-
 
 先读 result.json。ran 表示模拟进程完成，complete 表示数据完整，anomalies 列越界、重叠、超时、无技能或战斗时长偏离 (60,150) 秒的配对。passed 指以上自动判定。异常返回非零，按 build.log、simulation.log 和 balance.csv 排查。节奏、平衡、整局片长和观感另按 01 检验。正式验收仍需 05 的三轮复核。
 
+## 定向短片与关键事件
+
+在 main 根执行 [事件预览](./流程/事件预览.py)。默认使用已完成的隔离 MC 原速 REWORK 实录，需要 Python、NumPy、SciPy、JDK、FFmpeg 和配套开发包。脚本用 [DecisionAudit](./milestones/combat22/DecisionAudit.java) 无等待复演固定种子，对照实际服务端计划和原始实机包，在 60 Hz 录像中直接跳到指定事件。依据实采帧和同步锚点取原声，保留倒数、命中慢放和相机轨迹。新构建先按下文采一场同机位样本，原片和 WAV 就绪后即可定位，省去整片同步导出。
+
+```powershell
+$arenaW = 'E:/Minecraft Mod/GTNH-MachineArena-Local/machine-arena-293/milestones/combat22'
+python -X utf8 -B 开发工具/流程/事件预览.py "$arenaW/p22" Contact22B R22B --event contact --against "$arenaW/p21" Rhythm21B R21B --out "$arenaW/对照样本01"
+python -X utf8 -B 开发工具/流程/事件预览.py "$arenaW/p22" Contact22B R22B --tick 1511 --before 4 --after 2 --out "$arenaW/尾段样本01"
+python -X utf8 -B 开发工具/流程/事件预览.py "$arenaW/p22" Contact22B H22B --audit --out "$arenaW/核对样本01"
+```
+
+- 每次选新目录。按 preview.json 取批次和场号。--event 可选 contact（支持轮廓路径并有 renderPose22 的探针）、hit（掉血方）、dodge（主动闪避起步）、ultimate（大招起蓄）、ko（首次击毁）、timeout（双方存活的超时结算）。--nth 从 1 起。--before 和 --after 单位秒，默认各 3 秒，遇片尾截到最后有效帧。--against 按同一战斗刻取对照，机型、站位、规则、种子和 FOLLOW 镜头均须匹配。
+- 输出 after.mp4、可选 before.mp4 和 preview.json。after/events.json 与 before/events.json 记录事件、原始批次、校验、漏显与同步残差（毫秒）。审片看目标前后，--audit 查整局关键事件。整局端点不全或服端计划不匹配会拦截；若有可读轨迹，另存 rejected.json 供定位。关键刻缺失或编码错误须重查原件。以成功退出且有 preview.json 为交付条件。末尾漏帧、观感、遮挡和原声听感另核。
+- 目录结构为 plans/场号.txt、qa/场号.mp4、qa/goals_批次.wav、qa/milestones/批次/{run.log,实机JAR} 和 project。主样本可用 --qa、--libs、--sounds 显式选择配套路径。复核早期 Contact22 时指定 --libs "$arenaW/p22/tests/h/libs"。同名包先核哈希。完整采集仍按下文的 server22 与同版探针要求。
+
+## 记录交审耗时
+
+[开发耗时](./流程/开发耗时.py) 从同一目标版本的 result.json、preview.json 和样本哈希读构建、模拟与短片就绪时间，按实际消息时间补需求与交审。示例用本轮预览 22 定向验证节点，实际使用时替换时间和输入目录。--finished 默认取汇总时刻，事后复盘时显式传带时区的结束时间。
+
+```powershell
+$run = "$arenaW/flow-20270101-1346"
+python -X utf8 -B 开发工具/流程/开发耗时.py --received 2027-01-01T13:45:57.389+08:00 --implemented 2027-01-01T14:04:17+08:00 --validation "$run/q22new" --preview "$run/compare1" --shared 2027-01-01T14:10:14.740+08:00 --out "$run/耗时复核01.json"
+```
+
+记录实现完成、开始构建、构建完成、模拟完成、开始预览、样本就绪、实际交审和结束时间。两项任务并行时按同一条样本链填报。正式档另记所有批次与总耗时，首次交审只取第一个有效样本。首次导出与发送之间含主代理复核时间。
+
 ## 接手与复查
 
 先看 [分档与首份结果](../开发管理/12-开发与验收分档.md)。快速预览使用同一规则、种子、镜头与隔离目录下的新场号。先检查相关构建和目标动作，阶段验收再跑全配对检查与完整采集验证。下方历史命令依对应版本使用。

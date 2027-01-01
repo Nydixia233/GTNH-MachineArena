@@ -8,7 +8,7 @@ import java.util.stream.IntStream;
 /** CSV rows are ordered by roster, independent of worker scheduling. Statistics refer to the left slot. */
 public final class BalanceAudit {
     private final int[] times;
-    private int wins, draws, limit, noSkill, outside, overlap, heldTicks;
+    private int wins, draws, limit, noSkill, rightNoSkill, outside, overlap, heldTicks;
     private long basics, landed, skills, impacts, passives, dodges, ticks, frames;
     private double center, range;
 
@@ -49,6 +49,7 @@ public final class BalanceAudit {
         if (d.endedAt == Duel.LIMIT) limit++;
         BattleStats stats = fighter.stats;
         if (stats.casts == 0) noSkill++;
+        if (d.right.stats.casts == 0) rightNoSkill++;
         times[index] = d.endedAt;
         frames += wallTicks;
         basics += stats.basics;
@@ -59,14 +60,14 @@ public final class BalanceAudit {
         dodges += stats.dodges;
     }
 
-    private void print(Machine a, Machine b) {
+    private void print(Machine a, Machine b, boolean extended) {
         Arrays.sort(times);
         int n = times.length;
-        System.out.printf(Locale.ROOT, "%s,%s,%d,%d,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.3f,%.3f%n",
+        System.out.printf(Locale.ROOT, "%s,%s,%d,%d,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%.3f,%.3f%s%n",
             a.key, b.key, n, wins, draws, 100.0 * wins / n, times[0] / 20.0,
             (times[(n - 1) / 2] + times[n / 2]) / 40.0, times[n - 1] / 20.0, frames / (n * 20.0),
             landed, basics, impacts, skills, passives, dodges, heldTicks, outside, overlap, limit, noSkill,
-            center / ticks, range / ticks);
+            center / ticks, range / ticks, extended ? "," + rightNoSkill : "");
     }
 
     public static void main(String[] args) {
@@ -109,8 +110,10 @@ public final class BalanceAudit {
             }
             result[i] = row;
         });
+        boolean extended = args.length >= 3;
         System.out.println("left,right,games,wins,draws,win_pct,min_s,median_s,max_s,avg_s_with_slow,"
-            + "hits,basics,skill_hits,parts,passives,dodges,wait_ticks,outside,overlap,timeout,no_skill,radial_ratio,gap");
-        for (int i = 0; i < result.length; i++) result[i].print(left[i], right[i]);
+            + "hits,basics,skill_hits,parts,passives,dodges,wait_ticks,outside,overlap,timeout,no_skill,radial_ratio,gap"
+            + (extended ? ",right_no_skill" : ""));
+        for (int i = 0; i < result.length; i++) result[i].print(left[i], right[i], extended);
     }
 }

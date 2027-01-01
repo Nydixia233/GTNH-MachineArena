@@ -31,13 +31,18 @@ def gradle_path():
 
 def validate(path, pairs, seeds):
     with path.open(encoding="utf-8", newline="") as stream:
-        rows = list(csv.DictReader(stream))
+        reader = csv.DictReader(stream)
+        expected = ("left right games wins draws win_pct min_s median_s max_s avg_s_with_slow "
+                    "hits basics skill_hits parts passives dodges wait_ticks outside overlap timeout "
+                    "no_skill radial_ratio gap right_no_skill").split()
+        require(reader.fieldnames == expected, "统计表缺列、重列或顺序错误")
+        rows = list(reader)
     actual = [(row["left"], row["right"]) for row in rows]
     require(actual == pairs, "配对有缺失、错序或重复")
     issues = []
     for row in rows:
         name = f"{row['left']}/{row['right']}"
-        require(None not in row and all(math.isfinite(float(v)) for key, v in row.items()
+        require(None not in row and None not in row.values() and all(math.isfinite(float(v)) for key, v in row.items()
                                        if key not in ("left", "right")), f"{name} 数据损坏")
         games = int(row["games"])
         wins, draws = int(row["wins"]), int(row["draws"])
@@ -47,7 +52,7 @@ def validate(path, pairs, seeds):
         require(0 < low <= med <= high, f"{name} 时长数据错误")
         if low <= 60 or high >= 150:
             issues.append(f"{name} 战斗时长 {low}～{high} 秒")
-        for key in ("outside", "overlap", "timeout", "no_skill"):
+        for key in ("outside", "overlap", "timeout", "no_skill", "right_no_skill"):
             value = int(row[key])
             if value:
                 issues.append(f"{name} {key}={value}")
