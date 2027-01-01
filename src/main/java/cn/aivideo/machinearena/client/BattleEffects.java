@@ -38,7 +38,7 @@ final class BattleEffects {
         boolean lost = actor.destroyed();
         double after = time - actor.value(FINISH);
         if (lost && after >= 72) return;
-        double floor = actor.value(GROUND) - mix(actor.lastTickPosY, actor.posY, partialTick);
+        double floor = actor.value(GROUND) - actor.renderY(partialTick);
         Vec3 base = point(0, floor + 0.06, 0);
         double radius = actor.kind().markerRadius;
 
@@ -64,7 +64,7 @@ final class BattleEffects {
             if (lost ? after < BREAK_TICK : motor != null || stage > 0 || actor.kind().weapon == Weapon.HAMMER || actor.value(CHILL) > 0
                     || outgoing < 16 || incoming < 16) {
                 if (enhanced) {
-                    float yaw = (float) mix(actor.prevRotationYaw, actor.rotationYaw, partialTick);
+                    float yaw = actor.renderYaw(partialTick);
                     orient(partialTick, bearing - yaw, pitch);
                 }
                 surfaces(actor, other, shell, partialTick, battlePartial, lost, after, outgoing, incoming, stage, impact, motor);
@@ -78,7 +78,7 @@ final class BattleEffects {
                     // The second fighter's dark base otherwise paints over the first fighter's warning and cracks.
                     double pressure = slam == null ? 0 : smooth((time - slam.fired) / 3)
                         * (1 - smooth((time - slam.fired - slam.duration - 7) / 11));
-                    marker(actor, base, radius, actor.value(SIDE) == 1 ? ArenaUi.GOLD : ArenaUi.BLUE, pressure);
+                    marker(actor, base, radius, actor.value(SIDE) == 1 ? ArenaUi.GOLD : ArenaUi.BLUE, pressure, partialTick);
                     if (stage > 0) shell.exhaust(actor, stage, time);
                     if (time >= 0 && other != null) combat(actor, other, time, partialTick, battlePartial, radius, base);
                     if (impact != null) HammerEffects.contact(local(actor, impact), incoming);
@@ -97,7 +97,7 @@ final class BattleEffects {
                                  Mechanism motor) {
         glPushMatrix();
         try {
-            glRotated(-mix(actor.prevRotationYaw, actor.rotationYaw, worldPartial), 0, 1, 0);
+            glRotated(-actor.renderYaw(worldPartial), 0, 1, 0);
             if (motor != null) motor.pose();
             glBegin(GL_TRIANGLES);
             try {
@@ -178,13 +178,16 @@ final class BattleEffects {
         return point(0, 2, 0);
     }
 
-    private static void marker(MachineEntity actor, Vec3 floor, double r, int color, double pressure) {
+    private static void marker(MachineEntity actor, Vec3 floor, double r, int color, double pressure, float partial) {
+        MachineEntity other = actor.ricochet() ? actor.rival() : null;
+        double room = other == null ? r + 1 : actor.renderDistance(other, partial) * 0.5;
+        r = Math.min(r, room);
         ground(HALO, floor, r * 2.26, 0, color, 0.28 * (1 - pressure));
         ring(floor, r, r, 0x050A14, 0.48 * (1 - pressure));
         ring(floor, r, 0.44, color, 0.19 * (1 - pressure));
         ring(floor, r, 0.15, color, 0.96 - 0.56 * pressure);
-        double yaw = Math.toRadians(mix(actor.prevRotationYaw, actor.rotationYaw, 0.5)) + Math.PI / 2;
-        band(floor, r + 0.29, 0.3, yaw - 0.29, 0.58, color, 0.95);
+        double yaw = Math.toRadians(actor.renderYaw(actor.ricochet() ? partial : 0.5f)) + Math.PI / 2;
+        band(floor, r + 0.29, 0.3, yaw - 0.29, 0.58, color, 0.95 * smooth((room - r) / 0.45));
         if (actor.guard() > 0) shield(actor, floor, r, yaw);
         if (actor.dodge() > 0) {
             double vx = actor.posX - actor.lastTickPosX;

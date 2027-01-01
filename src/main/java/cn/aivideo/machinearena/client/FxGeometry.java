@@ -103,7 +103,7 @@ final class FxGeometry {
 
     // The preview faces SOUTH. MachineRenderer applies the same rotation to the structure.
     static Vec3 local(MachineEntity entity, double x, double y, double z) {
-        double yaw = Math.toRadians(mix(entity.prevRotationYaw, entity.rotationYaw, renderPartial));
+        double yaw = Math.toRadians(entity.renderYaw(renderPartial));
         return point(x * Math.cos(yaw) - z * Math.sin(yaw), y, x * Math.sin(yaw) + z * Math.cos(yaw));
     }
 

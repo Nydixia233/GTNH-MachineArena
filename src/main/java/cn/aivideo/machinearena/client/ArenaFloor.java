@@ -24,9 +24,9 @@ final class ArenaFloor {
         glPushMatrix();
         glPushAttrib(GL_ENABLE_BIT | GL_COLOR_BUFFER_BIT | GL_CURRENT_BIT | GL_DEPTH_BUFFER_BIT | GL_LIGHTING_BIT);
         try {
-            glTranslated(left.arenaX() - mix(left.lastTickPosX, left.posX, partialTick),
-                left.value(GROUND) + 0.023 - mix(left.lastTickPosY, left.posY, partialTick),
-                left.arenaZ() - mix(left.lastTickPosZ, left.posZ, partialTick));
+            glTranslated(left.arenaX() - left.renderX(partialTick),
+                left.value(GROUND) + 0.023 - left.renderY(partialTick),
+                left.arenaZ() - left.renderZ(partialTick));
             glRotatef(-left.viewYaw(), 0, 1, 0);
             glDisable(GL_LIGHTING);
             glDisable(GL_TEXTURE_2D);

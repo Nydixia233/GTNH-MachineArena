@@ -19,12 +19,17 @@ import cn.aivideo.machinearena.Rules;
 final class Mechanism {
     private final MachineEntity actor;
     private final Machine machine;
-    private final double time, drive, release, age, tremor;
+    private final double time, drive, release, age, tremor, clearance;
     private final Projectile stroke;
 
-    Mechanism(MachineEntity actor, float partial) {
+    Mechanism(MachineEntity actor, float worldPartial) {
+        float partial = actor.combatPartial(worldPartial);
         this.actor = actor;
         machine = actor.kind();
+        MachineEntity other = actor.ricochet() ? actor.rival() : null;
+        // Set the feet down at contact. Pistons, compression and flashes still follow the attack.
+        clearance = other == null ? 1 : smooth(actor.renderDistance(other, worldPartial)
+            - (machine.depth + other.kind().depth) * 0.5);
         time = actor.value(TIME) + partial;
         Projectile last = null;
         for (Projectile shot : actor.shots()) {
@@ -65,12 +70,14 @@ final class Mechanism {
             tilt *= 0.42;
             roll *= 0.4;
         }
+        tilt *= clearance;
+        roll *= clearance;
         double lift = (Math.abs(tilt) * machine.depth + Math.abs(roll) * machine.width) * 0.5;
-        glTranslated(shake * 0.055, lift, -force * 0.12);
+        glTranslated(shake * 0.055 * clearance, lift, -force * 0.12 * clearance);
         glRotated(Math.toDegrees(tilt), 1, 0, 0);
         glRotated(Math.toDegrees(roll), 0, 0, 1);
         // Short compression, followed by a small damped rebound. The base remains planted.
-        double sink = force * (0.041 + 0.012 * Math.sin(since * 1.15)) + lift / machine.height;
+        double sink = force * clearance * (0.041 + 0.012 * Math.sin(since * 1.15)) + lift / machine.height;
         glScaled(1, 1 - sink, 1);
     }
 

@@ -31,7 +31,15 @@ final class MachineRenderer extends Render {
     @Override
     public void doRender(Entity entity, double x, double y, double z, float yaw, float partialTick) {
         if (client.automaticView()) return;
-        draw((MachineEntity) entity, x, y, z, yaw, partialTick, MinecraftForgeClient.getRenderPass() == 1, null);
+        MachineEntity actor = (MachineEntity) entity;
+        if (actor.ricochet()) {
+            // Vanilla already subtracted the viewer and interpolated the two tick endpoints.
+            x += actor.renderX(partialTick) - FxGeometry.mix(actor.lastTickPosX, actor.posX, partialTick);
+            y += actor.renderY(partialTick) - FxGeometry.mix(actor.lastTickPosY, actor.posY, partialTick);
+            z += actor.renderZ(partialTick) - FxGeometry.mix(actor.lastTickPosZ, actor.posZ, partialTick);
+            yaw = actor.renderYaw(partialTick);
+        }
+        draw(actor, x, y, z, yaw, partialTick, MinecraftForgeClient.getRenderPass() == 1, null);
     }
 
     // Both machines share a projection after terrain and weather. Keep the world camera
@@ -73,10 +81,10 @@ final class MachineRenderer extends Render {
     }
 
     private void project(ArenaCamera camera, MachineEntity actor, float partial, boolean effects) {
-        double x = FxGeometry.mix(actor.lastTickPosX, actor.posX, partial) - camera.posX;
-        double y = FxGeometry.mix(actor.lastTickPosY, actor.posY, partial) - camera.posY;
-        double z = FxGeometry.mix(actor.lastTickPosZ, actor.posZ, partial) - camera.posZ;
-        float yaw = (float) FxGeometry.mix(actor.prevRotationYaw, actor.rotationYaw, partial);
+        double x = actor.renderX(partial) - camera.posX;
+        double y = actor.renderY(partial) - camera.posY;
+        double z = actor.renderZ(partial) - camera.posZ;
+        float yaw = actor.renderYaw(partial);
         draw(actor, x, y, z, yaw, partial, effects, camera);
     }
 
@@ -88,7 +96,7 @@ final class MachineRenderer extends Render {
         float combatPartial = actor.combatPartial(partialTick);
         float battleTime = now + combatPartial;
         boolean active = now >= 0 && actor.value(RESULT) == 0;
-        Mechanism motor = active && actor.rules() == Rules.REWORK ? new Mechanism(actor, combatPartial) : null;
+        Mechanism motor = active && actor.rules() == Rules.REWORK ? new Mechanism(actor, partialTick) : null;
         float bearing = camera == null ? renderManager.playerViewY : camera.rotationYaw;
         float pitch = camera == null ? renderManager.playerViewX : camera.rotationPitch;
         GL11.glPushMatrix();

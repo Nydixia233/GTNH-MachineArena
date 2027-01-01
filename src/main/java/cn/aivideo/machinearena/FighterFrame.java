@@ -8,6 +8,7 @@ final class FighterFrame {
         HIT, DAMAGE, RESULT, FINISH, POSE, CAST_START, PASSIVE, INTERRUPT, SLOW_FRAME, PROGRESS };
 
     final int[] values = new int[PROGRESS + 1];
+    ContactPath path;
     String shots = "";
     private int shotRevision;
 
@@ -20,9 +21,12 @@ final class FighterFrame {
         values[TIME] = duel.tick;
         values[ENERGY] = fighter.energy();
         values[CAST] = fighter.attackState();
+        path = null;
         if (body.ricochet) {
             int phase = duel.endedAt < 0 ? body.hydraulicPhase : 0;
             values[CAST] |= Integer.MIN_VALUE | phase << 28;
+            Movement other = (fighter == duel.left ? duel.right : duel.left).motion;
+            if (duel.tick >= 0 && sendPath(body, other)) path = body.path;
         }
         values[WINDUP] = fighter.windup | budget << 8;
         values[STUN] = fighter.stun | fighter.bound << 8 | (fighter.lastGraze + 1) << 16;
@@ -47,6 +51,16 @@ final class FighterFrame {
         values[FINISH] = duel.endedAt;
     }
 
+    private static boolean sendPath(Movement body, Movement other) {
+        if (body.path.needsDetail() || other.path.needsDetail()) return true;
+        // The usual 1/256-block grid can move a near miss inside the feet. Keep both centres exact
+        // whenever the last straight step could have reached the envelope, including rounding error.
+        double dx = body.x - other.x, dz = body.z - other.z;
+        double travel = Math.hypot(dx - (body.prevX - other.prevX), dz - (body.prevZ - other.prevZ));
+        double bound = Ricochet.BASE + travel + 2.0 / 256;
+        return dx * dx + dz * dz <= bound * bound;
+    }
+
     // Projectiles use commas and semicolons, and the optional report starts with a vertical bar.
     // A colon delimits the four sections even at spawn, when both shot lists are empty.
     static String encode(FighterFrame gold, FighterFrame blue) {
@@ -59,6 +73,7 @@ final class FighterFrame {
 
     private void append(StringBuilder out) {
         for (int field : FIELDS) out.append(values[field]).append(',');
+        if (path != null) path.append(out);
         out.append(':').append(shots);
     }
 
@@ -71,8 +86,9 @@ final class FighterFrame {
 
     private void read(String numbers, String projectiles) {
         String[] entries = numbers.split(",");
-        if (entries.length != FIELDS.length) throw new IllegalArgumentException("Invalid machine frame");
+        if (entries.length < FIELDS.length) throw new IllegalArgumentException("Invalid machine frame");
         for (int i = 0; i < FIELDS.length; i++) values[FIELDS[i]] = Integer.parseInt(entries[i]);
+        path = entries.length == FIELDS.length ? null : ContactPath.read(entries, FIELDS.length);
         shots = projectiles;
     }
 }

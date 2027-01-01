@@ -71,9 +71,12 @@ class MotionState extends Footprint {
     }
 
     static void faceAndSeparate(MotionState a, MotionState b) {
+        faceAndSeparate(a, b, a.kind.bodyRadius + b.kind.bodyRadius + 0.55);
+    }
+
+    static void faceAndSeparate(MotionState a, MotionState b, double minimum) {
         double dx = b.x - a.x, dz = b.z - a.z;
         double distance = Math.sqrt(square(dx, dz));
-        double minimum = a.kind.bodyRadius + b.kind.bodyRadius + 0.55;
         a.faceX = distance > 0 ? dx / distance : a.prevFaceX;
         a.faceZ = distance > 0 ? dz / distance : a.prevFaceZ;
         b.faceX = -a.faceX;

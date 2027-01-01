@@ -16,7 +16,15 @@ public final class MachineEntity extends Entity {
         ARENA_X = 22, ARENA_Z = 23, SEED = 24, CAST_START = 25, VIEW = 26, MATCH_FRAME = 27,
         PASSIVE = 28, INTERRUPT = 29, SLOW_FRAME = 30, PROGRESS = 31;
 
+    // Only the static configuration and wire entries use watcher IDs. PASSIVE is a decoded field.
+    private static final int ODD_FRAME = 28;
+    private final FrameWindow window = new FrameWindow();
+    private int publications;
+    private boolean pairReady;
     private double targetX, targetY, targetZ;
+    private ContactPath renderPath;
+    private int displayedPhase;
+    private boolean holdPose;
     private float targetYaw;
     private int interpolation, lastPoseTick = Integer.MIN_VALUE;
     private final FighterFrame frame = new FighterFrame();
@@ -40,6 +48,7 @@ public final class MachineEntity extends Entity {
             dataWatcher.addObject(field, 0);
         }
         dataWatcher.addObject(MATCH_FRAME, "");
+        dataWatcher.addObject(ODD_FRAME, "");
         dataWatcher.updateObject(TYPE, Machine.ROSTER[0].controller);
     }
 
@@ -132,6 +141,42 @@ public final class MachineEntity extends Entity {
         return frame < 0 ? partial : (frame % Duel.SLOW_RATE + partial) / Duel.SLOW_RATE;
     }
 
+    // Tick endpoints alone can coincide even though both machines met halfway through.
+    // The automatic camera, the normal world renderer and the effects use this same path.
+    private double pathTime(float partial) {
+        int rate = value(SLOW_FRAME) < 0 ? 1 : Duel.SLOW_RATE;
+        double time = (displayedPhase + (holdPose ? 1.0 : partial)) / rate;
+        return renderPath.displayTime(time, rate);
+    }
+
+    public double renderX(float partial) {
+        if (renderPath == null) return lastTickPosX + (posX - lastTickPosX) * partial;
+        double t = pathTime(partial);
+        return worldX(renderPath.sample(t, ContactPath.X), renderPath.sample(t, ContactPath.Z));
+    }
+
+    public double renderZ(float partial) {
+        if (renderPath == null) return lastTickPosZ + (posZ - lastTickPosZ) * partial;
+        double t = pathTime(partial);
+        return worldZ(renderPath.sample(t, ContactPath.X), renderPath.sample(t, ContactPath.Z));
+    }
+
+    public double renderY(float partial) {
+        if (renderPath == null) return lastTickPosY + (posY - lastTickPosY) * partial;
+        return value(GROUND) + renderPath.sample(pathTime(partial), ContactPath.HEIGHT);
+    }
+
+    public double renderDistance(MachineEntity other, float partial) {
+        return Math.hypot(renderX(partial) - other.renderX(partial), renderZ(partial) - other.renderZ(partial));
+    }
+
+    public float renderYaw(float partial) {
+        MachineEntity other = ricochet() ? rival() : null;
+        if (other == null) return prevRotationYaw + (rotationYaw - prevRotationYaw) * partial;
+        return (float) Math.toDegrees(Math.atan2(renderX(partial) - other.renderX(partial),
+            other.renderZ(partial) - renderZ(partial)));
+    }
+
     public MachineEntity rival() {
         Entity other = worldObj.getEntityByID(value(RIVAL));
         return other instanceof MachineEntity ? (MachineEntity) other : null;
@@ -170,13 +215,19 @@ public final class MachineEntity extends Entity {
     static void syncPair(MachineEntity gold, MachineEntity blue, Duel duel, int budget, int elapsed) {
         gold.sync(duel, duel.left, budget, elapsed);
         blue.sync(duel, duel.right, budget, elapsed);
-        gold.dataWatcher.updateObject(MATCH_FRAME, FighterFrame.encode(gold.frame, blue.frame));
+        String pair = FighterFrame.encode(gold.frame, blue.frame);
+        if (budget == 0 && gold.ricochet()) {
+            int serial = gold.publications++;
+            gold.dataWatcher.updateObject((serial & 1) == 0 ? MATCH_FRAME : ODD_FRAME, FrameWindow.packet(serial, pair));
+        } else {
+            gold.dataWatcher.updateObject(MATCH_FRAME, pair);
+        }
     }
 
     private void sync(Duel duel, Duel.Fighter fighter, int budget, int elapsed) {
         frame.capture(duel, fighter, budget, elapsed);
         Movement body = fighter.motion;
-        double height = fighter.kind.lift(fighter.casting, fighter.windup);
+        double height = body.ricochet ? body.height : fighter.kind.lift(fighter.casting, fighter.windup);
         setPosition(worldX(body.x, body.z), value(GROUND) + height, worldZ(body.x, body.z));
         rotationYaw = viewYaw() + (float) Math.toDegrees(Math.atan2(body.faceX, body.faceZ));
     }
@@ -185,15 +236,23 @@ public final class MachineEntity extends Entity {
     // Read both poses, clocks, hit points and flights together, including for late spectators.
     private boolean receivePair(MachineEntity other) {
         if (other == null || other.isDead || other.value(RIVAL) != getEntityId()) return false;
+        // Either entity can update first. Advance the shared clock once and let each entity
+        // move in its own update, after the world has saved its previous coordinates.
+        if (pairReady) {
+            pairReady = false;
+            return true;
+        }
         boolean first = dataWatcher.getWatchableObjectInt(SIDE) == 1;
         MachineEntity gold = first ? this : other;
         MachineEntity blue = first ? other : this;
-        String data = gold.dataWatcher.getWatchableObjectString(MATCH_FRAME);
-        if (data.isEmpty()) return false;
-        if (data != received || data != other.received) {
+        String data = gold.window.next(gold.dataWatcher.getWatchableObjectString(MATCH_FRAME),
+            gold.dataWatcher.getWatchableObjectString(ODD_FRAME), gold.value(RESULT) != 0);
+        if (data != null && (data != received || data != other.received)) {
             FighterFrame.decode(data, gold.frame, blue.frame);
             received = other.received = data;
         }
+        if (received == null || other.received == null) return false;
+        other.pairReady = true;
         return true;
     }
 
@@ -212,13 +271,28 @@ public final class MachineEntity extends Entity {
         if (!receivePair(other)) return;
         if (current != kind()) resize();
         if (lastPoseTick != value(TIME)) {
-            double x = localX(), z = localZ();
+            renderPath = frame.path;
+            displayedPhase = -1;
+            int last = renderPath == null ? -1 : renderPath.count - 1;
+            double x = renderPath == null ? localX() : renderPath.x(last);
+            double z = renderPath == null ? localZ() : renderPath.z(last);
+            double height = renderPath == null ? kind().lift(value(CAST), value(WINDUP)) : renderPath.height(last);
             targetX = worldX(x, z);
             targetZ = worldZ(x, z);
-            targetY = value(GROUND) + kind().lift(value(CAST), value(WINDUP));
+            targetY = value(GROUND) + height;
             targetYaw = viewYaw() + (float) Math.toDegrees(Math.atan2(other.localX() - x, other.localZ() - z));
             interpolation = value(SLOW_FRAME) >= 0 ? Duel.SLOW_RATE : 1;
             lastPoseTick = value(TIME);
+        }
+        if (renderPath != null) {
+            // A repeated watcher frame holds its last pose instead of replaying the approach.
+            // Keep the remaining path for subsequent slow-motion updates of this combat tick.
+            int slow = value(SLOW_FRAME);
+            int phase = slow < 0 ? 0 : slow % Duel.SLOW_RATE;
+            holdPose = phase <= displayedPhase;
+            if (holdPose) return;
+            displayedPhase = phase;
+            interpolation = slow < 0 ? 1 : Duel.SLOW_RATE - phase;
         }
         if (interpolation > 0) {
             setPosition(posX + (targetX - posX) / interpolation, posY + (targetY - posY) / interpolation,

@@ -15,7 +15,6 @@ final class HydraulicDrive {
     private int launchAt = -1;
     private int remaining;
     private double targetX, targetZ;
-    private double departureX, departureZ;
 
     HydraulicDrive(Duel.Fighter first, Duel.Fighter second) {
         hammer = first.kind == Machine.HAMMER ? first : second;
@@ -42,11 +41,15 @@ final class HydraulicDrive {
             }
         }
         body.hydraulicPhase = launchAt > tick ? WARNING + 1 - (launchAt - tick) : 0;
-        if (remaining > 0) {
-            body.hydraulicPhase = 7;
-            departureX = body.vx;
-            departureZ = body.vz;
-        }
+        if (remaining > 0) body.hydraulicPhase = 7;
+    }
+
+    void advance() {
+        Ricochet.advance(hammer.motion, laser.motion, hammer.kind.lift(hammer.casting, hammer.windup));
+    }
+
+    void settle() {
+        Ricochet.settle(hammer.motion, laser.motion);
     }
 
     private void launch(Movement body) {
@@ -64,8 +67,7 @@ final class HydraulicDrive {
         if (remaining == 0) return;
         Movement body = hammer.motion;
         remaining--;
-        boolean deflected = body.vx != departureX || body.vz != departureZ;
-        if (remaining == 0 || deflected || hammer.casting == Duel.SPECIAL) {
+        if (remaining == 0 || body.path.deflected || hammer.casting == Duel.SPECIAL) {
             double scale = Ricochet.speed(Machine.HAMMER) / Math.hypot(body.vx, body.vz);
             body.vx *= scale;
             body.vz *= scale;

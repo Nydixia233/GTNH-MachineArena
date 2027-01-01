@@ -15,9 +15,9 @@ import cn.aivideo.machinearena.Weapon;
 final class FlightEffects {
     static Vec3 position(MachineEntity a, Projectile shot, double age, float partial, double height) {
         double x = shot.atX(age), z = shot.atZ(age);
-        return point(a.worldX(x, z) - mix(a.lastTickPosX, a.posX, partial),
-            a.value(GROUND) + height - mix(a.lastTickPosY, a.posY, partial),
-            a.worldZ(x, z) - mix(a.lastTickPosZ, a.posZ, partial));
+        return point(a.worldX(x, z) - a.renderX(partial),
+            a.value(GROUND) + height - a.renderY(partial),
+            a.worldZ(x, z) - a.renderZ(partial));
     }
 
     static void draw(MachineEntity actor, MachineEntity other, Projectile shot, float partial, double time, Vec3 base) {
@@ -89,10 +89,10 @@ final class FlightEffects {
             if (after < 7) {
                 double p = after / 7;
                 Vec3 foot = point(head.xCoord, base.yCoord, head.zCoord);
-                double angle = Math.atan2(foot.zCoord - actor.arenaZ() + mix(actor.lastTickPosZ, actor.posZ, partial),
-                    foot.xCoord - actor.arenaX() + mix(actor.lastTickPosX, actor.posX, partial));
-                Vec3 center = point(actor.arenaX() - mix(actor.lastTickPosX, actor.posX, partial), foot.yCoord,
-                    actor.arenaZ() - mix(actor.lastTickPosZ, actor.posZ, partial));
+                double angle = Math.atan2(foot.zCoord - actor.arenaZ() + actor.renderZ(partial),
+                    foot.xCoord - actor.arenaX() + actor.renderX(partial));
+                Vec3 center = point(actor.arenaX() - actor.renderX(partial), foot.yCoord,
+                    actor.arenaZ() - actor.renderZ(partial));
                 band(center, center.distanceTo(foot) + 0.25, 0.5, angle - 0.19 * p, 0.38 * p, tint, 1 - p);
                 stroke(head, foot, 0.12, 0.24, tint, 0.83 * (1 - p));
                 ring(foot, 0.54 + 1.75 * p, 0.092, tint, 1 - p);

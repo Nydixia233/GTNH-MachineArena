@@ -38,10 +38,10 @@ final class ArenaCamera {
         float yaw = a.viewYaw();
         double angle = Math.toRadians(yaw);
         double forwardX = -Math.sin(angle), forwardZ = Math.cos(angle);
-        double ax = mix(a.lastTickPosX, a.posX, partial);
-        double az = mix(a.lastTickPosZ, a.posZ, partial);
-        double bx = mix(b.lastTickPosX, b.posX, partial);
-        double bz = mix(b.lastTickPosZ, b.posZ, partial);
+        double ax = a.renderX(partial);
+        double az = a.renderZ(partial);
+        double bx = b.renderX(partial);
+        double bz = b.renderZ(partial);
         double gap = Math.hypot(bx - ax, bz - az);
         double time = a.value(TIME) + a.combatPartial(partial);
         double dt = Math.max(0, Math.min(3, time - lastTime));
@@ -139,7 +139,7 @@ final class ArenaCamera {
         double headroom = 0.64;
         if (actor.rules() == Rules.REWORK) {
             // Project the facing box onto the camera axis. Blend in a little turning clearance.
-            double yaw = mix(actor.prevRotationYaw, actor.rotationYaw, partial);
+            double yaw = actor.renderYaw(partial);
             double angle = Math.toRadians(yaw - actor.viewYaw());
             double forward = Math.abs(Math.cos(angle)), across = Math.abs(Math.sin(angle));
             extent = mix(radius, (actor.kind().depth * forward + actor.kind().width * across) * 0.5, 0.75);

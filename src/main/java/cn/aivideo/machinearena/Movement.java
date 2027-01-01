@@ -6,8 +6,11 @@ import java.util.function.DoubleSupplier;
 final class Movement extends MotionState {
     final Pilot pilot;
     final DoubleSupplier random;
+    final int spawnSide;
     private final Rules rules;
     boolean ricochet;
+    ContactPath path;
+    double height;
     int hydraulicPhase;
     int dodge, evadeIn, guard;
 
@@ -17,6 +20,7 @@ final class Movement extends MotionState {
 
     Movement(Machine kind, int side, double radius, DoubleSupplier random, Rules rules) {
         super(kind, radius - kind.bodyRadius - 0.45);
+        spawnSide = side;
         this.rules = rules;
         this.random = random;
         prevX = x = -side * limit * 0.68;

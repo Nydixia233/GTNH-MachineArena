@@ -103,9 +103,9 @@ final class ReworkEffects {
 
     static Vec3 contact(MachineEntity actor, MachineEntity other, Projectile shot, float partial) {
         Vec3 anchor = local(other, shot.contactX, Math.min(other.height * 0.8, 2.2), shot.contactZ);
-        return anchor.addVector(mix(other.lastTickPosX - actor.lastTickPosX, other.posX - actor.posX, partial),
-            mix(other.lastTickPosY - actor.lastTickPosY, other.posY - actor.posY, partial),
-            mix(other.lastTickPosZ - actor.lastTickPosZ, other.posZ - actor.posZ, partial));
+        return anchor.addVector(other.renderX(partial) - actor.renderX(partial),
+            other.renderY(partial) - actor.renderY(partial),
+            other.renderZ(partial) - actor.renderZ(partial));
     }
 
     private static void hammer(MachineEntity actor, Vec3 end, Projectile shot, double after) {

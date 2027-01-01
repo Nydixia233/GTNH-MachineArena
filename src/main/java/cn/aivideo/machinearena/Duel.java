@@ -92,7 +92,11 @@ public final class Duel {
             else if (slowFrame % SLOW_RATE != 0) return;
         }
         tick++;
-        if (tick < 0 || endedAt >= 0) return;
+        if (tick < 0) return;
+        if (endedAt >= 0) {
+            if (hydraulicDrive != null) hydraulicDrive.settle();
+            return;
+        }
 
         Movement a = left.motion, b = right.motion;
         double clearance = rules == Rules.REWORK ? a.kind.bodyRadius + b.kind.bodyRadius + 0.55
@@ -110,7 +114,7 @@ public final class Duel {
         if (a.ricochet) {
             a.pilot.commit(left, right, tick, false);
             b.pilot.commit(right, left, tick, false);
-            Ricochet.advance(a, b);
+            hydraulicDrive.advance();
         } else {
             a.steer(left, right, gap, tick);
             b.steer(right, left, gap, tick);
