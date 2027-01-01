@@ -2,6 +2,7 @@ package cn.aivideo.machinearena;
 
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.function.ToDoubleBiFunction;
 import java.util.stream.IntStream;
 
 /** CSV rows are ordered by roster, independent of worker scheduling. Statistics refer to the left slot. */
@@ -15,16 +16,23 @@ public final class BalanceAudit {
         times = new int[count];
     }
 
-    private void run(Duel d, int index) {
+    static double roundClearance(Movement a, Movement b) {
+        return a.kind.bodyRadius + b.kind.bodyRadius + 0.55;
+    }
+
+    private void run(Duel d, int index, ToDoubleBiFunction<Movement, Movement> contact) {
         Duel.Fighter fighter = d.left;
         Movement a = fighter.motion, b = d.right.motion;
-        double clearance = a.kind.bodyRadius + b.kind.bodyRadius + 0.55;
         int wallTicks = -Duel.COUNTDOWN;
         while (d.endedAt < 0) {
+            if (wallTicks > Duel.LIMIT * Duel.SLOW_RATE) {
+                throw new IllegalStateException("Duel did not finish within the slow-motion bound");
+            }
             int previous = d.tick;
             d.step();
             wallTicks++;
             if (d.tick == previous || d.tick < 0) continue;
+            double clearance = contact.applyAsDouble(a, b);
             double distanceSq = Movement.square(a.x - b.x, a.z - b.z);
             double fromCenter = Movement.square(a.x, a.z);
             if (distanceSq + 1e-6 < clearance * clearance) overlap++;
@@ -62,20 +70,47 @@ public final class BalanceAudit {
     }
 
     public static void main(String[] args) {
+        audit(args, BalanceAudit::roundClearance);
+    }
+
+    static void audit(String[] args, ToDoubleBiFunction<Movement, Movement> contact) {
         Rules rules = Rules.valueOf(args[0]);
-        int count = Integer.parseInt(args[1]);
         Machine[] machines = rules.roster();
         int size = machines.length;
-        BalanceAudit[] result = new BalanceAudit[size * size];
+        if (args.length == 2 && "--roster".equals(args[1])) {
+            for (Machine machine : machines) System.out.println(machine.key);
+            return;
+        }
+        int count = Integer.parseInt(args[1]);
+        int first = args.length >= 3 ? Integer.parseInt(args[2]) : 0;
+        if (count < 1 || first < 0 || first > Integer.MAX_VALUE - count + 1
+            || args.length == 4 || args.length > 5) throw new IllegalArgumentException("Invalid seed range or pair");
+        Machine[] left;
+        Machine[] right;
+        if (args.length == 5) {
+            Machine a = Machine.byName(args[3]);
+            Machine b = Machine.byName(args[4]);
+            if (!rules.accepts(a) || !rules.accepts(b)) throw new IllegalArgumentException("Unknown machine");
+            left = a == b ? new Machine[] { a } : new Machine[] { a, b };
+            right = a == b ? new Machine[] { b } : new Machine[] { b, a };
+        } else {
+            left = new Machine[size * size];
+            right = new Machine[size * size];
+            for (int i = 0; i < left.length; i++) {
+                left[i] = machines[i / size];
+                right[i] = machines[i % size];
+            }
+        }
+        BalanceAudit[] result = new BalanceAudit[left.length];
         IntStream.range(0, result.length).parallel().forEach(i -> {
             BalanceAudit row = new BalanceAudit(count);
             for (int seed = 0; seed < count; seed++) {
-                row.run(new Duel(machines[i / size], machines[i % size], seed, rules), seed);
+                row.run(new Duel(left[i], right[i], first + seed, rules), seed, contact);
             }
             result[i] = row;
         });
         System.out.println("left,right,games,wins,draws,win_pct,min_s,median_s,max_s,avg_s_with_slow,"
             + "hits,basics,skill_hits,parts,passives,dodges,wait_ticks,outside,overlap,timeout,no_skill,radial_ratio,gap");
-        for (int i = 0; i < result.length; i++) result[i].print(machines[i / size], machines[i % size]);
+        for (int i = 0; i < result.length; i++) result[i].print(left[i], right[i]);
     }
 }

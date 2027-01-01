@@ -2,6 +2,20 @@
 
 本目录保留 2.1.0 历史测试环境的 16 份工具源码，另收录 [2.2 第一阶段工具](./milestones/combat22/)。它们独立于模组的 `src` 和发行 JAR。对应工作副本位于 [本机 QA](<E:/Minecraft Mod/GTNH-MachineArena-Local/machine-arena-293/>) 下的相同相对路径，测试输入、存档和构建产物留在本机。
 
+## 分档验证
+
+从 main 根使用 Python 3、JDK 和本机 Gradle 9.4.0。脚本自动寻找本机 Gradle 和同级隔离实例 mods，允许 --gradle 和 --mods 覆盖。每次指定新的外部输出目录。下面为三种独立用法。
+
+```powershell
+python -X utf8 -B 开发工具/流程/分档验证.py quick --pair hammer laser --first 467 --out ../qa-quick-01
+python -X utf8 -B 开发工具/流程/分档验证.py normal --pair hammer laser --first 467 --out ../qa-normal-01
+python -X utf8 -B 开发工具/流程/分档验证.py formal --out ../qa-formal-01
+```
+
+快速和正常档构建 reobfJar、combatTestClasses，指定双方时同种子换边。目标为 200、3200 局。省略 --pair 则覆盖当前规则全部有向配对，按整组向上取整。正式档另跑 check，并对所有配对至少模拟 8 万局。默认 REWORK，--rules 可选 TACTICAL、CLASSIC。--first 是起始种子。--project 可选择独立检出的试验目录，旧版缺少新测试入口时在结果目录编译测试类。轮廓版按实际支撑高度验证锤激间距，其他机器用原有圆形边界。预览保留旧回归断言失败时须针对差异复核。
+
+先读 result.json。ran 表示模拟进程完成，complete 表示数据完整，anomalies 列越界、重叠、超时、无技能或战斗时长偏离 (60,150) 秒的配对。passed 指以上自动判定。异常返回非零，按 build.log、simulation.log 和 balance.csv 排查。节奏、平衡、整局片长和观感另按 01 检验。正式验收仍需 05 的三轮复核。
+
 ## 接手与复查
 
 先看 [分档与首份结果](../开发管理/12-开发与验收分档.md)。快速预览使用同一规则、种子、镜头与隔离目录下的新场号。先检查相关构建和目标动作，阶段验收再跑全配对检查与完整采集验证。下方历史命令依对应版本使用。

@@ -561,7 +561,8 @@ def check_migration(local):
     require(len(references) == 16, "历史验收页迁移映射应有 16 处")
     sources = [p for p in TOOLS.rglob("*") if p.suffix in {".py", ".java", ".gradle", ".kts"}]
     current = TOOLS / "milestones/combat22"
-    historical = [path for path in sources if not path.is_relative_to(current)]
+    historical = [path for path in sources if not path.is_relative_to(current)
+                  and not path.is_relative_to(TOOLS / "流程")]
     require(len(historical) == 16, "2.1.0 复测工具应有 16 个源文件")
     require(current / "DecisionAudit.java" in sources, "缺 2.2 决策采集工具")
     if not local:

@@ -225,7 +225,7 @@ GTNH 2.9.3 全场录像，每场约 88 秒　[锻造锤对切割机](./交付/2.
 
 当前本机的 Gradle 路径、依赖选择顺序和隔离复测流程见 [开发交接](./开发管理/02-当前开发进度.md)。下列命令供后续获准制作时使用。
 
-本机使用 Gradle 9.4.0、RetroFuturaGradle 2.0.6 和 Java 8 编译工具链。在工程目录将 `GTNH_MODS` 指向本地 2.9.3 的 `mods` 目录，用 `gradle check reobfJar` 构建。依赖缓存齐全时可使用 `gradle --offline check reobfJar`。当前 main 是 2.2.0-rc.10，按 [构建配置](./build.gradle.kts) 中的 version 在 `build/libs/` 取对应同名版本的 JAR。预览交审包按 [10 的恢复步骤](./开发管理/10-Git与版本管理.md) 定位，带 `-dev` 后缀的文件供开发使用。
+本机使用 Gradle 9.4.0、RetroFuturaGradle 2.0.6 和 Java 8 编译工具链。日常迭代先用[分档验证入口](./开发工具/README.md)，正式全量回归才跑 check。在工程目录将 `GTNH_MODS` 指向本地 2.9.3 的 `mods` 目录，用 `gradle check reobfJar` 构建。依赖缓存齐全时可使用 `gradle --offline check reobfJar`。当前 main 是 2.2.0-rc.10，按 [构建配置](./build.gradle.kts) 中的 version 在 `build/libs/` 取对应同名版本的 JAR。预览交审包按 [10 的恢复步骤](./开发管理/10-Git与版本管理.md) 定位，带 `-dev` 后缀的文件供开发使用。
 
 2.1 的机型配置见 [Loadout.java](./src/main/java/cn/aivideo/machinearena/Loadout.java)，充能和伤害见 [Rework.java](./src/main/java/cn/aivideo/machinearena/Rework.java)。[AttackFactory.java](./src/main/java/cn/aivideo/machinearena/AttackFactory.java) 决定出手位置和预警范围，[AttackShape.java](./src/main/java/cn/aivideo/machinearena/AttackShape.java) 处理近战、往返飞盘、落点和持续区域的命中。用 `gradle -q balanceAudit -Prules=REWORK -Pseeds=1250` 可统计当前检出版本的 64 组基础配对。复算 2.1.0 须先独立检出对应标签。
 
