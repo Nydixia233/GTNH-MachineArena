@@ -9,6 +9,7 @@ import java.util.function.DoubleSupplier;
 /** Run the server combat regressions without a Minecraft world. */
 public final class DuelChecks {
     public static void main(String[] args) {
+        ClashChecks.run();
         trajectories();
         nearMisses();
         hammerInterrupts();

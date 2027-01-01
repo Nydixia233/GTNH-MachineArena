@@ -40,6 +40,7 @@ public final class Ricochet {
         m.vx = fighter.direction * speed(m.kind) * StrictMath.cos(angle);
         m.vz = speed(m.kind) * StrictMath.sin(angle);
         m.ricochet = true;
+        fighter.kit.clash = new Clash(fighter);
         m.path = new ContactPath();
         m.evadeIn = 0;
     }

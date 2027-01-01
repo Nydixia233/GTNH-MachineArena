@@ -12,6 +12,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.ResourceLocation;
 
 import cn.aivideo.machinearena.AttackShape;
+import cn.aivideo.machinearena.Clash;
 import cn.aivideo.machinearena.Duel;
 import cn.aivideo.machinearena.MachineEntity;
 import cn.aivideo.machinearena.Projectile;
@@ -87,10 +88,12 @@ final class MachineAudio {
     private final class Channel {
         private Voice drive, charge;
         private int guard, dash, lastMetal;
+        private Clash.Cue reaction;
 
         void reset() {
             drive = charge = null;
             guard = dash = 0;
+            reaction = Clash.Cue.NONE;
             lastMetal = -100;
         }
 
@@ -125,6 +128,16 @@ final class MachineAudio {
             if (actor.boost() > 0 && reached(actor.value(CAST_START) + actor.kind().kit.windup)) {
                 play(actor, "machinearena:blade.engage", 0.67f, 1, false);
             }
+            if (reaction != actor.reaction()) {
+                reaction = actor.reaction();
+                switch (reaction) {
+                    case PRISM: cue(actor, "case.shield", 0.33f); break;
+                    case BRACE: cue(actor, "case.brace", 0.32f); break;
+                    case STORED: case REFRACT: cue(actor, "case.block", 0.47f); break;
+                    case MISS: cue(actor, "case.miss", 0.41f); break;
+                    default: break;
+                }
+            }
             strike(actor, target, weapon);
             if (reached(actor.value(HIT))) contact(actor);
         }
@@ -152,7 +165,8 @@ final class MachineAudio {
             // Several discs or samples can arrive together, particularly on a three-step film frame.
             for (Projectile shot : actor.shots()) {
                 AttackShape shape = shot.shape;
-                if (reached(shot.fired)) {
+                if (shot.focused() && reached(shot.fired)) cue(actor, "laser.focus", 0.24f * normal);
+                if (reached(shot.fired + (shot.focused() ? Clash.LEAD : 0))) {
                     if (shape == AttackShape.DISC_BACK) {
                         if (shot.variant == 0) cue(actor, "disc.recall", 0.23f * normal);
                     } else if (shot.part <= 0) {

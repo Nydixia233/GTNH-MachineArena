@@ -73,7 +73,8 @@ public final class MachineEntity extends Entity {
     public int filmElapsed() { return frame.values[CHILL] >>> 8; }
     public int bound() { return frame.values[STUN] >>> 8 & 255; }
     public int boost() { return frame.values[BREACH] >>> 8 & 255; }
-    public int guard() { return frame.values[BREACH] >>> 16; }
+    public int guard() { return frame.values[BREACH] >>> 16 & 255; }
+    public Clash.Cue reaction() { return Clash.Cue.decode(frame.values[BREACH] >>> 24); }
     public int displayedDamage() {
         int burst = frame.values[DAMAGE] >>> 16 & 0x7FFF;
         return burst == 0 ? value(DAMAGE) : burst;

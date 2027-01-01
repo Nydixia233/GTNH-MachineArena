@@ -20,6 +20,7 @@ final class Rework {
     private boolean retaliate, slowed, frozen, shocked, pulled, slammed;
     private int lastPeakCast = -1;
     int boost, stacks;
+    Clash clash;
     int lastFired = -1000;
     private int burstStart = -100, lastContact = -100, burstDamage;
     private boolean burstCritical;
@@ -131,6 +132,7 @@ final class Rework {
     }
 
     boolean fire(int tick, Fighter enemy) {
+        if (clash != null) clash.prepare(tick, enemy.motion, attacks);
         if (kit == Loadout.CUTTER && tick == self.castStart + kit.windup + Loadout.OVERDRIVE
                 && self.released > 0 && self.stun == 0) {
             attacks.swing(CROSS, enemy.motion, tick, 1, 3, kit.reach(1), 0);
@@ -148,6 +150,7 @@ final class Rework {
         int interval = basicInterval();
         nextRecovery = interval - kit.preparation(boost, stacks) + (int) (rolls.getAsDouble() * 3) - 1;
         Projectile basic = basic(tick, enemy.motion);
+        if (clash != null && basic.shape == MALLET) clash.swing(basic, tick);
         // A pre-emptive escape refers to this particular lift, even if the
         // server did not have a locked projectile when the pilot dashed.
         if (basic.shape == MALLET && enemy.motion.pilot.evadedMalletAt == tick) basic.evaded = true;
@@ -182,7 +185,8 @@ final class Rework {
             case WIRE:
                 return attacks.swing(WHIP, target, tick, 0, 4, kit.reach, side);
             case LASER:
-                return attacks.ray(BEAM, target, tick, 0, 5, 0.34, 2);
+                Projectile sight = clash == null ? null : clash.releaseSight();
+                return sight != null ? sight : attacks.ray(BEAM, target, tick, 0, 5, 0.34, 2);
             default: throw new AssertionError(kit);
         }
     }
@@ -250,6 +254,7 @@ final class Rework {
             if (shot.shape.sample(shot, self.motion, enemy.motion, tick)) {
                 self.shotRevision++;
                 self.stats.resolve(shot);
+                if (clash != null) clash.resolved(shot, tick);
                 if (shot.hit) {
                     shot.evaded = false;
                     self.lastStrike = tick;
@@ -261,8 +266,10 @@ final class Rework {
                         }
                     }
                     int amount = damage(shot, tick, enemy);
-                    if (enemy.motion.guard > 0) {
-                        int reduced = enemy.kit.guardDamage(shot.shape, amount);
+                    int reduced = amount;
+                    if (enemy.kit.clash != null) reduced = enemy.kit.clash.defend(shot, amount, tick);
+                    else if (enemy.motion.guard > 0) reduced = enemy.kit.guardDamage(shot.shape, amount);
+                    if (reduced < amount) {
                         int left = Math.max(0, enemy.hp - total);
                         enemy.stats.absorbed += Math.min(left, amount) - Math.min(left, reduced);
                         amount = reduced;
@@ -413,8 +420,10 @@ final class Rework {
                 }
                 break;
             case BEAM:
-                power *= 1 - 0.2 * dispersion(enemy.motion);
-                if (stacks < 3) stacks++;
+                if (!shot.focused()) {
+                    power *= 1 - 0.2 * dispersion(enemy.motion);
+                    if (stacks < 3) stacks++;
+                }
                 break;
             case ETCH:
                 power = etchPower(enemy.kind, stacks);
@@ -427,6 +436,7 @@ final class Rework {
             default: throw new AssertionError(shot.shape);
         }
         if (basic) {
+            if (clash != null) power = Clash.power(shot, power);
             gain(kit.onHit);
             self.critical |= shot.critical;
             boolean steady = shot.shape == MALLET || (self.motion.ricochet && shot.shape == BEAM);
@@ -529,6 +539,7 @@ final class Rework {
             if (self.casting != SPECIAL) self.stun = heated ? 2 : 5;
         }
         if (!hit.slammed) return;
+        if (clash != null) clash.interrupt();
         self.stun = self.motion.guard > 0 ? 8 : 16;
         if (self.casting == SPECIAL) {
             attacker.stats.interrupts++;

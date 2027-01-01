@@ -32,6 +32,7 @@ final class FighterFrame {
         values[STUN] = fighter.stun | fighter.bound << 8 | (fighter.lastGraze + 1) << 16;
         values[CHILL] = fighter.chill | elapsed << 8;
         values[BREACH] = fighter.breach | (fighter.kit == null ? 0 : fighter.kit.boost << 8) | body.guard << 16;
+        if (body.ricochet) values[BREACH] |= fighter.kit.clash.cue(duel.tick).ordinal() << 24;
         values[STRIKE] = fighter.lastStrike;
         values[SPECIAL] = fighter.lastSpecial;
         values[CAST_START] = fighter.castStart;

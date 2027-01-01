@@ -7,6 +7,7 @@ import static org.lwjgl.opengl.GL11.*;
 import net.minecraft.util.Vec3;
 
 import cn.aivideo.machinearena.AttackShape;
+import cn.aivideo.machinearena.Clash;
 import cn.aivideo.machinearena.Duel;
 import cn.aivideo.machinearena.StructureProfile;
 import cn.aivideo.machinearena.Weapon;
@@ -189,6 +190,7 @@ final class BattleEffects {
         double yaw = Math.toRadians(actor.renderYaw(actor.ricochet() ? partial : 0.5f)) + Math.PI / 2;
         band(floor, r + 0.29, 0.3, yaw - 0.29, 0.58, color, 0.95 * smooth((room - r) / 0.45));
         if (actor.guard() > 0) shield(actor, floor, r, yaw);
+        if (actor.ricochet()) reaction(actor, floor, r, yaw);
         if (actor.dodge() > 0) {
             double vx = actor.posX - actor.lastTickPosX;
             double vz = actor.posZ - actor.lastTickPosZ;
@@ -208,6 +210,36 @@ final class BattleEffects {
             band(floor, r + 0.13, 0.12, angle, 0.28, color, 0.95);
             band(floor, r + 0.13, 0.12, angle + 0.31, 0.035, LIGHT, 0.94);
         }
+    }
+
+    private static void reaction(MachineEntity actor, Vec3 floor, double radius, double yaw) {
+        Clash.Cue cue = actor.reaction();
+        if (cue == Clash.Cue.STORED || cue == Clash.Cue.RIPOSTE) {
+            Vec3 core = local(actor, 0, 4.65, 2.25);
+            flash(core, 1.18, 0xFFBA39, 0.84);
+            band(floor, radius, 0.33, yaw - 1.36, 2.72, 0xFFBE39, 0.96);
+            return;
+        }
+        if (cue != Clash.Cue.BRACE && cue != Clash.Cue.PRISM && cue != Clash.Cue.REFRACT) return;
+        boolean brace = cue == Clash.Cue.BRACE;
+        boolean hit = cue == Clash.Cue.REFRACT;
+        int tint = brace ? 0xFFB32C : 0x61E6FF;
+        double spread = brace ? 1.14 : 1.68;
+        double height = hit ? 1.55 : 3.65;
+        double r = radius + 0.06;
+        blend(GL_ONE);
+        for (int i = 0; i < 6; i++) {
+            double a = yaw - spread + i * spread / 3;
+            double b = a + spread / 3 - 0.03;
+            Vec3 l = polar(floor, a, r, 0.38);
+            Vec3 m = polar(floor, b, r, 0.38);
+            Vec3 n = polar(floor, b, r * 0.95, height);
+            Vec3 u = polar(floor, a, r * 0.95, height);
+            quad(BLUR, l, m, n, u, tint, hit ? 0.52 : 0.25);
+            stroke(l, u, 0.066, 0.04, tint, 0.89);
+            stroke(u, n, 0.11, 0.11, tint, 0.96);
+        }
+        blend(GL_ONE_MINUS_SRC_ALPHA);
     }
 
     private static void shield(MachineEntity actor, Vec3 floor, double radius, double yaw) {

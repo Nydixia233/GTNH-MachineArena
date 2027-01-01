@@ -256,7 +256,9 @@ final class Pilot {
         if (hammerLocked && rival.windup - 1 < preparation) return false;
         double power = hammer != null ? kit.power : kit.power * 0.80;
         if (hammer != null && self.kit.stacks > 0) power += 13;
+        if (body.ricochet && hammer != null) power = self.kit.clash.counterPower(power, tick + preparation);
         int estimate = self.kit.strikeAmount(kit, power * 0.90, enemy.kind.armor, impact, true);
+        if (body.ricochet && hammer != null) estimate = enemy.kit.clash.shieldDamage(estimate, impact);
         // Guard cannot start before the end of the opposing wind-up. On the release
         // tick both sides steer before firing, so that tick is still locked.
         if (!body.ricochet && laser != null && (!hammerLocked || rival.windup - 1 < delay || rival.guard > delay + 1)) {

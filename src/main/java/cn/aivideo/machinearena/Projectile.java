@@ -9,6 +9,12 @@ import java.util.List;
 public final class Projectile {
     public static final int RETURN = -1;
     public static final int BASIC = 0;
+    static final int FOCUSED = 1;
+    static final int COUNTER = 2;
+
+    public boolean focused() { return shape == AttackShape.BEAM && variant == FOCUSED; }
+    public boolean counter() { return shape == AttackShape.MALLET && variant == COUNTER; }
+
     public final int fired, part;
     public final double x, z, dx, dz, duration;
     public AttackShape shape = AttackShape.LEGACY;

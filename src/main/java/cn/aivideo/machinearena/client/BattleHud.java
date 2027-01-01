@@ -7,6 +7,7 @@ import net.minecraft.client.gui.ScaledResolution;
 
 import org.lwjgl.opengl.GL11;
 
+import cn.aivideo.machinearena.Clash;
 import cn.aivideo.machinearena.Duel;
 import cn.aivideo.machinearena.FilmPlan;
 import cn.aivideo.machinearena.Machine;
@@ -376,6 +377,13 @@ final class BattleHud {
 
     private static void dodge(MachineEntity actor, int x, int y, int width, boolean left) {
         if (actor.ricochet()) {
+            Clash.Cue cue = actor.reaction();
+            if (cue != Clash.Cue.NONE) {
+                int tint = actor.kind() == Machine.HAMMER ? 0xFFFFCF65 : 0xFF92F0FF;
+                if (cue == Clash.Cue.AIM || cue == Clash.Cue.SNIPE) tint = 0xFFFF8495;
+                tab(x, y, width, cue.label, cue == Clash.Cue.MISS ? MUTED : tint, true);
+                return;
+            }
             int phase = actor.hydraulicPhase();
             String label = phase == 0 ? "匀速反弹" : phase == 7 ? "液压短冲" : "蓄压中";
             tab(x, y, width, label, phase == 0 ? MUTED : 0xFFFFD485, phase != 0);

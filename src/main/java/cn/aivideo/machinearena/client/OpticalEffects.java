@@ -61,6 +61,16 @@ final class OpticalEffects {
         Vec3 root = start.addVector(0, 1.95, 0), tip = end.addVector(0, 1.95, 0);
         if (after < 0) {
             double power = smooth(age / shot.duration);
+            if (shot.focused()) {
+                Vec3 lens = local(actor, 0, 2.06, 2.63);
+                beam(lens, root, 0.068, RUBY, 0.68);
+                stroke(root, tip, 0.115, 0.079, RUBY, 0.88);
+                aperture(root, side, 1.36 - 0.77 * power, time * 0.16, 0.83);
+                for (int i = 1; i <= 3; i++) {
+                    Vec3 pulse = along(root, tip, (i + power) * 0.235);
+                    glow(pulse, 0.65, HOT, 0.85);
+                }
+            }
             for (int i = -1; i <= 1; i += 2) {
                 Vec3 edge = scaled(side, i * shot.radius);
                 stroke(offset(start, edge), offset(end, edge), 0.046, 0.046, RUBY, 0.74 * power);
@@ -75,7 +85,7 @@ final class OpticalEffects {
             return;
         }
         double pulse = 1 - smooth(after / (ultimate ? 6.7 : 3.6));
-        double width = (ultimate ? 0.36 : 0.096) * (0.32 * fade + 0.68 * pulse);
+        double width = (ultimate ? 0.36 : shot.focused() ? 0.23 : 0.096) * (0.32 * fade + 0.68 * pulse);
         Vec3 shoulder = along(root, tip, 0.85);
         Vec3 normal = screenNormal(root, tip);
         // Keep the white core narrow. Taper the outer sheath as the beam meets the arena rail.

@@ -113,13 +113,14 @@ final class ReworkEffects {
         double strike = smooth(1 + after / shot.duration);
         double retract = smooth(after / 5);
         double extension = strike * (1 - retract);
-        double power = shot.variant == 1 ? 1.23 : 1;
+        double power = shot.counter() ? 1.55 : shot.variant == 1 ? 1.23 : 1;
         Vec3 root = local(actor, 0, 4.7, 2.23);
         Vec3 head = along(root, end.addVector(0, 0.66, 0), extension).addVector(0, Math.sin(strike * Math.PI) * 2.3, 0);
         if (after < 5) {
             stroke(root, head, 0.41, 0.29, 0x2F3745, 1);
             stroke(root, head, 0.19, 0.14, 0xB6C7CF, 1);
-            beam(root, head, 0.055, MOLTEN, 0.9);
+            beam(root, head, shot.counter() ? 0.21 : 0.055, MOLTEN, 0.9);
+            if (shot.counter()) flash(head, 1.65, 0xFFAF24, 0.89);
             for (int i = 0; i < 6; i++) {
                 double a = i * TAU / 6;
                 double b = a + TAU / 6;
