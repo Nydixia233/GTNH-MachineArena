@@ -1,6 +1,7 @@
 """只读核对机斗 2.1.0 的原文、验收项、关联问题和证据。仅依赖 Python 标准库。"""
 
 import argparse
+import subprocess
 import csv
 import hashlib
 import json
@@ -232,6 +233,127 @@ def check_original(goals, details):
     print(f"原文 {len(body)} 行、直接引语 {len(user)} 条，八机四维、七问、四场 21 步、25 项特效和 32 项音色已对应。")
 
 
+def current_handoff():
+    top = lines(PROGRESS)[:12]
+
+    def field(name):
+        values = [line[len(name):].strip() for line in top if line.startswith(name)]
+        require(len(values) == 1 and values[0] not in ("", "待填", "TODO"), f"02 页首需唯一的{name}")
+        return values[0]
+
+    scope = field("用户授权")
+    node = field("**当前节点**")
+    field("**停点**")
+    require(node.startswith(("快速试验", "正常开发", "正式验收", "只读")), "02 缺本轮档位")
+    index = (DOC / "11-方案与长对话索引.md").read_text(encoding="utf-8")
+    links = LINK.findall(scope)
+    require(links and links[0].startswith("../参考资料/对话原文/") and links[0] in index,
+            "02 授权应关联 11 中的原文")
+    quote = re.search("原话“(.+?)”。", scope)
+    require(quote and quote[1] in (DOC / links[0]).read_text(encoding="utf-8"), "02 最新要求与原文不符")
+    build = (ROOT / "build.gradle.kts").read_text(encoding="utf-8")
+    version = re.search(r'^version = "([^"]+)"', build, re.M)
+    selected = LINK.findall(field("**版本**"))
+    require(version and len(selected) == 2, "02 需主线与当前交审清单")
+    candidate, preview = [(DOC / item).resolve() for item in selected]
+    require(candidate == RELEASE / version[1] / "SHA256SUMS.txt" and candidate.is_file(),
+            "02 构建版本与主线清单不一致")
+    require(preview in RELEASE.glob("*/preview.json"), "02 缺交审源码与实机清单")
+    require(any("GTNH-MachineArena-" + version[1] + ".jar" == row[66:] for row in lines(candidate)),
+            "候选清单未登记当前安装包")
+    return preview
+
+
+def current_issues(goals):
+    # 原始表保留交接时的统计。新版同编号覆盖当前状态，也可追加新编号。
+    status = {label.split()[0]: label.split()[1] for label, _, _ in table(ISSUES, "编号与状态")}
+    rows = indexed(ISSUES, "跟踪号")
+    require(rows, "03 缺新版问题跟踪表")
+    for number, (at, state, target, problem, evidence) in rows.items():
+        require(re.fullmatch(r"\d{3,}", number) and int(number) > 0, f"{at} 编号格式错误")
+        require(state in {"未达标", "未开始", "开发中", "待复验", "待审片", "已关闭", "重新打开"},
+                f"{at} 无效状态")
+        require(target in goals and problem, f"{at} 缺验收目标或现象")
+        links = LINK.findall(evidence)
+        require(links, f"{at} 需关联实测记录")
+        for ref in links:
+            path = (DOC / ref).resolve()
+            require(path.is_relative_to(ROOT) and path.is_file(), f"{at} 证据不存在 {ref}")
+        if state == "已关闭":
+            require(len(links) == 1, f"{at} 关闭需关联一份复验记录")
+            proof = (DOC / links[0]).read_text(encoding="utf-8")
+            require(f"## 关闭 {number} " in proof, f"{at} 缺本问题关闭段")
+            section = proof.split(f"## 关闭 {number} ", 1)[1].split("\n## ", 1)[0]
+            for key in ("复现版本", "同种子对照", "未筛选样本", "反例", "用户意见"):
+                value = re.search(rf"^{key}　(.+)$", section, re.M)
+                require(value and value[1].strip() not in ("待填", "待补", "TODO", "待确认", "—"),
+                        f"{at} 关闭缺{key}")
+                if key in ("同种子对照", "未筛选样本"):
+                    refs = LINK.findall(value[1])
+                    require(refs and all((path.parent / ref).resolve().is_relative_to(ROOT)
+                                         and (path.parent / ref).is_file() for ref in refs), f"{at} 缺{key}文件")
+        status[number] = state
+    print(f"当前问题 {len(status)} 项，已关闭 {list(status.values()).count('已关闭')} 项。")
+
+
+@lru_cache(maxsize=None)
+def capture_settings(log):
+    pairs, cameras = {}, {}
+    with log.open(encoding="utf-8", errors="replace") as stream:
+        for line in stream:
+            if "[ArenaQA] pair22 " in line:
+                parts = line.split("pair22 ", 1)[1].split()
+                pairs[parts[0]] = parts[4:8]
+            elif "[ArenaQA] view22 " in line:
+                parts = line.split("view22 ", 1)[1].split()
+                cameras.setdefault(parts[0], set()).add(parts[2])
+    return pairs, cameras
+
+
+def check_previews(selected, local):
+    manifests = sorted(RELEASE.glob("*/preview.json"))
+    require(selected in manifests, "当前交审版本缺失")
+    for folder in RELEASE.glob("*-预览*/SHA256SUMS.txt"):
+        require(folder.with_name("preview.json") in manifests, f"{folder} 缺交审登记")
+    for path in manifests:
+        info = json.loads(path.read_text(encoding="utf-8"))
+        version = info["version"]
+        number = version.split(".")[-1]
+        require(path.parent.name == version.replace("-preview.", "-预览") and number.isdigit(), f"{path} 版本不符")
+        require(info["jar"] == f"GTNH-MachineArena-{version}.jar"
+                and re.fullmatch("[0-9a-f]{64}", info["sha256"])
+                and re.fullmatch("[0-9a-f]{40}", info["commit"]), f"{path} 缺有效提交或安装包")
+        require(any((REF / "对话原文").glob(f"*-{info['review']}-*.md")), f"{path} 缺交审原文")
+        if (ROOT / ".git").exists():
+            args = ["git", "-C", str(ROOT), "show", info["commit"] + ":build.gradle.kts"]
+            build = subprocess.run(args, capture_output=True, encoding="utf-8")
+            require(build.returncode == 0 and f'version = "{version}"' in build.stdout.splitlines(),
+                    f"{version} 源码不可恢复，先取回 preview/combat22 及完整历史")
+        videos = [line[66:] for line in lines(path.parent / "SHA256SUMS.txt") if line.endswith(".mp4")]
+        cases = info["cases"]
+        require(cases and sorted(videos) == sorted(case["video"] for case in cases), f"{version} 录像映射缺失")
+        require(info["environment"] and info["camera"] and info["rules"], f"{version} 缺实机环境")
+        require(len({case["case"] for case in cases}) == len(cases), f"{version} 有重复场次")
+        folder = QA / "combat22" / f"p{number}"
+        for case in cases:
+            batch, name = case["batch"], case["case"]
+            require(batch.isalnum() and name.isalnum() and case["frames"] > 0
+                    and re.fullmatch("[0-9a-f]{64}", case["plan_sha256"]), f"{version} 无效实机批次")
+            if local:
+                capture = folder / "qa/milestones" / batch
+                verify(capture / info["jar"], info["sha256"])
+                pairs, cameras = capture_settings(capture / "run.log")
+                expected = [case["gold"], case["blue"], info["rules"], str(case["seed"])]
+                require(pairs.get(name) == expected and cameras.get(name) == {info["camera"]},
+                        f"{version} {name} 机型、规则、种子或镜头与采集不符")
+                verify(folder / "plans" / f"{name}.txt", case["plan_sha256"])
+                rows = csv.DictReader(lines(folder / "media" / f"{batch}-sync.csv"))
+                match = [r for r in rows if r["name"] == name]
+                require(len(match) == 1 and all(match[0][key] == str(case[key])
+                        for key in ("seed", "gold", "blue", "mode", "frames")), f"{version} {name} 实录错配")
+    print(f"预览清单 {len(manifests)} 份，交审 {selected.parent.name}。")
+
+
 def check_handoff():
     current = lines(PROGRESS)
     require(any(BASE in line for line in current), "02 缺少完整回退提交")
@@ -308,7 +430,7 @@ def check_results(goals, details):
         accepted = {key for key, row in items.items() if row[column] == "已验收"}
         expected = {"TIME-01", "STR-01"} if name == "总项" else {"LENGTH-01", "LENGTH-02", "MODEL-01"}
         same_items(f"2.1.0 {name}验收范围", accepted, expected)
-    print(f"总项 {len(goals)}，细项 {len(details)}，开放问题 {len(issues)}，"
+    print(f"总项 {len(goals)}，细项 {len(details)}，历史开放问题 {len(issues)}，"
           f"总项关联 {sum(map(len, by_goal.values()))}，细项关联 {sum(map(len, by_issue.values()))}。")
 
 
@@ -477,7 +599,11 @@ def check_release(local, baseline):
         verify(path, checksum)
     require(len(lines(MANIFEST)) == 207 and len(archives) == 142, "交付清单数量异常")
     # 新交审媒体按各自清单登记。仓库模式允许缺本机媒体，完整模式重算内容。
-    for manifest in sorted(RELEASE.glob("2.2.0-*/SHA256SUMS.txt")):
+    manifests = {RELEASE / "2.2.0-rc.10/SHA256SUMS.txt"}
+    manifests.update(path.with_name("SHA256SUMS.txt") for path in RELEASE.glob("*/preview.json"))
+    manifests.update((DOC / link).resolve() for line in lines(PROGRESS) if line.startswith("**版本**")
+                     for link in LINK.findall(line) if link.endswith("SHA256SUMS.txt"))
+    for manifest in sorted(manifests):
         for row in lines(manifest):
             checksum, name = row.split("  ", 1)
             path = (manifest.parent / name).resolve()
@@ -562,15 +688,19 @@ def check_history(local):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--local", "--本机", action="store_true", help="同时核对本机交付、源码快照和外部 QA 原件")
-    parser.add_argument("--baseline-dir", type=Path, default=ROOT,
-                        help="2.1.0 源码与构建配置的归档目录，默认核对工作树。管理档案始终读取本仓")
+    parser.add_argument("--baseline-dir", type=Path, default=QA / "combat22/base",
+                        help="2.1.0 源码与构建配置的归档目录，默认核对本机独立基线。管理档案始终读取本仓")
     args = parser.parse_args()
     baseline = args.baseline_dir.resolve()
+    require((baseline / "src").is_dir(), "请用 --baseline-dir 指向 2.1.0 源码归档，见 01")
     goals = standards()
     details = load_details()
     check_original(goals, details)
     check_results(goals, details)
     check_handoff()
+    selected = current_handoff()
+    current_issues(goals)
+    check_previews(selected, args.local)
     events = check_sounds(baseline)
     check_evidence(details, events, args.local, baseline)
     check_history(args.local)
