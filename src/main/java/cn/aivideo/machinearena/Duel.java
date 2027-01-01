@@ -44,6 +44,11 @@ public final class Duel {
         this(first, second, seed, rules, damageRolls(seed, rules));
     }
 
+    Duel(Machine first, Machine second, long seed, Rules rules, TrialCourse.Mode mode) {
+        this(first, second, seed, rules);
+        if (mode != null) TrialCourse.install(this, seed, mode);
+    }
+
     static DoubleSupplier damageRolls(long seed, Rules rules) {
         return new ReplayRolls(rules == Rules.REWORK ? seed * 0x9E3779B9L : seed);
     }
@@ -109,6 +114,10 @@ public final class Duel {
         if (a.ricochet) {
             a.pilot.commit(left, right, tick, false);
             b.pilot.commit(right, left, tick, false);
+            if (a.course != null) {
+                a.course.steer(left, right, tick);
+                b.course.steer(right, left, tick);
+            }
             hydraulicDrive.advance();
         } else {
             a.steer(left, right, gap, tick);
@@ -117,7 +126,12 @@ public final class Duel {
                 left.kit.maneuver.commitCut(left, tick);
                 right.kit.maneuver.commitCut(right, tick);
             }
-            Movement.advance(a, b);
+            if (a.course == null) Movement.advance(a, b);
+            else Ricochet.advanceFlat(a, b, clearance);
+        }
+        if (a.course != null) {
+            a.course.finish(left, tick);
+            b.course.finish(right, tick);
         }
         left.fire(tick, right);
         right.fire(tick, left);

@@ -103,13 +103,47 @@ public final class Ricochet {
         b.path.add(time, b.x, b.z, 0, contact);
     }
 
+    // The cutter and furnace use their existing safety radii, not the hammer's two contact levels.
+    static void advanceFlat(Movement a, Movement b, double clearance) {
+        advanceWithImpulse(a);
+        advanceWithImpulse(b);
+        travel(a, b, 0, 1, 0, 0, false, clearance);
+        MotionState.faceAndSeparate(a, b, clearance);
+        corner(a, b, 1, 0, false);
+        recoverDrive(a);
+        recoverDrive(b);
+    }
+
+    private static void advanceWithImpulse(Movement m) {
+        m.rememberPose();
+        m.path.begin(m);
+        m.vx += m.kickX;
+        m.vz += m.kickZ;
+    }
+
+    private static void recoverDrive(Movement m) {
+        if (m.path.deflected) {
+            m.kickX = m.kickZ = 0;
+        } else {
+            m.vx -= m.kickX;
+            m.vz -= m.kickZ;
+            m.kickX *= MotionState.DRAG;
+            m.kickZ *= MotionState.DRAG;
+        }
+    }
+
     // Resolve the earliest event, then spend the remaining fraction of this tick on the new course.
     private static double travel(Movement a, Movement b, double from, double to, double y0, double y1,
                                  boolean supported) {
+        double contact = y0 < PLINTH || y1 < PLINTH && !supported ? BASE : UPPER;
+        return travel(a, b, from, to, y0, y1, supported, contact);
+    }
+
+    private static double travel(Movement a, Movement b, double from, double to, double y0, double y1,
+                                 boolean supported, double contact) {
         if (from >= to) return y0;
         boolean sliding = supported;
         double clock = from;
-        double contact = y0 < PLINTH || y1 < PLINTH && !supported ? BASE : UPPER;
         boolean rising = y0 < PLINTH && y1 == PLINTH;
         double slope = (y1 - y0) / (to - from);
         double height = y0;
@@ -211,6 +245,7 @@ public final class Ricochet {
         double r2 = m.limit * m.limit;
         if (square(m.x + m.vx * remaining, m.z + m.vz * remaining) < r2) return Double.POSITIVE_INFINITY;
         double speed2 = square(m.vx, m.vz);
+        if (speed2 == 0) return Double.POSITIVE_INFINITY;
         double along = m.x * m.vx + m.z * m.vz;
         double inside = Math.max(0, r2 - square(m.x, m.z));
         return Math.min(remaining, (Math.sqrt(along * along + speed2 * inside) - along) / speed2);

@@ -27,6 +27,7 @@ final class ReactionChecks {
         movement();
         capacitor();
         escape();
+        courseTrials();
     }
 
     private static void prism(boolean reverse) {
@@ -263,6 +264,46 @@ final class ReactionChecks {
         check(wire.left.hp == hp, "Disc still struck through a predicted exit");
         wire.step();
         check(wire.left.hp < hp, "Reel should not grant immunity to the next disc");
+    }
+
+    private static void courseTrials() {
+        check(!TrialCourse.supports(MIXER, CRYO) && !TrialCourse.supports(HAMMER, ARC),
+            "Experimental routes exposed outside the two trial pairs");
+        for (boolean reverse : new boolean[] { false, true }) {
+            compareStart(HAMMER, LASER, 467, reverse);
+            compareStart(CUTTER, ARC, 15, reverse);
+        }
+
+        Duel d = new Duel(CUTTER, ARC, 15, Rules.REWORK, TrialCourse.Mode.EXCHANGE);
+        while (d.tick < 273 && d.endedAt < 0) d.step();
+        check(d.left.motion.dodge > 0 && !d.left.kit.maneuver.active(d.tick) && d.left.kit.stacks == 2,
+            "Third blade lunge spent the same two marks again on a sidecut");
+    }
+
+    private static void compareStart(Machine melee, Machine ranged, int seed, boolean reverse) {
+        Machine first = reverse ? ranged : melee;
+        Machine second = reverse ? melee : ranged;
+        Duel bounce = new Duel(first, second, seed, Rules.REWORK, TrialCourse.Mode.BOUNCE);
+        Duel exchange = new Duel(first, second, seed, Rules.REWORK, TrialCourse.Mode.EXCHANGE);
+        Duel mirror = new Duel(second, first, seed, Rules.REWORK, TrialCourse.Mode.BOUNCE);
+        check(bounce.left.motion.ricochet == (melee == HAMMER), "Trial changed combat tuning");
+        check(bounce.right.motion.ricochet == bounce.left.motion.ricochet, "Mismatched movement modes");
+        for (int i = 0; i < 2; i++) {
+            Movement a = (i == 0 ? bounce.left : bounce.right).motion;
+            Movement b = (i == 0 ? exchange.left : exchange.right).motion;
+            Movement c = (i == 0 ? mirror.right : mirror.left).motion;
+            check(a.x == b.x && a.z == b.z && a.vx == b.vx && a.vz == b.vz,
+                "Course changed the initial draw");
+            check(a.x == -c.x && a.vx == -c.vx && a.z == c.z && a.vz == c.vz,
+                "Launch depends on spawn side");
+        }
+        boolean separated = false;
+        while (bounce.tick < 400) {
+            bounce.step();
+            exchange.step();
+            separated |= Math.abs(bounce.left.motion.x - exchange.left.motion.x) > 0.01;
+        }
+        check(separated, "Trial modes produced identical routes");
     }
 
     private static void check(boolean condition, String reason) {

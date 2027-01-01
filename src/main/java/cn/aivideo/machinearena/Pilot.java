@@ -56,6 +56,10 @@ final class Pilot {
     }
 
     void steer(Duel.Fighter self, Duel.Fighter enemy, double gap, int tick) {
+        if (body.course != null) {
+            avoidance.drive(self, enemy, tick, body.course.vx(), body.course.vz());
+            return;
+        }
         double center = -body.x * body.faceX - body.z * body.faceZ;
         double cross = body.x * body.faceZ - body.z * body.faceX;
         if (--turn <= 0) course(cross);

@@ -46,11 +46,20 @@ final class Avoidance {
                 dz *= factor;
             }
         }
+        if (body.course != null) {
+            // A paid dash or sidestep owns this tick, including its telegraph.
+            body.course.steer(self, enemy, tick);
+            dx = body.course.vx();
+            dz = body.course.vz();
+        }
         if (self.kit.maneuver.active(tick)) self.kit.maneuver.drive(body, tick);
         else if (body.guard > 0) body.accelerate(dx * 0.34, dz * 0.34, 0.32);
         else if (body.dodge > 0) body.accelerate(moveX, moveZ, 0.72);
         else if (walkTicks > 0 && self.casting != Duel.SPECIAL) body.accelerate(moveX, moveZ, 0.27);
-        else body.accelerate(dx, dz, 0.21);
+        else if (body.course != null) {
+            body.vx = dx;
+            body.vz = dz;
+        } else body.accelerate(dx, dz, 0.21);
     }
 
     private void decide(Duel.Fighter self, Duel.Fighter enemy, int tick, double dx, double dz) {
@@ -112,7 +121,7 @@ final class Avoidance {
         boolean canWalk = primary.delay >= 4 || primary.shot.shape.field();
         if (primary.shot.shape == SLAM && kit.guardTicks > 0) canWalk = false;
         double speed = self.kind.speed * (self.chill > 0 ? Pilot.CHILLED : 1) * (self.bound > 0 ? 0.76 : 1);
-        if (canWalk && escape(enemy.motion, dx, dz, speed, risk, false)) {
+        if (body.course == null && canWalk && escape(enemy.motion, dx, dz, speed, risk, false)) {
             walkTicks = Math.min(primary.delay, 6);
             return;
         }
@@ -137,6 +146,7 @@ final class Avoidance {
             case CUTTER:
                 if (self.kit.stacks < 2 || threat.delay <= Maneuver.CUT_LEAD
                         || (shape != STORM && shape != SLAM && shape != ETCH && shape != GRID)) return false;
+                if (body.course != null && body.course.committedBlade(self)) return false;
                 return evadeByTool(self, enemy, tick, threat, risk, null);
             case WIRE:
                 if (threat.delay <= Maneuver.REEL_LEAD || shape.field()) return false;
@@ -243,6 +253,7 @@ final class Avoidance {
             x *= factor;
             z *= factor;
             if (Math.hypot(body.x + x, body.z + z) > body.limit + 0.25) continue;
+            if (body.course != null && !body.course.canFinishCut(enemy, threat.shot, threat.delay, x, z)) continue;
             double score = 0;
             for (int n = 0; n < count; n++) {
                 Window w = windows.get(n);

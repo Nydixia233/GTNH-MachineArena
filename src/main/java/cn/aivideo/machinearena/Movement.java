@@ -10,6 +10,7 @@ final class Movement extends MotionState {
     private final Rules rules;
     boolean ricochet;
     ContactPath path;
+    TrialCourse course;
     double height;
     int hydraulicPhase;
     int dodge, evadeIn, guard;

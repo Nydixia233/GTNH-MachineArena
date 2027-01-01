@@ -45,7 +45,7 @@ public final class ArenaCommand extends CommandBase {
 
     @Override
     public String getCommandUsage(ICommandSender sender) {
-        return "/dq [rework|classic] [film] <机器> <对手> [种子]   /dq [rework|classic] cup <4|8> [种子]   /dq next  /dq stop";
+        return "/dq [rework|classic] [film] <机器> <对手> [种子]   /dq rework <b|d> <机器> <对手> [种子]   /dq [rework|classic] cup <4|8> [种子]   /dq next  /dq stop";
     }
 
     @Override
@@ -55,7 +55,8 @@ public final class ArenaCommand extends CommandBase {
         int begin = rules == Rules.TACTICAL ? 0 : 1;
         String[] roster = classic ? CLASSICS : KEYS;
         if (args.length == begin + 1) {
-            String[] entries = begin > 0 ? new String[] { "random", "film", "cup", "scout" }
+            String[] entries = rules == Rules.REWORK ? new String[] { "random", "film", "cup", "scout", "b", "d" }
+                : classic ? new String[] { "random", "film", "cup", "scout" }
                 : new String[] { "random", "rework", "classic", "film", "cup", "scout", "next", "bracket", "stop" };
             String[] options = Arrays.copyOf(roster, roster.length + entries.length);
             System.arraycopy(entries, 0, options, roster.length, entries.length);
@@ -65,8 +66,15 @@ public final class ArenaCommand extends CommandBase {
         if (args[begin].equalsIgnoreCase("cup") && args.length == begin + 2) {
             return getListOfStringsMatchingLastWord(args, classic ? new String[] { "4" } : new String[] { "4", "8" });
         }
-        if (args[begin].equalsIgnoreCase("film") || args[begin].equalsIgnoreCase("scout")) begin++;
+        if (args[begin].equalsIgnoreCase("film") || args[begin].equalsIgnoreCase("scout")
+                || rules == Rules.REWORK && course(args[begin]) != null) begin++;
         if (args.length == begin + 1 || args.length == begin + 2) return getListOfStringsMatchingLastWord(args, roster);
+        return null;
+    }
+
+    private static TrialCourse.Mode course(String key) {
+        if ("b".equalsIgnoreCase(key)) return TrialCourse.Mode.BOUNCE;
+        if ("d".equalsIgnoreCase(key)) return TrialCourse.Mode.EXCHANGE;
         return null;
     }
 
@@ -115,9 +123,10 @@ public final class ArenaCommand extends CommandBase {
             return;
         }
         boolean film = args.length > 0 && args[0].equalsIgnoreCase("film");
-        if (film) args = Arrays.copyOfRange(args, 1, args.length);
+        TrialCourse.Mode trial = rules == Rules.REWORK && args.length > 0 ? course(args[0]) : null;
+        if (film || trial != null) args = Arrays.copyOfRange(args, 1, args.length);
         Machine left, right;
-        if (args.length == 1 && args[0].equalsIgnoreCase("random")) {
+        if (trial == null && args.length == 1 && args[0].equalsIgnoreCase("random")) {
             Machine[] roster = rules.roster();
             int first = random.nextInt(roster.length);
             left = roster[first];
@@ -132,16 +141,20 @@ public final class ArenaCommand extends CommandBase {
             }
         }
         int seed = args.length == 3 ? parseInt(sender, args[2]) : random.nextInt(1000000);
-        start(player, left, right, seed, rules, film, null);
+        if (trial != null && !TrialCourse.supports(left, right)) {
+            throw new CommandException("B/D 走位试验支持锤与激光机、切割机与电弧炉。");
+        }
+        start(player, left, right, seed, rules, film, null, trial);
     }
 
     private void startCup(EntityPlayerMP player, Tournament cup) {
-        start(player, cup.gold(), cup.blue(), cup.matchSeed(), cup.rules, true, cup);
+        start(player, cup.gold(), cup.blue(), cup.matchSeed(), cup.rules, true, cup, null);
     }
 
-    private void start(EntityPlayerMP player, Machine a, Machine b, int seed, Rules rules, boolean film, Tournament cup) {
+    private void start(EntityPlayerMP player, Machine a, Machine b, int seed, Rules rules, boolean film, Tournament cup,
+                       TrialCourse.Mode trial) {
         UUID id = player.getUniqueID();
-        Match match = new Match(player, a, b, seed, rules, film, cup);
+        Match match = new Match(player, a, b, seed, rules, film, cup, trial);
         match.spawn();
         // Commit only after both entities exist. A blocked floor can be retried with /dq next.
         Match previous = matches.put(id, match);
@@ -225,10 +238,11 @@ public final class ArenaCommand extends CommandBase {
         final double x, z;
         final int y;
 
-        Match(EntityPlayerMP player, Machine a, Machine b, int seed, Rules rules, boolean film, Tournament cup) {
+        Match(EntityPlayerMP player, Machine a, Machine b, int seed, Rules rules, boolean film, Tournament cup,
+                       TrialCourse.Mode trial) {
             this.owner = player;
             this.world = player.worldObj;
-            this.duel = new Duel(a, b, seed, rules);
+            this.duel = new Duel(a, b, seed, rules, trial);
             float view = MathHelper.wrapAngleTo180_float(player.rotationYaw);
             double yaw = Math.toRadians(view);
             double distance = duel.radius + 5;
