@@ -1,0 +1,7 @@
+unit,mode,selection,seeds,cases,contactWithin60,zoneTicks20,zoneTicks60,normalHits60,rivalNormalHits60,loss60,done60
+laser,BOUNCE,asPlayed,25,50,19,617,1701,138,44,1429,2061
+laser,BOUNCE,straight,25,50,34,579,1850,137,48,1442,2105
+laser,BOUNCE,opposite,25,50,42,562,1857,138,50,1285,2130
+cutter,EXCHANGE,asPlayed,25,50,4,570,1234,140,38,2723,2264
+cutter,EXCHANGE,straight,25,50,2,558,1169,128,38,2804,2120
+cutter,EXCHANGE,opposite,25,50,4,527,1076,114,34,2727,1942

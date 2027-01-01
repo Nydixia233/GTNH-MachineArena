@@ -1,0 +1,7 @@
+unit,mode,swapSeeds,swapSameTo60,swapSamePositions,swapSameHp,firstSeedFirstPosDiff,firstSeedFirstHpDiff,halfTurns,halfTurnMatch,flipStarts,flipSamePos,flipSameHp
+hammer,DEFAULT,25,25,1,0,216,16,50,50,50,50,50
+hammer,BOUNCE,25,25,0,0,313,16,50,50,50,50,50
+hammer,EXCHANGE,25,2,0,0,5,16,50,50,50,50,50
+cutter,DEFAULT,25,0,0,0,0,18,50,50,0,,
+cutter,BOUNCE,25,0,0,0,24,32,50,50,50,0,0
+cutter,EXCHANGE,25,0,0,0,12,30,50,50,50,0,0
