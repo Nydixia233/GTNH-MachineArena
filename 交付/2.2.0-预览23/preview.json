@@ -1,0 +1,36 @@
+{
+  "version": "2.2.0-preview.23",
+  "commit": "615962fb290caf769e952a662b06f6665b67395e",
+  "jar": "GTNH-MachineArena-2.2.0-preview.23.jar",
+  "sha256": "df6eac1b72cd935c7024d29043c969effa2465a6326e78478ecfb7c3225de57f",
+  "environment": "GTNH 2.9.3",
+  "rules": "REWORK",
+  "camera": "FOLLOW",
+  "review": 93,
+  "cases": [
+    {
+      "batch": "Clash23",
+      "case": "H23",
+      "seed": 467,
+      "gold": "hammer",
+      "blue": "laser",
+      "mode": "normal",
+      "frames": 5152,
+      "video": "467-金锤蓝激光.mp4",
+      "plan_sha256": "ac0f4904b7e970cee31f3fdff7d8ed4da795a4340756066ecc494dfda2db8aab",
+      "export_sha256": "a8c1040768c28aa90fdc3105d093e7d1a7cdcf318c850df778a477a5ceb80b0b"
+    },
+    {
+      "batch": "Clash23",
+      "case": "L23",
+      "seed": 467,
+      "gold": "laser",
+      "blue": "hammer",
+      "mode": "normal",
+      "frames": 4953,
+      "video": "467-金激光蓝锤.mp4",
+      "plan_sha256": "baa4960159137bfe9c6a8f5446dcd41d0acc091e1e54183f8ae56f881dd265a9",
+      "export_sha256": "5c03116acd300eaedfa91ad73544e76647f0ecb9e1206e2966815214a13a8436"
+    }
+  ]
+}
