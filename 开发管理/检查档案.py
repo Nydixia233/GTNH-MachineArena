@@ -26,6 +26,7 @@ GOALS = DOC / "00-原始设计目标.md"
 STANDARD = DOC / "01-验收标准.md"
 PROGRESS = DOC / "02-当前开发进度.md"
 ISSUES = DOC / "03-问题与未完成项.md"
+REFACTOR = DOC / "14-全面纠偏与架构重构.md"
 REVIEW = DOC / "05-自我评审记录.md"
 CROSSWALK = DOC / "06-原文逐句核对.md"
 EVIDENCE = DOC / "07-证据索引.md"
@@ -273,7 +274,9 @@ def current_issues(goals):
     # 原始表保留交接时的统计。新版同编号覆盖当前状态，也可追加新编号。
     status = {label.split()[0]: label.split()[1] for label, _, _ in table(ISSUES, "编号与状态")}
     rows = indexed(ISSUES, "跟踪号")
-    require(rows, "03 缺新版问题跟踪表")
+    # 007 同号覆盖了历史状态，单比对问题总数无法发现它被删。
+    missing = {"007", "027", "028"} - rows.keys()
+    require(not missing, f"03 缺纠偏启动时已有的跟踪行 {sorted(missing)}")
     for number, (at, state, target, problem, evidence) in rows.items():
         require(re.fullmatch(r"\d{3,}", number) and int(number) > 0, f"{at} 编号格式错误")
         require(state in {"未达标", "未开始", "开发中", "待复验", "待审片", "已关闭", "重新打开"},
@@ -298,7 +301,16 @@ def current_issues(goals):
                     require(refs and all((path.parent / ref).resolve().is_relative_to(ROOT)
                                          and (path.parent / ref).is_file() for ref in refs), f"{at} 缺{key}文件")
         status[number] = state
-    print(f"当前问题 {len(status)} 项，已关闭 {list(status.values()).count('已关闭')} 项。")
+    plan = indexed(REFACTOR, "纠偏问题")
+    same_items("纠偏清单与当前问题", plan, status)
+    original = indexed(ISSUES, "问题")
+    for number, (at, stage, target, _) in plan.items():
+        require(stage in {"2", "3", "4", "5"}, f"{at} 复验阶段无效")
+        allowed = set(expand(original[number][1], at)) if number in original else set()
+        if number in rows:
+            allowed.add(rows[number][2])
+        require(target in allowed, f"{at} 问题 {number} 未关联验收项 {target}")
+    print(f"当前问题 {len(status)} 项，已关闭 {list(status.values()).count('已关闭')} 项，纠偏清单逐项匹配。")
 
 
 @lru_cache(maxsize=None)
