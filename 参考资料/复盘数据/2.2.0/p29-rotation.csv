@@ -1,0 +1,9 @@
+version,first,second,firstSeed,bothOrders,samePosition,sameHp,sameEnd,sameResult,firstSeedPositionDifference,firstSeedHpDifference
+28,cutter,arc,15,50,50,50,50,50,-1,-1
+28,laser,hammer,467,50,50,50,50,50,-1,-1
+28,cryo,mixer,79,50,50,50,50,50,-1,-1
+28,wire,centrifuge,156,50,3,14,15,36,427,1480
+29,cutter,arc,15,50,50,50,50,50,-1,-1
+29,laser,hammer,467,50,50,50,50,50,-1,-1
+29,cryo,mixer,79,50,50,50,50,50,-1,-1
+29,wire,centrifuge,156,50,50,50,50,50,-1,-1
