@@ -59,6 +59,12 @@ final class Movement extends MotionState {
         if (dodge > 0) dodge--;
         if (guard > 0) guard--;
         if (self.kit != null) self.kit.maneuver.stopIfDue(this, tick, self.stun > 0 || self.bound > 0);
+        if (self.net != null) {
+            dodge = 0;
+            vx = vz = kickX = kickZ = 0;
+            if (pilot.coordinated) pilot.commit(self, enemy, tick, false);
+            return;
+        }
         if (self.stun > 0) {
             dodge = 0;
             vx = vz = 0;

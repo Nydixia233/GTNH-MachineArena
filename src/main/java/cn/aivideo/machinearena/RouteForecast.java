@@ -270,11 +270,12 @@ final class RouteForecast {
             if (p.finished >= 0 || tick - p.visibleAt() < self.kind.tactic.reaction) continue;
             int age = tick + step - 1 - p.fired;
             if (age <= 0 || age > p.duration) continue;
+            if (p.shape == GRID) {
+                if (GridHold.catches(p, me)) cost += 8;
+                continue;
+            }
             if (p.shape.period == 0 ? age != p.duration : (age - 1) % p.shape.period != 0) continue;
             switch (p.shape) {
-                case GRID:
-                    if (touchesGrid(p, me)) cost += 8;
-                    break;
                 case VORTEX:
                     if (distance(me, them.x, them.z) <= p.radius) cost += 5;
                     break;

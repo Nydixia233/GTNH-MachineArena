@@ -171,7 +171,10 @@ final class BodyContact {
         double dx = b.x - a.x, dz = b.z - a.z;
         double distance = Math.sqrt(square(dx, dz));
         double nx = dx / distance, nz = dz / distance;
-        if (bounce) {
+        if (a.anchored || b.anchored) {
+            if (!a.anchored) reflect(a, -nx, -nz, landing ? 0.2 : 0);
+            if (!b.anchored) reflect(b, nx, nz, landing ? 0.2 : 0);
+        } else if (bounce) {
             reflect(a, -nx, -nz, landing ? 0.2 : 0);
             reflect(b, nx, nz, landing ? 0.2 : 0);
         } else {

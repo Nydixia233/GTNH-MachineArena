@@ -8,6 +8,7 @@ class MotionState extends Footprint {
     static final double DRAG = 0.72;
     final double limit, arenaRadius;
     double height;
+    boolean anchored;
     ContactPath path;
     double prevX, prevZ, prevFaceX, prevFaceZ;
     double vx, vz, kickX, kickZ;

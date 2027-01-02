@@ -19,10 +19,13 @@ final class FieldEffects {
     static void draw(MachineEntity actor, MachineEntity other, Projectile shot, float partial,
                      double age, double time, Vec3 base) {
         double remaining = shot.duration - age;
+        if (shot.holding()) remaining = Math.max(6, remaining);
+        else if (shot.shape == AttackShape.GRID && shot.finished >= 0) return;
         if (remaining <= 0 || actor.value(MachineEntity.RESULT) != 0) return;
         double fade = smooth((age + 2.7) / 6) * smooth(remaining / 6);
         double pulse = 1 - smooth(((age + shot.shape.period - 1) % shot.shape.period) / 5.5);
         if (shot.shape == AttackShape.GRID) {
+            if (shot.holding()) pulse = 1 - smooth(((time - shot.caughtAt) % shot.shape.period) / 5.5);
             CableEffects.grid(actor, other, shot, partial, time, fade, pulse);
             return;
         }

@@ -88,8 +88,8 @@ final class BattleHud {
             int half = wing + gap;
             int center = Math.max(left + half, Math.min(width / 2, right - half));
             int top = compact ? 20 : 8;
-            bar(a, center - half, top, wing, true, now);
-            bar(b, center + gap, top, wing, false, other);
+            bar(a, b, center - half, top, wing, true, now);
+            bar(b, a, center + gap, top, wing, false, other);
             clock(center, end < 0 ? tick : end, compact, a);
             if (a.filmLength() > 0 && result == 0) filmClock(a, center, compact);
             if (result != 0) {
@@ -137,7 +137,7 @@ final class BattleHud {
         centered(phase, center, 33, warning ? 0xFFFFBD80 : MUTED);
     }
 
-    private static void bar(MachineEntity actor, int x, int y, int w, boolean left, float now) {
+    private static void bar(MachineEntity actor, MachineEntity rival, int x, int y, int w, boolean left, float now) {
         Machine type = actor.kind();
         int hp = actor.value(HP);
         int color = left ? GOLD : BLUE;
@@ -164,7 +164,7 @@ final class BattleHud {
         if (actor.value(RESULT) == 0 && now >= 0) attackGauge(actor, lo, hi, y + 23, left, color);
         skill(actor, lo, hi, y + 26, left, now, defeated ? MUTED : accent);
         if (now >= 0 && actor.value(RESULT) == 0) {
-            indicators(actor, x + 5, y + 40, w - 10, left, now, accent);
+            indicators(actor, rival, x + 5, y + 40, w - 10, left, now, accent);
         }
     }
 
@@ -281,6 +281,8 @@ final class BattleHud {
 
     private static String reworkPhase(MachineEntity actor, Projectile shot, float now) {
         int remaining = shot.fired + (int) shot.duration - actor.value(TIME);
+        if (shot.holding()) return "通电中";
+        if (shot.shape == AttackShape.GRID && shot.finished >= 0) return null;
         if (shot.shape.field()) {
             if (remaining <= 0) return null;
             String name;
@@ -348,7 +350,7 @@ final class BattleHud {
         for (int i = 1; i < 4; i++) fill(from + length * i / 4, y + 2, 1, 4, 0xA3060C13);
     }
 
-    private static void indicators(MachineEntity actor, int x, int y, int w, boolean left, float now, int accent) {
+    private static void indicators(MachineEntity actor, MachineEntity rival, int x, int y, int w, boolean left, float now, int accent) {
         int stun = actor.value(STUN);
         int chill = actor.value(CHILL);
         int breach = actor.value(BREACH);
@@ -356,6 +358,15 @@ final class BattleHud {
             + (chill > 0 ? "减速 " + seconds(chill) + " " : "")
             + (breach > 0 ? "破甲 " + seconds(breach) : "")
             + (actor.bound() > 0 ? "束缚 " + seconds(actor.bound()) : "");
+        if (actor.bound() > 0) {
+            for (Projectile grid : rival.shots()) {
+                if (!grid.holding()) continue;
+                String escape = "挣脱  攻击 " + grid.struggles + "/" + Projectile.BREAK_ATTACKS
+                    + " 或 承伤 " + grid.loss + "/" + Projectile.BREAK_LOSS;
+                tab(x, y, w, escape, 0xFFFFCB60, true);
+                return;
+            }
+        }
         int statusWidth = 0;
         if (!status.isEmpty()) {
             status = status.trim();

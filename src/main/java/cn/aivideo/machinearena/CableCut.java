@@ -20,7 +20,7 @@ final class CableCut {
             int edge = -1;
             double location = 0;
             for (Projectile grid : owner.shots) {
-                if (grid.shape != GRID || grid.cutEdge >= 0 || grid.finished >= 0
+                if (grid.shape != GRID || grid.holding() || grid.cutEdge >= 0 || grid.finished >= 0
                         || grid.fired >= tick || tick > grid.fired + grid.duration) continue;
                 for (int i = 0; i < 3; i++) {
                     double ax = postX(grid, i), az = postZ(grid, i);

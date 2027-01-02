@@ -115,13 +115,22 @@ final class CableEffects {
         Arsenal.end();
 
         double since = time - shot.contactTick;
-        if (shot.hit && shot.contactTick >= 0 && since >= 0 && since < 6) {
+        if (shot.holding() || shot.hit && shot.contactTick >= 0 && since >= 0 && since < 6) {
             double ax = mix(actor.lastTickPosX, actor.posX, partial);
             double az = mix(actor.lastTickPosZ, actor.posZ, partial);
             double floor = actor.value(MachineEntity.GROUND) - mix(actor.lastTickPosY, actor.posY, partial);
             Vec3 body = point(mix(other.lastTickPosX, other.posX, partial) - ax, floor + 2.1,
                 mix(other.lastTickPosZ, other.posZ, partial) - az);
-            discharge(posts, body, time, since, fade, shot.cutEdge);
+            if (shot.holding()) {
+                for (Vec3 post : posts) {
+                    Vec3 top = post.addVector(0, 2.4, 0);
+                    beam(top, body, 0.13, COPPER, 0.84 * fade);
+                    beam(top, body, 0.055, HOT, fade);
+                    glow(along(top, body, ((time - shot.caughtAt) % 10) / 10), 0.9, HOT, fade);
+                }
+                ring(body.addVector(0, -2, 0), other.kind().markerRadius, 0.18 + pulse * 0.25, HOT, fade);
+            }
+            if (since >= 0 && since < 6) discharge(posts, body, time, since, fade, shot.cutEdge);
         }
     }
 

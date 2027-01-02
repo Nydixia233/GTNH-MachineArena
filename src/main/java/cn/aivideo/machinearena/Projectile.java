@@ -28,6 +28,13 @@ public final class Projectile {
     public int variant, contactTick = -1;
     public int finished = -1;
     public boolean intercepted;
+    public static final int BREAK_ATTACKS = 3, BREAK_LOSS = 240;
+    public int caughtAt = -1, struggles, loss;
+
+    public boolean holding() {
+        return caughtAt >= 0 && finished < 0;
+    }
+
     boolean spentCut;
     // One byte per lead: zero means intact, 1..255 locates the contact.
     private int frayedEdges;
@@ -212,10 +219,12 @@ public final class Projectile {
             if (s.shape != AttackShape.LEGACY) {
                 out.append(',').append(s.shape.ordinal()).append(',').append((float) s.radius)
                     .append(',').append(s.variant).append(',').append(s.contactTick);
-                if (s.intercepted || s.cutEdge >= 0 || s.frayedEdges != 0) {
+                if (s.intercepted || s.cutEdge >= 0 || s.frayedEdges != 0 || s.caughtAt >= 0) {
                     out.append(',').append(s.intercepted ? 1 : 0).append(',').append(s.cutEdge)
                         .append(',').append(s.anchor).append(',').append(s.cutAt);
-                    if (s.frayedEdges != 0) out.append(',').append(s.frayedEdges);
+                    if (s.frayedEdges != 0 || s.caughtAt >= 0) out.append(',').append(s.frayedEdges);
+                    if (s.caughtAt >= 0) out.append(',').append(s.caughtAt).append(',').append(s.struggles)
+                        .append(',').append(s.loss);
                 }
             }
             out.append(';');
@@ -248,6 +257,11 @@ public final class Projectile {
                 shot.anchor = Integer.parseInt(v[18]);
                 shot.cutAt = Integer.parseInt(v[19]);
                 if (v.length >= 21) shot.frayedEdges = Integer.parseInt(v[20]);
+                if (v.length >= 24) {
+                    shot.caughtAt = Integer.parseInt(v[21]);
+                    shot.struggles = Integer.parseInt(v[22]);
+                    shot.loss = Integer.parseInt(v[23]);
+                }
             }
             result.add(shot);
         }

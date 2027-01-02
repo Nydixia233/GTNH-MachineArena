@@ -152,7 +152,7 @@ final class Avoidance {
             case WIRE:
                 if (threat.delay <= Maneuver.REEL_LEAD || shape.field()) return false;
                 for (Projectile grid : self.shots) {
-                    if (grid.shape == GRID && grid.fired < tick && grid.cutEdge < 0 && grid.finished < 0
+                    if (grid.shape == GRID && !grid.holding() && grid.fired < tick && grid.cutEdge < 0 && grid.finished < 0
                             && tick - grid.fired + Maneuver.REEL_LEAD + Maneuver.TRAVEL <= grid.duration) {
                         return evadeByTool(self, enemy, tick, threat, risk, grid);
                     }
@@ -371,7 +371,7 @@ final class Avoidance {
         }
         Projectile p = w.shot;
         switch (p.shape) {
-            case GRID: return touchesGrid(p, pose);
+            case GRID: return GridHold.catches(p, pose);
             case VORTEX: case ROTOR: return distance(pose, ox, oz) <= p.radius;
             case SLAM: case STORM: case MALLET: case ELECTRIC: case ICE:
                 return distance(pose, w.endX, w.endZ) <= p.radius;
@@ -398,7 +398,9 @@ final class Avoidance {
             z = p.z;
             endX = p.atX(p.duration);
             endZ = p.atZ(p.duration);
-            if (p.shape.period > 0) {
+            if (p.shape == GRID) {
+                delay = Math.max(1, 1 - age);
+            } else if (p.shape.period > 0) {
                 delay = age < 0 ? 1 - age : 1 + (p.shape.period - age % p.shape.period) % p.shape.period;
             } else if (p.shape.disc() || p.shape == BOLT) {
                 boolean back = p.shape == DISC_BACK;

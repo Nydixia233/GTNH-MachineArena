@@ -257,10 +257,13 @@ final class DefenseChecks {
         DefensePlan plan = d.left.motion.pilot.defense;
         DefensePlan.Path chosen = plan.paths[plan.selected];
         int forecast = chosen.direct + chosen.follow;
-        check(chosen.restricted == forced && forecast == (forced ? 49 : 0), "Missed a second pulse or grid");
-        while (d.tick < 1406) d.step();
+        // The unforced route accepts a beam to avoid the snare. The forced route
+        // takes the beam and three pulses within the forecast window.
+        check(chosen.restricted == forced && forecast == (forced ? 114 : 36), "Missed a second pulse or grid");
+        while (d.tick < 1420) d.step();
         check(HAMMER.health - d.left.hp == forecast, "Layered damage differs from projected damage");
-        check(forced ? d.left.bound == 12 && d.left.motion.dodge == 0 : d.left.bound == 0, "Wrong grid control");
+        check(forced ? d.left.net != null && d.left.net.caughtAt == 1400 && d.left.motion.dodge == 0
+            : d.left.net == null && d.left.bound == 0, "Wrong grid control");
     }
 
     private static void tooLate() {

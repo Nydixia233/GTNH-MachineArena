@@ -180,6 +180,8 @@ final class MachineAudio {
                     play(actor, "machinearena:wire.move", 0.57f, 1.39f, false);
                     break;
                 case RECALL: cue(actor, "case.brace", 0.30f); break;
+                case SNARE: cue(actor, "case.block", 0.74f); break;
+                case ESCAPE: cue(actor, "case.break", 0.78f); break;
                 case FRAY: play(actor, "machinearena:disc.hit", 0.53f, 1.53f, false); break;
                 case SEVER:
                     play(actor, "machinearena:case.break", 0.73f, 1.29f, false);

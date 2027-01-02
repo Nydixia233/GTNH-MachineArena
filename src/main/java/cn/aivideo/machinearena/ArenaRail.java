@@ -30,9 +30,14 @@ final class ArenaRail {
             double lever = (ox * nz - oz * nx) / distance;
             double bx = -lever * fz, bz = lever * fx;
             double ax = nx - bx, az = nz - bz;
+            // A tensioned net leaves only the free machine able to turn away from the rail.
+            if (body.anchored) ax = az = 0;
+            if (other.anchored) bx = bz = 0;
+            double norm = square(ax, az) + square(bx, bz);
+            if (norm < 1e-10) continue;
             double outward = body.vx * ax + body.vz * az + other.vx * bx + other.vz * bz;
             if (outward < -0.02) continue;
-            double correction = (outward + 0.02) / (square(ax, az) + square(bx, bz));
+            double correction = (outward + 0.02 * (body.anchored ? Math.sqrt(norm) : 1)) / norm;
             body.vx -= correction * ax;
             body.vz -= correction * az;
             other.vx -= correction * bx;

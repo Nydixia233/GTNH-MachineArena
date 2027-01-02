@@ -150,10 +150,12 @@ final class ReworkChecks {
         Movement from = at(d.left.motion, -10, 0), target = at(d.right.motion, 0, 0);
         AttackFactory factory = new AttackFactory(d.left, d.radius);
         Projectile network = factory.field(GRID, 0, 160, 9.2, 0, 0);
-        check(!touchesGrid(network, target), "Safe inner triangle");
+        check(!touchesGrid(network, target) && GridHold.catches(network, target), "Enclosed without touching");
         at(target, postX(network, 0), postZ(network, 0));
         check(touchesGrid(network, target), "Network vertex");
-        check(samples(network, from, target, 0, 180) == 16, "Grid pulse count");
+        check(samples(network, from, target, 0, 159) == 16, "Grid pulse count");
+        check(GRID.sample(network, from, target, 160) && !network.hit && network.finished == 160,
+            "An unlatched grid must expire without dealing damage");
         Projectile ice = factory.field(ICE, 0, 60, 5, 0, 0);
         check(samples(ice, from, target, 0, 60) == 6 && !ice.hit, "Ice followed a moving victim");
         Projectile whirl = factory.field(VORTEX, 0, 80, 8, -10, 0);
@@ -207,7 +209,7 @@ final class ReworkChecks {
         new AttackFactory(d.left, d.radius).site(SLAM, victim.motion, 28, 1, 10, 5.2, 0);
         int loss = d.left.kit.resolve(38, victim);
         victim.kit.receive(38, d.left, total, total + loss);
-        check(victim.casting == Duel.NONE && victim.stun == 16 && victim.energy() == Duel.INTERRUPT_REFUND,
+        check(victim.casting == Duel.NONE && victim.stun == 30 && victim.energy() == Duel.INTERRUPT_REFUND,
             "Hammer interrupt or refund");
         check(victim.shots.isEmpty() && victim.kit.resolve(42, d.left) == 0, "Cancelled beam still fired");
     }

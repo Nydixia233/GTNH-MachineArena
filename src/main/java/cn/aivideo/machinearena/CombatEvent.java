@@ -12,7 +12,8 @@ public final class CombatEvent {
         ABSORB("锁轴卸力", 0x9CFFE0), ARMOR("凝结冰甲", 0x80EDFF),
         SHATTER("冰甲破裂", 0xCCF7FF), REEL("断网收索", 0xFFC07A),
         RECALL("提前收盘", 0xFDCD7C), INTERCEPT("回盘拦截", 0xFFE170),
-        FRAY("钢索磨损", 0xACF5FF), SEVER("飞盘断索", 0xFF7040);
+        FRAY("钢索磨损", 0xACF5FF), SEVER("飞盘断索", 0xFF7040),
+        SNARE("电网锁定", 0xFFBD37), ESCAPE("挣脱电网", 0x8DEEFF);
 
         public final String label;
         public final int color;

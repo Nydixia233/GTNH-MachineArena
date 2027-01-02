@@ -158,10 +158,14 @@ final class ThreatForecast {
         if (jumping) predictCut(path);
         actor.reset(body, body.vx, body.vz);
         source.reset(other, jumping ? driveX : seen.vx, jumping ? driveZ : seen.vz);
-        for (int i = 0; i < count; i++) pulses.get(i).model.finished = -1;
+        for (int i = 0; i < count; i++) {
+            Projectile model = pulses.get(i).model;
+            model.finished = model.caughtAt = -1;
+        }
         marks = seen.stacks;
         Projectile pending = null;
-        int stunned = 0, boundUntil = 0, chillUntil = 0;
+        int stunned = 0, chillUntil = 0;
+        boolean snared = false;
         boolean dashCancelled = false;
         // A guard permits a basic strike before it drops. When recovery lasts
         // longer, test range at actual readiness within the forecast horizon.
@@ -179,13 +183,15 @@ final class ThreatForecast {
                 start = i;
                 path.guardStart = i;
             }
-            if (stunned > 0) {
+            if (snared) {
+                actor.vx = actor.vz = actor.kickX = actor.kickZ = 0;
+            } else if (stunned > 0) {
                 actor.vx = actor.vz = 0;
                 stunned--;
-            } else if (i < path.duration && !dashCancelled && i >= boundUntil && i >= chillUntil) {
+            } else if (i < path.duration && !dashCancelled && i >= chillUntil) {
                 actor.accelerate(path.x, path.z, path.steering);
             } else {
-                double pace = (i < boundUntil ? 0.76 : 1) * (i < chillUntil ? Pilot.CHILLED : 1);
+                double pace = (i < chillUntil ? Pilot.CHILLED : 1);
                 actor.accelerate(dx * pace, dz * pace, 0.21);
             }
             if (jumping && i < seen.windup) {
@@ -220,7 +226,10 @@ final class ThreatForecast {
             int attacks = pending != null ? 1 : count;
             for (int j = 0; j < attacks; j++) {
                 Projectile p = pending != null ? pending : pulses.get(j).model;
-                if (tick + i - p.fired > p.duration || !p.shape.sample(p, source, actor, tick + i)) continue;
+                int age = tick + i - p.fired;
+                if (age > p.duration && !p.holding()) continue;
+                if (p.shape == GRID && age > 0 && !snared && GridHold.catches(p, actor)) p.caughtAt = tick + i;
+                if (!p.shape.sample(p, source, actor, tick + i)) continue;
                 if (p.shape == SLAM && seen.casting == Duel.SPECIAL) {
                     // The opponent can still rotate our footprint on contact.
                     // Prefer spare clearance over grazing the predicted edge.
@@ -261,7 +270,7 @@ final class ThreatForecast {
                     dashCancelled = true;
                 } else if (p.shape == GRID) {
                     path.restricted = true;
-                    boundUntil = i + 12;
+                    snared = true;
                     dashCancelled |= path.move == DefensePlan.Move.DASH;
                 } else if (p.shape == ICE) {
                     path.restricted = true;
@@ -310,8 +319,8 @@ final class ThreatForecast {
             case ICE: power = 20; break;
             case VORTEX: power = 12; break;
             case GRID:
-                power = 8 + 6 * marks;
-                if (marks >= 2) armor = 0;
+                power = 24 + 6 * marks;
+                armor = 0;
                 break;
             case SWEEP:
                 power *= Math.min(1.14, 0.68 + gap() * 0.155);

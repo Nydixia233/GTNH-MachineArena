@@ -115,6 +115,10 @@ final class ReactionEffects {
                 sparks(at.addVector(0, 1.7, 0), color, 12, 2.4, smooth(age / 9));
                 ring(at, 1.3, 0.12, color, fade);
                 break;
+            case ESCAPE:
+                sparks(at.addVector(0, 1.8, 0), color, 24, 5, smooth(age / 12));
+                ring(at, radius + age * 0.24, 0.3, color, fade);
+                break;
             case SEVER:
             case INTERCEPT:
                 Vec3 hit = at.addVector(0, 2.47, 0);

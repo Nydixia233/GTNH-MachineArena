@@ -25,6 +25,8 @@ final class ReactionChecks {
         }
         crossing();
         grid();
+        hold(true);
+        hold(false);
         delivery();
         movement();
         capacitor();
@@ -199,6 +201,33 @@ final class ReactionChecks {
         check(touchesGrid(copy, discs.motion), "Remaining leads stopped conducting");
     }
 
+    private static void hold(boolean attack) {
+        Duel d = new Duel(WIRE, CENTRIFUGE, 156, Rules.REWORK);
+        Duel.Fighter victim = d.right;
+        Projectile grid = new AttackFactory(d.left, d.radius).field(GRID, 0, 160, 8.5, 0, 0);
+        locate(victim.motion, 0);
+        GridHold.catchTarget(grid, victim, 159);
+        check(grid.holding() && victim.net == grid, "Late capture missed");
+        for (int tick = 159; tick <= 179; tick++) {
+            boolean pulse = GRID.sample(grid, d.left.motion, victim.motion, tick);
+            check(pulse == ((tick - 159) % 10 == 0), "Pulse timing changed");
+            if (tick <= 161) victim.kit.lastFired = tick;
+            victim.lastHit = tick;
+            victim.damage = tick == 159 ? 239 : 0;
+            GridHold.settle(victim, d.left, tick);
+        }
+        Projectile saved = Projectile.decode(Projectile.encode(d.left.shots)).get(0);
+        check(saved.holding() && saved.struggles == 2 && saved.loss == 239, "Lost escape progress");
+        if (attack) victim.kit.lastFired = 180;
+        else {
+            victim.lastHit = 180;
+            victim.damage = 1;
+        }
+        GridHold.settle(victim, d.left, 180);
+        GridHold.catchTarget(grid, victim, 181);
+        check(grid.finished == 180 && victim.net == null && !victim.motion.anchored, "Failed escape");
+    }
+
     private static void grid() {
         Duel d = new Duel(WIRE, CENTRIFUGE, 156, Rules.REWORK);
         Duel.Fighter wire = d.left;
@@ -301,18 +330,23 @@ final class ReactionChecks {
             && distance(ice.left.motion, ice.right.motion.x, ice.right.motion.z) > field.radius,
             "Slide still exposed to next pulse");
 
-        Duel wire = preview27(WIRE, CENTRIFUGE, 160);
-        while (wire.tick < 518 && wire.endedAt < 0) wire.step();
+        // The old 160 fixture now catches the centrifuge before its return flight.
+        Duel captured = preview27(WIRE, CENTRIFUGE, 160);
+        while (captured.tick < 405) captured.step();
+        check(captured.right.net != null, "Missed the first grid contact");
+        check(captured.right.net.caughtAt == 405, "Capture tick moved");
+        Duel wire = new Duel(WIRE, CENTRIFUGE, 5, Rules.REWORK);
+        while (wire.tick < 388 && wire.endedAt < 0) wire.step();
         int hp = wire.left.hp;
-        check(wire.left.kit.maneuver.active(518), "Reel never started");
-        // The disc released at 517 turns at 529 and returns at 539. A new volley lands at 558.
-        while (wire.tick < 529 && wire.endedAt < 0) wire.step();
+        check(wire.left.kit.maneuver.active(388), "Reel never started");
+        // The live pilot reels before the return leg at 399. Another shot lands at 434.
+        while (wire.tick < 399 && wire.endedAt < 0) wire.step();
         Projectile returning = null;
         for (Projectile p : wire.right.shots) {
-            if (p.shape == DISC_BACK && p.fired == 529) returning = p;
+            if (p.shape == DISC_BACK && p.fired == 399) returning = p;
         }
-        check(returning != null && returning.duration == 10, "No return through the reel window");
-        while (wire.tick < 557 && wire.endedAt < 0) wire.step();
+        check(returning != null && returning.duration == 9, "No return through the reel window");
+        while (wire.tick < 433 && wire.endedAt < 0) wire.step();
         check(wire.left.hp == hp && !returning.hit, "Disc still struck through a predicted exit");
         wire.step();
         check(wire.left.hp < hp, "Reel should not grant immunity to the next disc");

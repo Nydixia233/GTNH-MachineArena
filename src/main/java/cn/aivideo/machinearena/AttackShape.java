@@ -60,7 +60,14 @@ public enum AttackShape {
                 if (this == BOLT) shot.travel = age - 1 + fraction;
             }
         } else {
-            if (period == 0 ? age < shot.duration : (age - 1) % period != 0) return false;
+            if (this == GRID && !shot.holding() && age >= shot.duration) {
+                shot.finished = now;
+                shot.hit = false;
+                return true;
+            }
+            if (shot.holding()) {
+                if ((now - shot.caughtAt) % period != 0) return false;
+            } else if (period == 0 ? age < shot.duration : (age - 1) % period != 0) return false;
             switch (this) {
                 case SLAM: case STORM: case MALLET: case ELECTRIC: case ICE:
                     shot.hit = distance(target, endX, endZ) <= shot.radius;
@@ -79,7 +86,7 @@ public enum AttackShape {
                     endZ = z;
                     break;
                 case GRID:
-                    shot.hit = touchesGrid(shot, target);
+                    shot.hit = shot.holding() || touchesGrid(shot, target);
                     break;
                 case BEAM: case ETCH:
                     double fraction = line(target, shot.x, shot.z, endX, endZ, shot.radius);
@@ -113,7 +120,7 @@ public enum AttackShape {
             shot.contactZ = strip.closestZ(along);
             shot.contactTick = now;
         }
-        if (period == 0 || age + period > shot.duration) shot.finished = now;
+        if (period == 0 || (this != GRID && age + period > shot.duration)) shot.finished = now;
         return true;
     }
 

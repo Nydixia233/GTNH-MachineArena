@@ -18,8 +18,8 @@ final class Rework {
     private final AttackFactory attacks;
     private final DoubleSupplier rolls;
     private int charge, strikes, decay, primed, nextRecovery;
-    private int outgoingHits, returningHits, conduction;
-    private boolean slowed, frozen, shocked, pulled, malletHit, recoiled, heavyRecoil;
+    private int outgoingHits, returningHits;
+    private boolean slowed, frozen, pulled, malletHit, recoiled, heavyRecoil;
     private int slamTicks, pinnedUntil;
     private int capacitorAt = -1, protectedCast = -1;
     int lockUntil;
@@ -209,8 +209,11 @@ final class Rework {
     private void lock(int tick, Movement target) {
         int wait = self.windup;
         if (kit == Loadout.WIRE && self.motion.cruise != null && wait == kit.windup) {
+            // Lead only the visible approach. The posts stay fixed throughout the warning.
+            Observation seen = self.motion.pilot.rival;
+            double lead = wait * 0.6;
             attacks.field(GRID, tick + wait, 160, 8.5,
-                target.x + self.motion.faceX * 3, target.z + self.motion.faceZ * 3);
+                target.x + seen.vx * lead, target.z + seen.vz * lead);
         } else if (kit == Loadout.CRYO && self.motion.cruise != null && wait == kit.windup) {
             // Freeze the patch while the nozzle is still charging. Both pilots and the
             // renderer get exactly this point, even when the pursuer changes sides.
@@ -236,7 +239,7 @@ final class Rework {
         switch (kit) {
             case CUTTER:
                 boost = Loadout.OVERDRIVE;
-                self.bound = 0;
+                if (self.net == null) self.bound = 0;
                 break;
             case CENTRIFUGE:
                 outgoingHits = returningHits = 0;
@@ -258,7 +261,6 @@ final class Rework {
                 attacks.field(VORTEX, tick, 80, attacks.reach(target, 7.6), self.motion.x, self.motion.z);
                 break;
             case WIRE:
-                conduction = 0;
                 if (self.motion.cruise == null) {
                     attacks.field(GRID, tick, 160, 8.5, target.x + self.motion.faceX * 3, target.z + self.motion.faceZ * 3);
                 }
@@ -270,7 +272,7 @@ final class Rework {
 
     int resolve(int tick, Fighter enemy) {
         int total = 0;
-        slowed = frozen = shocked = pulled = malletHit = recoiled = heavyRecoil = false;
+        slowed = frozen = pulled = malletHit = recoiled = heavyRecoil = false;
         slamTicks = 0;
         for (int index = 0; index < self.shots.size(); ) {
             Projectile shot = self.shots.get(index);
@@ -281,6 +283,7 @@ final class Rework {
                 continue;
             }
             index++;
+            if (shot.shape == GRID) GridHold.catchTarget(shot, enemy, tick);
             if (shot.shape.sample(shot, self.motion, enemy.motion, tick)) {
                 self.shotRevision++;
                 self.stats.resolve(shot);
@@ -303,8 +306,6 @@ final class Rework {
                     if (left > 0) displacement(shot.shape, enemy.kit, tick);
                     if (shot.part > 0) self.stats.skillDamage += Math.min(amount, Math.max(0, enemy.hp - total));
                     total += amount;
-                } else if (shot.shape == GRID) {
-                    conduction = 0;
                 }
                 if (!shot.hit && shot.evaded) {
                     enemy.stats.dodges++;
@@ -504,10 +505,8 @@ final class Rework {
                 if (stacks < 3) stacks++;
                 break;
             case GRID:
-                conduction++;
-                power = 8 + stacks * 6 - Math.min(4, Math.max(0, conduction - 3));
-                if (stacks >= 2 || conduction >= 4) armor = 0;
-                shocked = true;
+                power = 24 + stacks * 6;
+                armor = 0;
                 if (stacks > 0) {
                     stacks = 0;
                     passive(tick);
@@ -633,10 +632,6 @@ final class Rework {
             if (hit.pulled) self.motion.pull(attacker.motion.x, attacker.motion.z, SUCTION);
             else if (hit.heavyRecoil) self.motion.recoil(SLAM_RECOIL);
             else if (hit.recoiled) self.motion.recoil(0.045);
-        }
-        if (hit.shocked && boost == 0) {
-            self.motion.dodge = 0;
-            self.bound = 12;
         }
         boolean heated = boost > 0 || kit == Loadout.CENTRIFUGE && stacks >= 2
             || kit == Loadout.MIXER && (stacks > 0 || self.motion.guard > 0);

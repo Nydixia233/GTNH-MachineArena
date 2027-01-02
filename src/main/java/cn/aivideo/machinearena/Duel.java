@@ -174,6 +174,11 @@ public final class Duel {
             right.counter(tick, left);
         }
 
+        if (rules == Rules.REWORK) {
+            GridHold.settle(left, right, tick);
+            GridHold.settle(right, left, tick);
+        }
+
         if (tick - lastPeak > SLOW_GAP && (left.peak || right.peak)) {
             lastPeak = tick;
             slowFrame = 0;
@@ -199,6 +204,7 @@ public final class Duel {
         final Movement motion;
         final Rework kit;
         final List<Projectile> shots = new ArrayList<>();
+        Projectile net;
         CombatEvent[] events = CombatEvent.EMPTY;
 
         void signal(CombatEvent.Type type, int tick, int saved) {
@@ -277,7 +283,7 @@ public final class Duel {
             stun = Math.max(0, stun - 1);
             chill = Math.max(0, chill - 1);
             breach = Math.max(0, breach - 1);
-            bound = Math.max(0, bound - 1);
+            bound = net == null ? Math.max(0, bound - 1) : 6;
             if (kit == null) recharge(3);
             else kit.advance(tick, gap);
             // Natural charge can change the available reach on this very tick.
