@@ -24,10 +24,8 @@ final class FighterFrame {
         values[ENERGY] = fighter.energy();
         values[CAST] = fighter.attackState();
         path = null;
-        if (body.ricochet) {
-            int phase = duel.endedAt < 0 ? body.hydraulicPhase : 0;
-            values[CAST] |= Integer.MIN_VALUE | phase << 28;
-        }
+        if (body.ricochet) values[CAST] |= Integer.MIN_VALUE;
+        if (duel.endedAt < 0) values[CAST] |= body.hydraulicPhase << 28;
         if (body.path != null && body.path.count >= 2 && duel.tick >= 0) {
             Movement other = (fighter == duel.left ? duel.right : duel.left).motion;
             if (sendPath(body, other)) path = body.path;

@@ -211,8 +211,14 @@ final class ReactionChecks {
         check(gold.events.length + blue.events.length == 0, "Old spectator left stale cues");
     }
 
+    // These frame-exact recordings predate the eight shared motors. Keep the
+    // original occupied hull, RNG and pilot for those specific timelines.
+    private static Duel preview27(Machine first, Machine second, int seed) {
+        return new Duel(first, second, seed, Rules.REWORK, Duel.damageRolls(seed, Rules.REWORK), false);
+    }
+
     private static void capacitor() {
-        Duel d = new Duel(ARC, HAMMER, 475, Rules.REWORK);
+        Duel d = preview27(ARC, HAMMER, 475);
         boolean resisted = false;
         while (d.endedAt < 0 && !resisted) {
             int previousHp = d.left.hp;
@@ -230,7 +236,7 @@ final class ReactionChecks {
     }
 
     private static void escape() {
-        Duel ice = new Duel(CRYO, MIXER, 79, Rules.REWORK);
+        Duel ice = preview27(CRYO, MIXER, 79);
         // The selected cast now spends its four layers at 1827, one step after the first pulse.
         while (ice.tick < 1826 && ice.endedAt < 0) ice.step();
         int frost = ice.left.kit.stacks;
@@ -256,7 +262,7 @@ final class ReactionChecks {
             && distance(ice.left.motion, ice.right.motion.x, ice.right.motion.z) > field.radius,
             "Slide still exposed to next pulse");
 
-        Duel wire = new Duel(WIRE, CENTRIFUGE, 160, Rules.REWORK);
+        Duel wire = preview27(WIRE, CENTRIFUGE, 160);
         while (wire.tick < 518 && wire.endedAt < 0) wire.step();
         int hp = wire.left.hp;
         check(wire.left.kit.maneuver.active(518), "Reel never started");

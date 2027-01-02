@@ -23,6 +23,7 @@ public enum Tactic {
 
     /** Only observe the last completed tick, before either fighter selects an action. */
     boolean opening(Duel.Fighter self, Duel.Fighter enemy, double gap) {
+        if (self.motion.cruise != null) return self.motion.cruise.opening(gap);
         if (self.hp * 10 <= self.kind.health) return true;
         if (enemy.stun > 1 || enemy.chill > 1 || enemy.casting == Duel.SPECIAL) return true;
         if (enemy.motion.dodge > 2) return false;

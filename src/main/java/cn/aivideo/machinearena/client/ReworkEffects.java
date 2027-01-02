@@ -19,6 +19,17 @@ final class ReworkEffects {
 
     static void draw(MachineEntity actor, MachineEntity other, Projectile shot, float partial, double time, Vec3 base) {
         double age = time - shot.fired;
+        if (shot.shape == AttackShape.GRID && age < 0) {
+            CableEffects.warning(actor, shot, partial, smooth(1 + age / Loadout.WIRE.windup));
+            return;
+        }
+        if (shot.shape == AttackShape.ICE && age < 0 && shot.variant < 0) {
+            Vec3 center = position(actor, shot, 0, partial, 0.095);
+            double ready = smooth(1 - age / shot.variant);
+            ring(center, shot.radius, 0.09, actor.kind().color, 0.45 + 0.4 * ready);
+            ring(center, shot.radius * (0.25 + 0.75 * ready), 0.06, LIGHT, 0.6);
+            return;
+        }
         if (age < 0) return;
         if (shot.shape == AttackShape.SLAM) {
             HammerEffects.draw(actor, shot, partial, time);

@@ -205,7 +205,18 @@ final class Rework {
     // Only the last part of the windup fixes the aim. A stun can still cancel a warning.
     private void lock(int tick, Movement target) {
         int wait = self.windup;
-        if (kit == Loadout.HAMMER && wait == 8) {
+        if (kit == Loadout.WIRE && self.motion.cruise != null && wait == kit.windup) {
+            attacks.field(GRID, tick + wait, 160, 8.5,
+                target.x + self.motion.faceX * 3, target.z + self.motion.faceZ * 3);
+        } else if (kit == Loadout.CRYO && self.motion.cruise != null && wait == kit.windup) {
+            // Freeze the patch while the nozzle is still charging. Both pilots and the
+            // renderer get exactly this point, even when the pursuer changes sides.
+            Observation seen = self.motion.pilot.rival;
+            double lead = wait * 0.75;
+            Projectile ice = attacks.field(ICE, tick + wait, 60, 5.3,
+                target.x + seen.vx * lead, target.z + seen.vz * lead);
+            ice.variant = -wait;
+        } else if (kit == Loadout.HAMMER && wait == 8) {
             Projectile site = attacks.site(SLAM, target, tick, 1, wait, 5.2, 3.5);
             if (!self.motion.ricochet) self.motion.pull(site.atX(wait), site.atZ(wait), 2.1);
         } else if (kit == Loadout.ARC && wait == 10) {
@@ -235,15 +246,19 @@ final class Rework {
                 }
                 break;
             case CRYO:
-                attacks.field(ICE, tick, 60, 5.3, target.x + 5 * (target.x - target.prevX),
-                    target.z + 5 * (target.z - target.prevZ));
+                if (self.motion.cruise == null) {
+                    attacks.field(ICE, tick, 60, 5.3, target.x + 5 * (target.x - target.prevX),
+                        target.z + 5 * (target.z - target.prevZ));
+                }
                 break;
             case MIXER:
                 attacks.field(VORTEX, tick, 80, attacks.reach(target, 7.6), self.motion.x, self.motion.z);
                 break;
             case WIRE:
                 conduction = 0;
-                attacks.field(GRID, tick, 160, 8.5, target.x + self.motion.faceX * 3, target.z + self.motion.faceZ * 3);
+                if (self.motion.cruise == null) {
+                    attacks.field(GRID, tick, 160, 8.5, target.x + self.motion.faceX * 3, target.z + self.motion.faceZ * 3);
+                }
                 break;
             default: break;
         }
@@ -628,7 +643,8 @@ final class Rework {
             attacker.stats.interrupts++;
             self.interrupted = tick;
             if (self.released == 0) charge = INTERRUPT_REFUND * UNIT;
-            if (self.shots.removeIf(shot -> shot.shape.locked() && shot.finished < 0)) self.shotRevision++;
+            if (self.shots.removeIf(shot -> shot.finished < 0 && (shot.shape.locked()
+                    || shot.shape.field() && shot.fired > tick))) self.shotRevision++;
         }
         self.casting = NONE;
         self.windup = 0;

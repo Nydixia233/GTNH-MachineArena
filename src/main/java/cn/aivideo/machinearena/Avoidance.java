@@ -40,7 +40,7 @@ final class Avoidance {
         }
         if (body.pilot.coordinated) {
             body.pilot.commit(self, enemy, tick, walkTicks > 0);
-            if (self.casting == Duel.SPECIAL) {
+            if (self.casting == Duel.SPECIAL && body.cruise == null) {
                 double factor = body.kind.kit == Loadout.LASER ? 0.18 : 0.44;
                 dx *= factor;
                 dz *= factor;
@@ -56,7 +56,7 @@ final class Avoidance {
         else if (body.guard > 0) body.accelerate(dx * 0.34, dz * 0.34, 0.32);
         else if (body.dodge > 0) body.accelerate(moveX, moveZ, 0.72);
         else if (walkTicks > 0 && self.casting != Duel.SPECIAL) body.accelerate(moveX, moveZ, 0.27);
-        else if (body.course != null) {
+        else if (body.course != null || body.cruise != null) {
             body.vx = dx;
             body.vz = dz;
         } else body.accelerate(dx, dz, 0.21);
@@ -91,7 +91,8 @@ final class Avoidance {
             Projectile p = enemy.shots.get(i);
             // Retreating pilots and a spinning mixer can read a narrowing beam a tick sooner.
             boolean early = p.shape == ETCH && (self.kind.tactic == Tactic.KITE || self.kind.kit == Loadout.MIXER);
-            if (p.finished >= 0 || tick - p.fired < (early ? reaction - 1 : reaction)) continue;
+            int visible = body.cruise == null ? p.fired : p.visibleAt();
+            if (p.finished >= 0 || tick - visible < (early ? reaction - 1 : reaction)) continue;
             if (count == windows.size()) windows.add(new Window());
             if (windows.get(count).predict(p, body, enemy.motion, tick)) count++;
         }
@@ -121,7 +122,7 @@ final class Avoidance {
         boolean canWalk = primary.delay >= 4 || primary.shot.shape.field();
         if (primary.shot.shape == SLAM && kit.guardTicks > 0) canWalk = false;
         double speed = self.kind.speed * (self.chill > 0 ? Pilot.CHILLED : 1) * (self.bound > 0 ? 0.76 : 1);
-        if (body.course == null && canWalk && escape(enemy.motion, dx, dz, speed, risk, false)) {
+        if (body.course == null && body.cruise == null && canWalk && escape(enemy.motion, dx, dz, speed, risk, false)) {
             walkTicks = Math.min(primary.delay, 6);
             return;
         }
@@ -146,12 +147,12 @@ final class Avoidance {
             case CUTTER:
                 if (self.kit.stacks < 2 || threat.delay <= Maneuver.CUT_LEAD
                         || (shape != STORM && shape != SLAM && shape != ETCH && shape != GRID)) return false;
-                if (body.course != null && body.course.committedBlade(self)) return false;
+                if ((body.course != null || body.cruise != null) && TrialCourse.committedBlade(self)) return false;
                 return evadeByTool(self, enemy, tick, threat, risk, null);
             case WIRE:
                 if (threat.delay <= Maneuver.REEL_LEAD || shape.field()) return false;
                 for (Projectile grid : self.shots) {
-                    if (grid.shape == GRID && grid.cutEdge < 0 && grid.finished < 0
+                    if (grid.shape == GRID && grid.fired < tick && grid.cutEdge < 0 && grid.finished < 0
                             && tick - grid.fired + Maneuver.REEL_LEAD + Maneuver.TRAVEL <= grid.duration) {
                         return evadeByTool(self, enemy, tick, threat, risk, grid);
                     }
@@ -395,7 +396,7 @@ final class Avoidance {
             endX = p.atX(p.duration);
             endZ = p.atZ(p.duration);
             if (p.shape.period > 0) {
-                delay = 1 + (p.shape.period - age % p.shape.period) % p.shape.period;
+                delay = age < 0 ? 1 - age : 1 + (p.shape.period - age % p.shape.period) % p.shape.period;
             } else if (p.shape.disc() || p.shape == BOLT) {
                 boolean back = p.shape == DISC_BACK;
                 double vx = back ? (owner.x - x) / p.duration : p.dx;

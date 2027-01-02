@@ -30,18 +30,31 @@ final class CableEffects {
         }
     }
 
-    static void grid(MachineEntity actor, MachineEntity other, Projectile shot, float partial, double time,
-                     double fade, double pulse) {
+    private static Vec3[] feet(MachineEntity actor, Projectile shot, float partial) {
         double ax = mix(actor.lastTickPosX, actor.posX, partial);
         double az = mix(actor.lastTickPosZ, actor.posZ, partial);
         double floor = actor.value(MachineEntity.GROUND) - mix(actor.lastTickPosY, actor.posY, partial);
         Vec3[] posts = new Vec3[3];
         for (int i = 0; i < 3; i++) {
             double x = AttackShape.postX(shot, i), z = AttackShape.postZ(shot, i);
-            Vec3 foot = point(actor.worldX(x, z) - ax, floor + 0.12, actor.worldZ(x, z) - az);
-            posts[i] = foot;
-            post(foot, fade, pulse);
+            posts[i] = point(actor.worldX(x, z) - ax, floor + 0.12, actor.worldZ(x, z) - az);
         }
+        return posts;
+    }
+
+    static void warning(MachineEntity actor, Projectile shot, float partial, double ready) {
+        Vec3[] posts = feet(actor, shot, partial);
+        for (int i = 0; i < 3; i++) {
+            Vec3 a = posts[i], b = posts[(i + 1) % 3];
+            ring(a, 0.38 + 0.18 * ready, 0.07, HOT, 0.85);
+            stroke(a, b, 0.045, 0.045, COPPER, 0.32 + ready * 0.45);
+        }
+    }
+
+    static void grid(MachineEntity actor, MachineEntity other, Projectile shot, float partial, double time,
+                     double fade, double pulse) {
+        Vec3[] posts = feet(actor, shot, partial);
+        for (Vec3 foot : posts) post(foot, fade, pulse);
         // A severed edge has no floor strip or current. The two loose ends retract to their posts.
         if (shot.cutEdge >= 0) {
             double loose = 0.48 * (1 - smooth((time - shot.cutAt) / 7));
@@ -93,6 +106,9 @@ final class CableEffects {
 
         double since = time - shot.contactTick;
         if (shot.hit && shot.contactTick >= 0 && since >= 0 && since < 6) {
+            double ax = mix(actor.lastTickPosX, actor.posX, partial);
+            double az = mix(actor.lastTickPosZ, actor.posZ, partial);
+            double floor = actor.value(MachineEntity.GROUND) - mix(actor.lastTickPosY, actor.posY, partial);
             Vec3 body = point(mix(other.lastTickPosX, other.posX, partial) - ax, floor + 2.1,
                 mix(other.lastTickPosZ, other.posZ, partial) - az);
             discharge(posts, body, time, since, fade, shot.cutEdge);

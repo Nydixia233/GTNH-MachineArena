@@ -10,6 +10,7 @@ import java.util.function.DoubleSupplier;
 public final class DuelChecks {
     public static void main(String[] args) {
         HullChecks.run();
+        CruiseChecks.run();
         ClashChecks.run();
         ReactionChecks.run();
         trajectories();

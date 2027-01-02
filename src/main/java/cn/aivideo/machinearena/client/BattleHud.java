@@ -382,7 +382,7 @@ final class BattleHud {
             tab(x, y, width, event.label(), 0xFF000000 | event.type.color, true);
             return;
         }
-        if (actor.ricochet()) {
+        if (actor.ricochet() || actor.hydraulicPhase() > 0) {
             Clash.Cue cue = actor.reaction();
             if (cue != Clash.Cue.NONE) {
                 int tint = actor.kind() == Machine.HAMMER ? 0xFFFFCF65 : 0xFF92F0FF;
@@ -391,7 +391,7 @@ final class BattleHud {
                 return;
             }
             int phase = actor.hydraulicPhase();
-            String label = phase == 0 ? "匀速反弹" : phase == 7 ? "液压短冲" : "蓄压中";
+            String label = phase == 0 ? "惯性巡航" : phase == 7 ? "液压短冲" : "蓄压中";
             tab(x, y, width, label, phase == 0 ? MUTED : 0xFFFFD485, phase != 0);
             return;
         }

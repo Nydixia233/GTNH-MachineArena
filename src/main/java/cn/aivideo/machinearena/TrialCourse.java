@@ -119,7 +119,7 @@ final class TrialCourse {
     }
 
     // A boosted third stroke is already using both feed marks for its lunge.
-    boolean committedBlade(Duel.Fighter self) {
+    static boolean committedBlade(Duel.Fighter self) {
         for (Projectile p : self.shots) {
             if (p.shape == AttackShape.SWEEP && p.finished < 0 && Math.abs(p.variant) == 2) return true;
         }

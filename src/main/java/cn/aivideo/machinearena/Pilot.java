@@ -56,6 +56,21 @@ final class Pilot {
     }
 
     void steer(Duel.Fighter self, Duel.Fighter enemy, double gap, int tick) {
+        if (body.cruise != null) {
+            Cruise drive = body.cruise;
+            drive.steer(tick, gap);
+            if (body.ricochet || body.hydraulicPhase > 0) {
+                // The dash keeps its locked bearing. Its weapon can still swing on approach.
+                if (coordinated) commit(self, enemy, tick, false);
+                if (body.hydraulicPhase != 7) {
+                    body.vx = drive.dx;
+                    body.vz = drive.dz;
+                }
+            } else {
+                avoidance.drive(self, enemy, tick, drive.dx, drive.dz);
+            }
+            return;
+        }
         if (body.course != null) {
             avoidance.drive(self, enemy, tick, body.course.vx(), body.course.vz());
             return;
@@ -231,7 +246,7 @@ final class Pilot {
             order = Order.REPOSITION;
         } else if (self.energy() < Duel.MAX_EU) {
             order = Order.BASIC;
-        } else if (escaping || body.dodge > 0 || body.guard > 0) {
+        } else if (escaping || body.dodge > 0 || body.guard > 0 || body.cruise != null && body.hydraulicPhase > 0) {
             order = Order.FINISH_DEFENSE;
         } else if (override == Order.SPECIAL || override == Order.BASIC && inBasicRange(self, enemy)) {
             order = override;
@@ -299,6 +314,7 @@ final class Pilot {
             }
             if (laser != null && lastPulseCanLead(self, enemy, tick)) return Order.BASIC;
         }
+        if (body.cruise != null && laser != null) return body.cruise.laserOpening(tick);
         // A fixed course has no dash, withdrawal or repositioning window to wait for.
         if (!body.ricochet && laser != null && enemy.kind.kit.melee()) return laser.opening(self, enemy, tick);
         return Order.SPECIAL;

@@ -129,7 +129,7 @@ final class AttackFactory {
     void recall(Projectile outward, int tick) {
         double x = outward.atX(outward.duration), z = outward.atZ(outward.duration);
         double distance = Math.sqrt(square(body.x - x, body.z - z));
-        int duration = Math.max(3, (int) Math.ceil(distance / 1.75));
+        int duration = recallDuration(distance);
         Projectile back = add(DISC_BACK, tick, outward.part, duration, outward.radius, outward.variant,
             x, z, body.x, body.z);
         back.roll = outward.roll;
@@ -138,6 +138,10 @@ final class AttackFactory {
             back.intercepted = true;
             back.finished = tick;
         }
+    }
+
+    static int recallDuration(double distance) {
+        return Math.max(3, (int) Math.ceil(distance / 1.75));
     }
 
     private double rail(double x, double z, double ux, double uz) {

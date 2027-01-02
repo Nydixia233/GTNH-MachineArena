@@ -45,7 +45,8 @@ public final class Duel {
     }
 
     Duel(Machine first, Machine second, long seed, Rules rules, TrialCourse.Mode mode) {
-        this(first, second, seed, rules);
+        this(first, second, seed, rules, damageRolls(seed, rules), Ricochet.applies(first, second, rules),
+            mode == null && rules == Rules.REWORK);
         if (mode != null) TrialCourse.install(this, seed, mode);
     }
 
@@ -54,19 +55,25 @@ public final class Duel {
     }
 
     Duel(Machine first, Machine second, long seed, Rules rules, DoubleSupplier rolls) {
-        this(first, second, seed, rules, rolls, Ricochet.applies(first, second, rules));
+        this(first, second, seed, rules, rolls, Ricochet.applies(first, second, rules), rules == Rules.REWORK);
     }
 
     // Directed pilot regressions replay the original steering against the same combat clock.
     Duel(Machine first, Machine second, long seed, Rules rules, DoubleSupplier rolls, boolean ricochet) {
+        this(first, second, seed, rules, rolls, ricochet, false);
+    }
+
+    private Duel(Machine first, Machine second, long seed, Rules rules, DoubleSupplier rolls,
+                 boolean ricochet, boolean cruise) {
         if (!rules.accepts(first) || !rules.accepts(second)) throw new IllegalArgumentException("规则与选机不符");
         this.rules = rules;
         radius = radius(first, second);
         // Movement has its own streams. A miss does not reroll either pilot's next waypoint.
         left = new Fighter(first, 1, rolls, new ReplayRolls(seed ^ 0x32e6da49), radius, rules);
         right = new Fighter(second, -1, rolls, new ReplayRolls(seed ^ 0x9e3779b9), radius, rules);
-        hydraulicDrive = ricochet ? new HydraulicDrive(left, right) : null;
+        hydraulicDrive = ricochet && !cruise ? new HydraulicDrive(left, right) : null;
         if (ricochet) Ricochet.launch(left, right, seed);
+        if (cruise) Cruise.install(left, right, seed);
     }
 
     private static final class ReplayRolls implements DoubleSupplier {
@@ -108,11 +115,15 @@ public final class Duel {
         double gap = Math.sqrt(Movement.square(a.x - b.x, a.z - b.z)) - clearance;
         if (hydraulicDrive != null) hydraulicDrive.prepare(tick, clearance);
         if (rules == Rules.REWORK) observePilots();
+        if (a.cruise != null) {
+            a.cruise.prepare(tick, clearance);
+            b.cruise.prepare(tick, clearance);
+        }
         boolean firstOpening = rules == Rules.CLASSIC || left.kind.tactic.opening(left, right, gap);
         boolean secondOpening = rules == Rules.CLASSIC || right.kind.tactic.opening(right, left, gap);
         left.prepare(gap, tick, firstOpening);
         right.prepare(gap, tick, secondOpening);
-        if (a.ricochet) {
+        if (hydraulicDrive != null) {
             a.pilot.commit(left, right, tick, false);
             b.pilot.commit(right, left, tick, false);
             if (a.course != null) {
@@ -129,7 +140,7 @@ public final class Duel {
             }
             if (a.path != null) {
                 BodyContact.advance(a, b, a.kind.lift(left.casting, left.windup),
-                    b.kind.lift(right.casting, right.windup), a.course != null);
+                    b.kind.lift(right.casting, right.windup), a.course != null || a.cruise != null);
             } else {
                 Movement.advance(a, b);
             }
@@ -137,6 +148,10 @@ public final class Duel {
         if (a.course != null) {
             a.course.finish(left, tick);
             b.course.finish(right, tick);
+        }
+        if (a.cruise != null) {
+            a.cruise.finish(tick);
+            b.cruise.finish(tick);
         }
         left.fire(tick, right);
         right.fire(tick, left);
@@ -271,7 +286,7 @@ public final class Duel {
             if (casting != NONE) {
                 windup--;
             } else if (!coordinated && canStart()) {
-                if (energy() == MAX_EU && !opening && held < kind.tactic.patience) waitForOpening();
+                if (energy() == MAX_EU && !opening && (held < kind.tactic.patience || motion.hydraulicPhase > 0)) waitForOpening();
                 else beginAttack(tick, energy() == MAX_EU);
             }
         }

@@ -162,11 +162,11 @@ public enum AttackShape {
     }
 
     public static double postX(Projectile grid, int i) {
-        return grid.x + grid.radius * Math.cos(grid.variant * 0.001 + i * TRIANGLE);
+        return grid.x + grid.radius * StrictMath.cos(grid.variant * 0.001 + i * TRIANGLE);
     }
 
     public static double postZ(Projectile grid, int i) {
-        return grid.z + grid.radius * Math.sin(grid.variant * 0.001 + i * TRIANGLE);
+        return grid.z + grid.radius * StrictMath.sin(grid.variant * 0.001 + i * TRIANGLE);
     }
 
     static boolean touchesGrid(Projectile grid, Footprint target) {

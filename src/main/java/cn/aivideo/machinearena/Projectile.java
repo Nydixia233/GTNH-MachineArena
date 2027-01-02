@@ -15,6 +15,12 @@ public final class Projectile {
     public boolean focused() { return shape == AttackShape.BEAM && variant == FOCUSED; }
     public boolean counter() { return shape == AttackShape.MALLET && variant == COUNTER; }
 
+    // The field's launch time stays at release. The warning is visible earlier.
+    int visibleAt() {
+        if (shape == AttackShape.GRID) return fired - Loadout.WIRE.windup;
+        return shape == AttackShape.ICE ? fired + Math.min(0, variant) : fired;
+    }
+
     public final int fired, part;
     public final double x, z, dx, dz, duration;
     public AttackShape shape = AttackShape.LEGACY;
