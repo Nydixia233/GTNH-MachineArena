@@ -8,6 +8,8 @@ import static cn.aivideo.machinearena.Duel.*;
 /** State owned by one rework fighter. Both sides resolve before controls and damage are applied. */
 final class Rework {
     static final double SLAM_RECOIL = 0.94;
+    private static final double SLAM_CENTER = 2.4;
+    private static final int CENTER_PIN = 30;
     private static final double SUCTION = 0.62;
     private static final int UNIT = 400;
     private static final int MAX_CHARGE = MAX_EU * UNIT;
@@ -17,7 +19,8 @@ final class Rework {
     private final DoubleSupplier rolls;
     private int charge, strikes, decay, primed, nextRecovery;
     private int outgoingHits, returningHits, conduction;
-    private boolean slowed, frozen, shocked, pulled, slammed, recoiled, heavyRecoil;
+    private boolean slowed, frozen, shocked, pulled, malletHit, recoiled, heavyRecoil;
+    private int slamTicks, pinnedUntil;
     private int capacitorAt = -1, protectedCast = -1;
     int lockUntil;
     private int armorUntil;
@@ -267,7 +270,8 @@ final class Rework {
 
     int resolve(int tick, Fighter enemy) {
         int total = 0;
-        slowed = frozen = shocked = pulled = slammed = recoiled = heavyRecoil = false;
+        slowed = frozen = shocked = pulled = malletHit = recoiled = heavyRecoil = false;
+        slamTicks = 0;
         for (int index = 0; index < self.shots.size(); ) {
             Projectile shot = self.shots.get(index);
             int age = tick - shot.fired;
@@ -423,6 +427,7 @@ final class Rework {
         int armor = enemy.kind.armor;
         switch (shot.shape) {
             case MALLET:
+                malletHit = true;
                 if (self.motion.ricochet) power = Ricochet.HAMMER_POWER;
                 else power *= Math.max(0.70, Math.min(1.32, 1.0 - 1.24 * drift(enemy)));
                 if (stacks > 0) {
@@ -434,7 +439,7 @@ final class Rework {
             case SLAM:
                 power = slamPower(shot, enemy.motion);
                 armor = 0;
-                slammed = true;
+                slamTicks = slamStun(shot, enemy.motion, enemy.motion.guard > 0, enemy.motion.cruise != null);
                 break;
             case SWEEP:
                 // The edge needs room to accelerate. The third cut shears even thick armor.
@@ -539,11 +544,20 @@ final class Rework {
         return target.health * (0.15 + 0.01 * marks);
     }
 
-    static double slamPower(Projectile shot, Footprint target) {
+    private static double slamOffset(Projectile shot, Footprint target) {
         double dx = shot.atX(shot.duration) - target.x;
         double dz = shot.atZ(shot.duration) - target.z;
-        double distance = Math.max(0, Math.sqrt(Movement.square(dx, dz)) - 2.4);
-        distance = Math.min(shot.radius, distance * shot.radius / (shot.radius + target.kind.depth * 0.5 - 2.4));
+        return Math.max(0, Math.sqrt(Movement.square(dx, dz)) - SLAM_CENTER);
+    }
+
+    static int slamStun(Projectile shot, Footprint target, boolean guarded, boolean cruise) {
+        if (guarded) return 8;
+        return cruise && slamOffset(shot, target) == 0 ? CENTER_PIN : 16;
+    }
+
+    static double slamPower(Projectile shot, Footprint target) {
+        double distance = slamOffset(shot, target);
+        distance = Math.min(shot.radius, distance * shot.radius / (shot.radius + target.kind.depth * 0.5 - SLAM_CENTER));
         return target.kind.health * (0.12 - 0.067 * distance / shot.radius);
     }
 
@@ -631,14 +645,20 @@ final class Rework {
             self.chill = heated ? 2 : 10;
             if (self.casting != SPECIAL) self.stun = heated ? 2 : 5;
         }
-        if (!hit.slammed) return;
+        // One follow-up can cash in a clean center hit. Resolve it before releasing the target.
+        if (hit.malletHit && tick < pinnedUntil) {
+            self.stun = 0;
+            pinnedUntil = 0;
+        }
+        if (hit.slamTicks == 0) return;
         if (protectedCast == self.castStart && self.casting == SPECIAL && self.released == 0 && self.hp > 0) {
             protectedCast = -1;
             self.signal(CombatEvent.Type.RESIST, tick, 0);
             return;
         }
         if (clash != null) clash.interrupt();
-        self.stun = self.motion.guard > 0 ? 8 : 16;
+        self.stun = hit.slamTicks;
+        pinnedUntil = self.stun == CENTER_PIN ? tick + CENTER_PIN : 0;
         if (self.casting == SPECIAL) {
             attacker.stats.interrupts++;
             self.interrupted = tick;

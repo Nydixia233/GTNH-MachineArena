@@ -30,6 +30,7 @@ final class CruiseChecks {
         mirroredIntercept(1);
         mirroredIntercept(-1);
         bladeWindow();
+        hammerPin();
     }
 
     private static void checkStart(Duel.Fighter fighter) {
@@ -65,6 +66,28 @@ final class CruiseChecks {
         int loss = interrupt.left.kit.resolve(20, victim);
         victim.kit.receive(20, interrupt.left, 0, loss);
         check(victim.shots.isEmpty() && victim.interrupted == 20, "Cancelled field survived its cast");
+    }
+
+    private static void hammerPin() {
+        Duel d = new Duel(LASER, HAMMER, 467, Rules.REWORK);
+        while (d.tick < 189) d.step();
+        check(d.left.stun == 30, "Clean slam did not open a follow-up");
+        int hits = d.right.stats.basicHits;
+        while (d.tick < 215) {
+            d.step();
+            check(d.left.stun > 0, "A release or near miss ended the stun");
+        }
+        d.step();
+        check(d.right.stats.basicHits == hits + 1 && d.left.stun == 0, "Follow-up did not release its target");
+
+        Footprint target = new Footprint(LASER);
+        Projectile slam = new Projectile(10, 1, 0, 0, 0, 0, 8);
+        target.x = 2.4;
+        check(Rework.slamStun(slam, target, false, true) == 30, "Center boundary");
+        check(Rework.slamStun(slam, target, true, true) == 8, "Guarded center");
+        check(Rework.slamStun(slam, target, false, false) == 16, "Archived steering");
+        target.x = Math.nextUp(target.x);
+        check(Rework.slamStun(slam, target, false, true) == 16, "Grazing contact received a pin");
     }
 
     private static void gridRotation() {

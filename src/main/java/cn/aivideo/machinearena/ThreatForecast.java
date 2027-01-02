@@ -253,7 +253,7 @@ final class ThreatForecast {
                 }
                 else actor.recoil(p.shape == SLAM ? Rework.SLAM_RECOIL : 0.045);
                 if (p.shape == SLAM) {
-                    path.stun = guarded ? 8 : 16;
+                    path.stun = Rework.slamStun(p, actor, guarded, body.cruise != null);
                     // Compare room after the same amount of recoil. A short
                     // walk ends at impact while a dash can last several ticks longer.
                     path.roomAt = Math.min(riskEnd, Math.max(i + 1, body.kind.kit.dashTicks));
