@@ -201,8 +201,7 @@ final class RouteForecast {
     private double cable() {
         double x = me.x - grid.x, z = me.z - grid.z;
         double radius = Math.sqrt(Movement.square(x, z));
-        double angle = grid.variant * 0.001;
-        double progress = x * StrictMath.cos(angle) + z * StrictMath.sin(angle);
+        double progress = x * gridX(grid, 0) + z * gridZ(grid, 0);
         double value = 0.44 * progress - 0.28 * Math.abs(radius - grid.radius - 2);
         // Reward a live segment between the casings, not crossing a dead cable.
         for (int i = 0; i < 3; i++) {

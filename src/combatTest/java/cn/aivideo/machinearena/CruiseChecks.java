@@ -26,6 +26,7 @@ final class CruiseChecks {
         check(new Duel(CUTTER, ARC, 15, Rules.TACTICAL).left.motion.cruise == null, "Historical pilot changed");
         field(CRYO, MIXER, AttackShape.ICE);
         field(WIRE, CENTRIFUGE, AttackShape.GRID);
+        gridRotation();
         mirroredIntercept(1);
         mirroredIntercept(-1);
         bladeWindow();
@@ -64,6 +65,33 @@ final class CruiseChecks {
         int loss = interrupt.left.kit.resolve(20, victim);
         victim.kit.receive(20, interrupt.left, 0, loss);
         check(victim.shots.isEmpty() && victim.interrupted == 20, "Cancelled field survived its cast");
+    }
+
+    private static void gridRotation() {
+        Duel duel = new Duel(WIRE, WIRE, 156, Rules.REWORK);
+        Movement left = duel.left.motion, right = duel.right.motion;
+        AttackFactory first = new AttackFactory(duel.left, duel.radius);
+        AttackFactory second = new AttackFactory(duel.right, duel.radius);
+        for (int step = 0; step < 32; step++) {
+            double angle = step * Math.PI / 32;
+            left.faceX = step == 16 ? 0 : StrictMath.cos(angle);
+            left.faceZ = StrictMath.sin(angle);
+            right.faceX = -left.faceX;
+            right.faceZ = -left.faceZ;
+            Projectile a = first.field(AttackShape.GRID, 20, 160, 8.5, 3, 5);
+            Projectile b = second.field(AttackShape.GRID, 20, 160, 8.5, -3, -5);
+            for (int i = 0; i < 3; i++) {
+                check(AttackShape.postX(a, i) == -AttackShape.postX(b, i)
+                    && AttackShape.postZ(a, i) == -AttackShape.postZ(b, i), "Rotated grid shifted a post");
+            }
+        }
+        Projectile saved = Projectile.decode(Projectile.encode(duel.left.shots)).get(31);
+        check(saved.variant == duel.left.shots.get(31).variant, "Reversed heading lost in replay");
+        for (int heading : new int[]{-3142, -1571, 0, 1571, 3142}) {
+            saved.variant = heading;
+            check(AttackShape.gridX(saved, 0) == StrictMath.cos(heading * 0.001)
+                && AttackShape.gridZ(saved, 0) == StrictMath.sin(heading * 0.001), "Legacy grid rotated");
+        }
     }
 
     private static void mirroredIntercept(int side) {

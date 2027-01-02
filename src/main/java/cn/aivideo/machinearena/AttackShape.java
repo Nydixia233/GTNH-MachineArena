@@ -9,6 +9,9 @@ public enum AttackShape {
 
     private static final AttackShape[] SHAPES = values();
     public static final double TRIANGLE = 2 * Math.PI / 3;
+    // Recorded angles use -3142..3142 milliradians. Keep them readable and
+    // place reversed axes in a disjoint range of the existing variant field.
+    private static final int REVERSED_GRID = 8192;
     public final int period;
 
     AttackShape() { this(0); }
@@ -161,12 +164,34 @@ public enum AttackShape {
             || line(target, x, z, x + radius * (ux * cos + uz * sin), z + radius * (uz * cos - ux * sin), 0) >= 0;
     }
 
+    // Round one common axis. Rounding two opposite headings independently
+    // puts the posts at slightly different distances from a passing casing.
+    static int gridHeading(double fx, double fz) {
+        boolean reverse = fx < 0 || fx == 0 && fz < 0;
+        double angle = reverse ? StrictMath.atan2(-fz, -fx) : StrictMath.atan2(fz, fx);
+        return (int) Math.round(angle * 1000) + (reverse ? REVERSED_GRID : 0);
+    }
+
+    static double gridX(Projectile grid, int i) {
+        if (grid.variant > REVERSED_GRID / 2) {
+            return -StrictMath.cos((grid.variant - REVERSED_GRID) * 0.001 + i * TRIANGLE);
+        }
+        return StrictMath.cos(grid.variant * 0.001 + i * TRIANGLE);
+    }
+
+    static double gridZ(Projectile grid, int i) {
+        if (grid.variant > REVERSED_GRID / 2) {
+            return -StrictMath.sin((grid.variant - REVERSED_GRID) * 0.001 + i * TRIANGLE);
+        }
+        return StrictMath.sin(grid.variant * 0.001 + i * TRIANGLE);
+    }
+
     public static double postX(Projectile grid, int i) {
-        return grid.x + grid.radius * StrictMath.cos(grid.variant * 0.001 + i * TRIANGLE);
+        return grid.x + grid.radius * gridX(grid, i);
     }
 
     public static double postZ(Projectile grid, int i) {
-        return grid.z + grid.radius * StrictMath.sin(grid.variant * 0.001 + i * TRIANGLE);
+        return grid.z + grid.radius * gridZ(grid, i);
     }
 
     static boolean touchesGrid(Projectile grid, Footprint target) {

@@ -79,7 +79,8 @@ final class AttackFactory {
             double scale = Math.min(1, (arena - radius - 0.3) / Math.max(1, Math.sqrt(square(x, z))));
             x *= scale;
             z *= scale;
-            angle = (int) Math.round(Math.atan2(body.faceZ, body.faceX) * 1000);
+            angle = body.cruise == null ? (int) Math.round(Math.atan2(body.faceZ, body.faceX) * 1000)
+                : gridHeading(body.faceX, body.faceZ);
         }
         return add(shape, tick, 1, duration, radius, angle, x, z, x, z);
     }
