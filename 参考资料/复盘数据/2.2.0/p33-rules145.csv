@@ -1,0 +1,817 @@
+variant,gold,seed,firstObserved,firstPosition,firstAttackState,firstHp,firstFields,liveEnd,liveGold,liveBlue,testEnd,testGold,testBlue,outcome
+evade,LASER,0,218,218,238,238,gold.x gold.z gold.vx gold.vz,1454,0,342,1660,52,0,reversed
+evade,HAMMER,0,143,143,156,166,gold.x gold.z gold.vx gold.vz,1466,450,0,1588,0,30,reversed
+evade,LASER,1,181,181,205,187,gold.x gold.z gold.vx gold.vz gold.dodge gold.evadeIn,1415,0,193,1552,0,192,same
+evade,HAMMER,1,121,121,143,143,blue.x blue.z blue.vx blue.vz,1516,0,237,1480,361,0,reversed
+evade,LASER,2,98,98,111,101,blue.x blue.z blue.vx blue.vz,1461,0,97,1542,0,55,same
+evade,HAMMER,2,94,94,111,121,gold.x gold.z gold.vx gold.vz,1497,0,515,1519,443,0,reversed
+evade,LASER,3,77,77,112,100,blue.x blue.z blue.vx blue.vz,1503,0,82,1553,0,633,same
+evade,HAMMER,3,76,76,111,99,gold.x gold.z gold.vx gold.vz,1418,0,445,1446,0,275,same
+evade,LASER,4,12,12,99,109,blue.x blue.z blue.vx blue.vz,1490,0,163,1620,8,0,reversed
+evade,HAMMER,4,10,10,39,35,gold.x gold.z gold.vx gold.vz,1500,0,603,1594,444,0,reversed
+evade,LASER,5,13,13,44,37,blue.x blue.z blue.vx blue.vz,1472,76,0,1426,0,459,reversed
+evade,HAMMER,5,78,78,114,123,gold.x gold.z gold.vx gold.vz,1533,0,67,1540,162,0,reversed
+evade,LASER,6,36,36,89,60,blue.x blue.z blue.vx blue.vz,1496,0,429,1529,71,0,reversed
+evade,HAMMER,6,36,36,89,60,gold.x gold.z gold.vx gold.vz,1465,0,493,1561,41,0,reversed
+evade,LASER,7,81,81,114,124,gold.x gold.z gold.vx gold.vz,1519,34,0,1470,0,583,reversed
+evade,HAMMER,7,10,10,47,34,gold.x gold.z gold.vx gold.vz,1500,0,170,1518,0,175,same
+evade,LASER,8,11,11,22,35,blue.x blue.z blue.vx blue.vz,1533,0,123,1608,60,0,reversed
+evade,HAMMER,8,13,13,24,37,gold.x gold.z gold.vx gold.vz,1524,26,0,1573,0,7,reversed
+evade,LASER,9,10,10,40,34,blue.x blue.z blue.vx blue.vz,1480,0,238,1524,34,0,reversed
+evade,HAMMER,9,15,15,44,39,gold.x gold.z gold.vx gold.vz,1475,0,74,1567,468,0,reversed
+evade,LASER,10,59,59,76,83,blue.x blue.z blue.vx blue.vz,1424,0,325,1466,0,117,same
+evade,HAMMER,10,41,41,63,63,blue.x blue.z blue.vx blue.vz,1505,0,224,1435,300,0,reversed
+evade,LASER,11,16,16,49,40,blue.x blue.z blue.vx blue.vz,1462,0,117,1533,0,104,same
+evade,HAMMER,11,14,14,45,38,gold.x gold.z gold.vx gold.vz,1560,114,0,1514,0,236,reversed
+evade,LASER,12,10,10,52,34,blue.x blue.z blue.vx blue.vz,1456,480,0,1473,133,0,same
+evade,HAMMER,12,214,214,234,218,blue.x blue.z blue.vx blue.vz blue.dodge blue.evadeIn,1471,508,0,1543,14,0,same
+evade,LASER,13,121,121,133,144,gold.x gold.z gold.vx gold.vz,1474,378,0,1527,433,0,same
+evade,HAMMER,13,198,198,230,204,blue.x blue.z blue.vx blue.vz blue.dodge blue.evadeIn,1525,0,133,1575,0,352,same
+evade,LASER,14,167,167,222,208,blue.x blue.z blue.vx blue.vz,1431,0,115,1594,0,83,same
+evade,HAMMER,14,183,183,221,207,gold.x gold.z gold.vx gold.vz,1462,0,226,1435,510,0,reversed
+evade,LASER,15,61,61,61,61,gold.x gold.z gold.vx gold.vz gold.hp gold.dodge gold.evadeIn blue.lastStrike blue.basicHits,1436,0,153,1497,0,662,same
+evade,HAMMER,15,136,136,157,157,blue.x blue.z blue.vx blue.vz,1460,0,229,1521,29,0,reversed
+evade,LASER,16,10,10,42,33,blue.x blue.z blue.vx blue.vz,1436,0,218,1517,0,89,same
+evade,HAMMER,16,10,10,42,33,gold.x gold.z gold.vx gold.vz,1499,148,0,1491,129,0,same
+evade,LASER,17,81,81,164,164,blue.x blue.z blue.vx blue.vz,1496,0,385,1490,217,0,reversed
+evade,HAMMER,17,81,81,186,186,gold.x gold.z gold.vx gold.vz,1540,0,55,1431,574,0,reversed
+evade,LASER,18,134,134,152,158,blue.x blue.z blue.vx blue.vz,1483,0,94,1570,140,0,reversed
+evade,HAMMER,18,134,134,152,158,gold.x gold.z gold.vx gold.vz,1472,302,0,1464,451,0,same
+evade,LASER,19,33,33,55,57,blue.x blue.z blue.vx blue.vz,1471,315,0,1446,0,204,reversed
+evade,HAMMER,19,17,17,40,38,gold.x gold.z gold.vx gold.vz,1490,239,0,1652,0,237,reversed
+evade,LASER,20,122,122,133,166,gold.x gold.z gold.vx gold.vz,1468,0,116,1503,137,0,reversed
+evade,HAMMER,20,122,122,155,165,blue.x blue.z blue.vx blue.vz,1455,0,575,1681,0,124,same
+evade,LASER,21,55,55,74,80,blue.x blue.z blue.vx blue.vz,1456,0,113,1485,0,90,same
+evade,HAMMER,21,52,52,66,76,gold.x gold.z gold.vx gold.vz,1503,422,0,1543,0,371,reversed
+evade,LASER,22,183,183,191,201,blue.x blue.z blue.vx blue.vz,1555,156,0,1513,0,283,reversed
+evade,HAMMER,22,197,197,213,223,gold.x gold.z gold.vx gold.vz,1507,0,93,1468,490,0,reversed
+evade,LASER,23,74,74,107,97,blue.x blue.z blue.vx blue.vz,1516,0,161,1546,0,476,same
+evade,HAMMER,23,74,74,107,97,gold.x gold.z gold.vx gold.vz,1524,0,162,1487,560,0,reversed
+evade,LASER,24,12,12,43,36,blue.x blue.z blue.vx blue.vz,1452,257,0,1535,55,0,same
+evade,HAMMER,24,16,16,43,53,gold.x gold.z gold.vx gold.vz,1469,0,192,1478,266,0,reversed
+evade,LASER,25,10,10,39,49,blue.x blue.z blue.vx blue.vz,1474,196,0,1458,0,677,reversed
+evade,HAMMER,25,13,13,49,38,gold.x gold.z gold.vx gold.vz,1483,126,0,1530,359,0,same
+evade,LASER,26,122,122,133,145,gold.x gold.z gold.vx gold.vz,1503,0,69,1485,0,122,same
+evade,HAMMER,26,122,122,133,144,blue.x blue.z blue.vx blue.vz,1500,18,0,1516,0,422,reversed
+evade,LASER,27,10,10,98,34,blue.x blue.z blue.vx blue.vz,1494,0,110,1544,0,142,same
+evade,HAMMER,27,55,55,88,98,blue.x blue.z blue.vx blue.vz,1396,444,0,1523,0,128,reversed
+evade,LASER,28,10,10,43,53,blue.x blue.z blue.vx blue.vz,1453,0,360,1669,0,164,same
+evade,HAMMER,28,163,163,170,170,gold.x gold.z gold.vx gold.vz gold.dodge gold.evadeIn,1435,351,0,1486,804,0,same
+evade,LASER,29,31,31,65,55,blue.x blue.z blue.vx blue.vz,1452,0,392,1465,0,266,same
+evade,HAMMER,29,16,16,42,39,gold.x gold.z gold.vx gold.vz,1522,28,0,1540,142,0,same
+evade,LASER,30,15,15,43,40,blue.x blue.z blue.vx blue.vz,1538,514,0,1460,0,20,reversed
+evade,HAMMER,30,14,14,42,39,gold.x gold.z gold.vx gold.vz,1489,113,0,1524,0,247,reversed
+evade,LASER,31,77,77,112,102,blue.x blue.z blue.vx blue.vz,1508,261,0,1503,35,0,same
+evade,HAMMER,31,75,75,116,126,gold.x gold.z gold.vx gold.vz,1462,0,440,1501,0,350,same
+evade,LASER,32,74,74,107,97,blue.x blue.z blue.vx blue.vz,1463,0,122,1456,0,202,same
+evade,HAMMER,32,74,74,107,117,gold.x gold.z gold.vx gold.vz,1475,251,0,1456,0,254,reversed
+evade,LASER,33,72,72,108,100,blue.x blue.z blue.vx blue.vz,1495,0,18,1433,0,543,same
+evade,HAMMER,33,78,78,95,101,gold.x gold.z gold.vx gold.vz,1463,0,238,1436,0,482,same
+evade,LASER,34,100,100,106,116,blue.x blue.z blue.vx blue.vz,1473,326,0,1566,306,0,same
+evade,HAMMER,34,11,11,49,34,gold.x gold.z gold.vx gold.vz,1492,166,0,1540,0,138,reversed
+evade,LASER,35,14,14,24,37,blue.x blue.z blue.vx blue.vz,1487,0,167,1560,91,0,reversed
+evade,HAMMER,35,10,10,20,33,gold.x gold.z gold.vx gold.vz,1442,23,0,1580,57,0,same
+evade,LASER,36,124,124,156,159,gold.x gold.z gold.vx gold.vz,1487,79,0,1476,0,881,reversed
+evade,HAMMER,36,124,124,156,159,blue.x blue.z blue.vx blue.vz,1467,0,6,1594,0,16,same
+evade,LASER,37,123,123,145,145,gold.x gold.z gold.vx gold.vz,1500,116,0,1501,0,745,reversed
+evade,HAMMER,37,122,122,132,166,blue.x blue.z blue.vx blue.vz,1490,0,160,1458,0,203,same
+evade,LASER,38,75,75,112,100,blue.x blue.z blue.vx blue.vz,1499,0,134,1485,450,0,reversed
+evade,HAMMER,38,74,74,134,103,gold.x gold.z gold.vx gold.vz,1440,0,419,1601,78,0,reversed
+evade,LASER,39,74,74,144,99,blue.x blue.z blue.vx blue.vz,1461,44,0,1532,198,0,same
+evade,HAMMER,39,63,63,94,86,gold.x gold.z gold.vx gold.vz,1513,5,0,1444,356,0,same
+evade,LASER,40,122,122,143,143,gold.x gold.z gold.vx gold.vz,1457,0,199,1514,0,237,same
+evade,HAMMER,40,122,122,155,185,blue.x blue.z blue.vx blue.vz,1529,0,4,1546,135,0,reversed
+evade,LASER,41,58,58,64,74,blue.x blue.z blue.vx blue.vz,1518,69,0,1521,0,266,reversed
+evade,HAMMER,41,61,61,68,78,gold.x gold.z gold.vx gold.vz,1541,30,0,1472,278,0,same
+evade,LASER,42,33,33,111,36,blue.x blue.z blue.vx blue.vz,1490,448,0,1591,0,94,reversed
+evade,HAMMER,42,37,37,56,62,gold.x gold.z gold.vx gold.vz,1463,0,260,1459,801,0,reversed
+evade,LASER,43,14,14,53,35,blue.x blue.z blue.vx blue.vz,1523,0,55,1500,0,676,same
+evade,HAMMER,43,15,15,51,38,gold.x gold.z gold.vx gold.vz blue.x blue.z blue.vx blue.vz,1499,53,0,1527,22,0,same
+evade,LASER,44,42,42,76,86,gold.x gold.z gold.vx gold.vz,1438,303,0,1462,231,0,same
+evade,HAMMER,44,42,42,86,86,blue.x blue.z blue.vx blue.vz,1514,0,77,1446,426,0,reversed
+evade,LASER,45,72,72,107,97,blue.x blue.z blue.vx blue.vz,1514,58,0,1584,0,167,reversed
+evade,HAMMER,45,72,72,107,97,gold.x gold.z gold.vx gold.vz,1480,0,137,1494,104,0,reversed
+evade,LASER,46,14,14,37,36,blue.x blue.z blue.vx blue.vz,1432,247,0,1463,504,0,same
+evade,HAMMER,46,15,15,41,38,gold.x gold.z gold.vx gold.vz,1543,0,107,1535,0,0,draw
+evade,LASER,47,10,10,41,34,blue.x blue.z blue.vx blue.vz,1456,0,334,1541,0,110,same
+evade,HAMMER,47,218,218,249,259,blue.x blue.z blue.vx blue.vz,1504,0,202,1505,0,116,same
+evade,LASER,48,52,52,75,85,blue.x blue.z blue.vx blue.vz,1492,144,0,1520,0,222,reversed
+evade,HAMMER,48,53,53,74,84,gold.x gold.z gold.vx gold.vz,1450,191,0,1487,514,0,same
+evade,LASER,49,58,58,62,62,blue.x blue.z blue.vx blue.vz,1461,153,0,1645,57,0,same
+evade,HAMMER,49,52,52,84,84,gold.x gold.z gold.vx gold.vz,1516,167,0,1451,121,0,same
+evade,LASER,467,80,80,107,102,blue.x blue.z blue.vx blue.vz,1499,222,0,1479,0,559,reversed
+evade,HAMMER,467,96,96,111,99,gold.x gold.z gold.vx gold.vz,1445,73,0,1557,0,63,reversed
+windup,LASER,0,369,369,429,374,blue.x blue.z blue.vx blue.vz,1454,0,342,1468,0,263,same
+windup,HAMMER,0,386,386,405,415,blue.x blue.z blue.vx blue.vz,1466,450,0,1477,291,0,same
+windup,LASER,1,171,171,218,228,blue.x blue.z blue.vx blue.vz,1415,0,193,1457,112,0,reversed
+windup,HAMMER,1,167,167,244,187,gold.x gold.z gold.vx gold.vz,1516,0,237,1534,0,93,same
+windup,LASER,2,352,352,451,461,blue.x blue.z blue.vx blue.vz,1461,0,97,1533,8,0,reversed
+windup,HAMMER,2,289,289,389,291,gold.x gold.z gold.vx gold.vz,1497,0,515,1492,0,265,same
+windup,LASER,3,171,171,245,190,blue.x blue.z blue.vx blue.vz,1503,0,82,1491,263,0,reversed
+windup,HAMMER,3,257,257,265,275,blue.x blue.z blue.vx blue.vz,1418,0,445,1422,0,427,same
+windup,LASER,4,476,476,561,561,blue.x blue.z blue.vx blue.vz,1490,0,163,1470,0,89,same
+windup,HAMMER,4,481,481,580,590,gold.x gold.z gold.vx gold.vz,1500,0,603,1513,0,192,same
+windup,LASER,5,344,344,365,365,gold.x gold.z gold.vx gold.vz,1472,76,0,1442,101,0,same
+windup,HAMMER,5,272,272,327,337,gold.x gold.z gold.vx gold.vz,1533,0,67,1513,0,96,same
+windup,LASER,6,396,396,504,504,blue.x blue.z blue.vx blue.vz,1496,0,429,1477,0,380,same
+windup,HAMMER,6,426,426,433,443,blue.x blue.z blue.vx blue.vz,1465,0,493,1554,100,0,reversed
+windup,LASER,7,206,206,272,209,blue.x blue.z blue.vx blue.vz,1519,34,0,1510,113,0,same
+windup,HAMMER,7,273,273,309,326,blue.x blue.z blue.vx blue.vz,1500,0,170,1416,0,524,same
+windup,LASER,8,364,364,371,371,gold.x gold.z gold.vx gold.vz,1533,0,123,1491,1,0,reversed
+windup,HAMMER,8,280,280,415,381,gold.x gold.z gold.vx gold.vz,1524,26,0,1453,265,0,same
+windup,LASER,9,368,368,401,411,blue.x blue.z blue.vx blue.vz,1480,0,238,1501,25,0,reversed
+windup,HAMMER,9,373,373,479,384,gold.x gold.z gold.vx gold.vz,1475,0,74,1503,115,0,reversed
+windup,LASER,10,459,459,493,503,blue.x blue.z blue.vx blue.vz,1424,0,325,1507,167,0,reversed
+windup,HAMMER,10,463,463,496,476,gold.x gold.z gold.vx gold.vz,1505,0,224,1536,0,135,same
+windup,LASER,11,180,180,225,187,blue.x blue.z blue.vx blue.vz,1462,0,117,1455,377,0,reversed
+windup,HAMMER,11,217,217,233,243,blue.x blue.z blue.vx blue.vz,1560,114,0,1507,325,0,same
+windup,LASER,12,234,234,247,257,gold.x gold.z gold.vx gold.vz,1456,480,0,1452,415,0,same
+windup,HAMMER,12,202,202,278,308,gold.x gold.z gold.vx gold.vz,1471,508,0,1544,0,251,reversed
+windup,LASER,13,258,258,281,319,gold.x gold.z gold.vx gold.vz,1474,378,0,1533,323,0,same
+windup,HAMMER,13,188,188,221,231,gold.x gold.z gold.vx gold.vz,1525,0,133,1459,242,0,reversed
+windup,LASER,14,249,249,343,353,blue.x blue.z blue.vx blue.vz,1431,0,115,1440,0,70,same
+windup,HAMMER,14,278,278,285,295,blue.x blue.z blue.vx blue.vz,1462,0,226,1458,0,215,same
+windup,LASER,15,282,282,287,297,gold.x gold.z gold.vx gold.vz,1436,0,153,1460,508,0,reversed
+windup,HAMMER,15,244,244,315,254,gold.x gold.z gold.vx gold.vz,1460,0,229,1455,0,323,same
+windup,LASER,16,274,274,307,286,gold.z blue.x blue.z blue.vx blue.vz,1436,0,218,1497,160,0,reversed
+windup,HAMMER,16,370,370,374,384,blue.x blue.z blue.vx blue.vz,1499,148,0,1523,137,0,same
+windup,LASER,17,264,264,297,307,gold.x gold.z gold.vx gold.vz,1496,0,385,1494,253,0,reversed
+windup,HAMMER,17,206,206,239,249,gold.x gold.z gold.vx gold.vz,1540,0,55,1506,114,0,reversed
+windup,LASER,18,381,381,416,426,blue.x blue.z blue.vx blue.vz,1483,0,94,1515,39,0,reversed
+windup,HAMMER,18,394,394,402,412,blue.x blue.z blue.vx blue.vz,1472,302,0,1449,0,673,reversed
+windup,LASER,19,297,297,400,400,gold.x gold.z gold.vx gold.vz,1471,315,0,1464,0,391,reversed
+windup,HAMMER,19,229,229,283,286,gold.x gold.z gold.vx gold.vz,1490,239,0,1549,0,108,reversed
+windup,LASER,20,196,196,249,208,blue.x blue.z blue.vx blue.vz,1468,0,116,1443,241,0,reversed
+windup,HAMMER,20,284,284,292,302,blue.x blue.z blue.vx blue.vz,1455,0,575,1434,0,18,same
+windup,LASER,21,258,258,291,301,blue.x blue.z blue.vx blue.vz,1456,0,113,1457,360,0,reversed
+windup,HAMMER,21,340,340,430,431,blue.x blue.z blue.vx blue.vz,1503,422,0,1426,496,0,same
+windup,LASER,22,453,453,546,512,blue.x blue.z blue.vx blue.vz,1555,156,0,1566,60,0,same
+windup,HAMMER,22,504,504,511,528,blue.x blue.z blue.vx blue.vz,1507,0,93,1447,360,0,reversed
+windup,LASER,23,426,426,524,534,blue.x blue.z blue.vx blue.vz,1516,0,161,1439,0,284,same
+windup,HAMMER,23,363,363,410,441,gold.x gold.z gold.vx gold.vz,1524,0,162,1474,162,0,reversed
+windup,LASER,24,254,254,287,297,blue.x blue.z blue.vx blue.vz,1452,257,0,1440,307,0,same
+windup,HAMMER,24,236,236,360,360,gold.x gold.z gold.vx gold.vz,1469,0,192,1471,0,135,same
+windup,LASER,25,312,312,345,355,blue.x blue.z blue.vx blue.vz,1474,196,0,1470,32,0,same
+windup,HAMMER,25,288,288,321,331,gold.x gold.z gold.vx gold.vz,1483,126,0,1525,51,0,same
+windup,LASER,26,259,259,311,321,blue.x blue.z blue.vx blue.vz,1503,0,69,1522,141,0,reversed
+windup,HAMMER,26,297,297,371,381,blue.x blue.z blue.vx blue.vz,1500,18,0,1458,0,440,reversed
+windup,LASER,27,384,384,440,450,blue.x blue.z blue.vx blue.vz,1494,0,110,1542,27,0,reversed
+windup,HAMMER,27,436,436,489,499,gold.x gold.z gold.vx gold.vz,1396,444,0,1476,157,0,same
+windup,LASER,28,335,335,343,353,gold.x gold.z gold.vx gold.vz,1453,0,360,1450,529,0,reversed
+windup,HAMMER,28,292,292,325,335,gold.x gold.z gold.vx gold.vz,1435,351,0,1484,191,0,same
+windup,LASER,29,297,297,318,328,gold.x gold.z gold.vx gold.vz,1452,0,392,1498,0,280,same
+windup,HAMMER,29,253,253,347,338,gold.x gold.z gold.vx gold.vz,1522,28,0,1517,205,0,same
+windup,LASER,30,258,258,294,311,gold.x gold.z gold.vx gold.vz,1538,514,0,1529,0,190,reversed
+windup,HAMMER,30,184,184,195,200,gold.x gold.z gold.vx gold.vz,1489,113,0,1503,101,0,same
+windup,LASER,31,294,294,327,313,blue.x blue.z blue.vx blue.vz,1508,261,0,1505,245,0,same
+windup,HAMMER,31,336,336,344,354,blue.x blue.z blue.vx blue.vz,1462,0,440,1462,0,549,same
+windup,LASER,32,250,250,313,268,blue.x blue.z blue.vx blue.vz,1463,0,122,1496,154,0,reversed
+windup,HAMMER,32,319,319,340,350,blue.x blue.z blue.vx blue.vz,1475,251,0,1509,0,332,reversed
+windup,LASER,33,363,363,479,506,blue.x blue.z blue.vx blue.vz,1495,0,18,1515,231,0,reversed
+windup,HAMMER,33,380,380,387,397,blue.x blue.z blue.vx blue.vz,1463,0,238,1457,207,0,reversed
+windup,LASER,34,216,216,223,233,gold.x gold.z gold.vx gold.vz,1473,326,0,1474,513,0,same
+windup,HAMMER,34,206,206,280,294,gold.x gold.z gold.vx gold.vz,1492,166,0,1447,340,0,same
+windup,LASER,35,278,278,342,342,blue.x blue.z blue.vx blue.vz,1487,0,167,1538,149,0,reversed
+windup,HAMMER,35,345,345,353,363,blue.x blue.z blue.vx blue.vz,1442,23,0,1472,0,323,reversed
+windup,LASER,36,317,317,403,403,blue.x blue.z blue.vx blue.vz,1487,79,0,1491,408,0,same
+windup,HAMMER,36,354,354,428,438,gold.x gold.z gold.vx gold.vz,1467,0,6,1484,0,279,same
+windup,LASER,37,184,184,249,249,blue.x blue.z blue.vx blue.vz,1500,116,0,1534,332,0,same
+windup,HAMMER,37,189,189,222,207,gold.x gold.z gold.vx gold.vz,1490,0,160,1463,0,196,same
+windup,LASER,38,294,294,349,359,blue.x blue.z blue.vx blue.vz,1499,0,134,1578,0,11,same
+windup,HAMMER,38,345,345,353,363,blue.x blue.z blue.vx blue.vz,1440,0,419,1462,0,313,same
+windup,LASER,39,355,355,481,481,gold.x gold.z gold.vx gold.vz,1461,44,0,1493,320,0,same
+windup,HAMMER,39,293,293,326,313,gold.x gold.z gold.vx gold.vz,1513,5,0,1456,338,0,same
+windup,LASER,40,164,164,238,183,blue.x blue.z blue.vx blue.vz,1457,0,199,1457,265,0,reversed
+windup,HAMMER,40,198,198,263,263,gold.x gold.z gold.vx gold.vz,1529,0,4,1498,0,343,same
+windup,LASER,41,370,370,415,429,blue.x blue.z blue.vx blue.vz,1518,69,0,1515,0,13,reversed
+windup,HAMMER,41,409,409,436,446,gold.x gold.z gold.vx gold.vz blue.x blue.z blue.vx blue.vz,1541,30,0,1554,0,165,reversed
+windup,LASER,42,255,255,382,382,gold.x gold.z gold.vx gold.vz,1490,448,0,1439,328,0,same
+windup,HAMMER,42,217,217,280,280,gold.x gold.z gold.vx gold.vz,1463,0,260,1519,0,513,same
+windup,LASER,43,370,370,433,433,blue.x blue.z blue.vx blue.vz,1523,0,55,1481,0,205,same
+windup,HAMMER,43,383,383,436,446,gold.x gold.z gold.vx gold.vz,1499,53,0,1553,29,0,same
+windup,LASER,44,235,235,243,253,gold.x gold.z gold.vx gold.vz,1438,303,0,1489,0,159,reversed
+windup,HAMMER,44,184,184,258,203,gold.x gold.z gold.vx gold.vz,1514,0,77,1465,27,0,reversed
+windup,LASER,45,404,404,479,415,blue.x blue.z blue.vx blue.vz,1514,58,0,1479,0,148,reversed
+windup,HAMMER,45,395,395,449,463,gold.x gold.z gold.vx gold.vz,1480,0,137,1421,455,0,reversed
+windup,LASER,46,274,274,290,300,gold.x gold.z gold.vx gold.vz,1432,247,0,1504,273,0,same
+windup,HAMMER,46,215,215,290,300,gold.x gold.z gold.vx gold.vz,1543,0,107,1526,0,248,same
+windup,LASER,47,173,173,217,230,blue.x blue.z blue.vx blue.vz,1456,0,334,1524,0,9,same
+windup,HAMMER,47,262,262,267,277,blue.x blue.z blue.vx blue.vz,1504,0,202,1436,0,223,same
+windup,LASER,48,229,229,260,270,gold.x gold.z gold.vx gold.vz,1492,144,0,1427,542,0,same
+windup,HAMMER,48,187,187,230,230,gold.x gold.z gold.vx gold.vz,1450,191,0,1448,249,0,same
+windup,LASER,49,295,295,358,358,blue.x blue.z blue.vx blue.vz,1461,153,0,1444,0,250,reversed
+windup,HAMMER,49,304,304,398,306,gold.x gold.z gold.vx gold.vz,1516,167,0,1431,158,0,same
+windup,LASER,467,178,178,313,187,blue.x blue.z blue.vx blue.vz,1499,222,0,1476,0,150,reversed
+windup,HAMMER,467,215,215,223,233,blue.x blue.z blue.vx blue.vz,1445,73,0,1542,0,155,reversed
+reach,LASER,0,113,185,113,123,blue.casting blue.windup blue.order,1454,0,342,1524,483,0,reversed
+reach,HAMMER,0,113,333,113,123,gold.casting gold.windup gold.order,1466,450,0,1505,0,622,reversed
+reach,LASER,1,41,78,41,62,blue.casting blue.windup blue.order,1415,0,193,1471,526,0,reversed
+reach,HAMMER,1,51,138,51,121,gold.casting gold.windup gold.order,1516,0,237,1510,0,440,same
+reach,LASER,2,41,77,41,51,blue.casting blue.windup blue.order,1461,0,97,1519,500,0,reversed
+reach,HAMMER,2,41,77,41,51,gold.casting gold.windup gold.order,1497,0,515,1503,0,294,same
+reach,LASER,3,113,235,113,123,blue.casting blue.windup blue.order,1503,0,82,1526,372,0,reversed
+reach,HAMMER,3,111,229,111,121,gold.casting gold.windup gold.order,1418,0,445,1525,0,110,same
+reach,LASER,4,57,308,57,67,blue.casting blue.windup blue.order,1490,0,163,1525,334,0,reversed
+reach,HAMMER,4,45,153,45,55,gold.casting gold.windup gold.order,1500,0,603,1541,0,69,same
+reach,LASER,5,47,330,47,57,blue.casting blue.windup blue.order,1472,76,0,1489,579,0,same
+reach,HAMMER,5,48,134,48,58,gold.casting gold.windup gold.order,1533,0,67,1586,0,468,same
+reach,LASER,6,111,271,111,121,blue.casting blue.windup blue.order,1496,0,429,1511,237,0,reversed
+reach,HAMMER,6,111,275,111,121,gold.casting gold.windup gold.order,1465,0,493,1530,0,524,same
+reach,LASER,7,71,111,71,81,blue.casting blue.windup blue.order,1519,34,0,1546,16,0,same
+reach,HAMMER,7,47,100,47,57,gold.casting gold.windup gold.order,1500,0,170,1458,0,565,same
+reach,LASER,8,62,95,62,72,blue.casting blue.windup blue.order,1533,0,123,1474,695,0,reversed
+reach,HAMMER,8,61,100,61,71,gold.casting gold.windup gold.order,1524,26,0,1505,166,0,same
+reach,LASER,9,58,94,58,68,blue.casting blue.windup blue.order,1480,0,238,1493,159,0,reversed
+reach,HAMMER,9,60,101,60,70,gold.casting gold.windup gold.order,1475,0,74,1541,0,604,same
+reach,LASER,10,31,118,31,41,blue.casting blue.windup blue.order,1424,0,325,1539,578,0,reversed
+reach,HAMMER,10,31,84,31,41,gold.casting gold.windup gold.order,1505,0,224,1558,20,0,reversed
+reach,LASER,11,67,99,67,77,blue.casting blue.windup blue.order,1462,0,117,1558,362,0,reversed
+reach,HAMMER,11,69,117,69,79,gold.casting gold.windup gold.order,1560,114,0,1425,0,254,reversed
+reach,LASER,12,63,101,63,73,blue.casting blue.windup blue.order,1456,480,0,1464,283,0,same
+reach,HAMMER,12,58,97,58,88,gold.casting gold.windup gold.order,1471,508,0,1539,0,67,reversed
+reach,LASER,13,111,251,111,121,blue.casting blue.windup blue.order,1474,378,0,1446,891,0,same
+reach,HAMMER,13,111,674,111,121,gold.casting gold.windup gold.order,1525,0,133,1538,0,386,same
+reach,LASER,14,58,108,58,68,blue.casting blue.windup blue.order,1431,0,115,1488,362,0,reversed
+reach,HAMMER,14,57,109,57,67,gold.casting gold.windup gold.order,1462,0,226,1520,0,419,same
+reach,LASER,15,51,232,51,61,blue.casting blue.windup blue.order,1436,0,153,1550,420,0,reversed
+reach,HAMMER,15,41,77,41,51,gold.casting gold.windup gold.order,1460,0,229,1460,0,479,same
+reach,LASER,16,56,91,56,66,blue.casting blue.windup blue.order,1436,0,218,1525,397,0,reversed
+reach,HAMMER,16,56,91,56,66,gold.casting gold.windup gold.order,1499,148,0,1489,0,525,reversed
+reach,LASER,17,51,104,51,61,blue.casting blue.windup blue.order,1496,0,385,1466,463,0,reversed
+reach,HAMMER,17,51,102,51,61,gold.casting gold.windup gold.order,1540,0,55,1518,0,13,same
+reach,LASER,18,47,52,47,94,blue.casting blue.windup blue.order,1483,0,94,1510,290,0,reversed
+reach,HAMMER,18,47,52,47,94,gold.casting gold.windup gold.order,1472,302,0,1449,0,582,reversed
+reach,LASER,19,112,424,112,122,blue.casting blue.windup blue.order,1471,315,0,1418,763,0,same
+reach,HAMMER,19,112,223,112,122,gold.casting gold.windup gold.order,1490,239,0,1540,0,427,reversed
+reach,LASER,20,112,224,112,122,blue.casting blue.windup blue.order,1468,0,116,1474,605,0,reversed
+reach,HAMMER,20,112,185,112,122,gold.casting gold.windup gold.order,1455,0,575,1515,0,769,same
+reach,LASER,21,23,74,23,33,blue.casting blue.windup blue.order,1456,0,113,1450,719,0,reversed
+reach,HAMMER,21,21,122,21,31,gold.casting gold.windup gold.order,1503,422,0,1538,0,731,reversed
+reach,LASER,22,113,290,113,123,blue.casting blue.windup blue.order,1555,156,0,1520,685,0,same
+reach,HAMMER,22,112,363,112,122,gold.casting gold.windup gold.order,1507,0,93,1560,0,120,same
+reach,LASER,23,37,115,37,67,blue.casting blue.windup blue.order,1516,0,161,1498,363,0,reversed
+reach,HAMMER,23,37,115,37,67,gold.casting gold.windup gold.order,1524,0,162,1515,0,198,same
+reach,LASER,24,44,81,44,54,blue.casting blue.windup blue.order,1452,257,0,1542,84,0,same
+reach,HAMMER,24,43,80,43,53,gold.casting gold.windup gold.order,1469,0,192,1533,0,312,same
+reach,LASER,25,46,100,46,56,blue.casting blue.windup blue.order,1474,196,0,1547,339,0,same
+reach,HAMMER,25,49,147,49,59,gold.casting gold.windup gold.order,1483,126,0,1470,0,148,reversed
+reach,LASER,26,112,478,112,122,blue.casting blue.windup blue.order,1503,0,69,1466,284,0,reversed
+reach,HAMMER,26,112,246,112,122,gold.casting gold.windup gold.order,1500,18,0,1488,0,112,reversed
+reach,LASER,27,45,142,45,55,blue.casting blue.windup blue.order,1494,0,110,1552,122,0,reversed
+reach,HAMMER,27,45,101,45,55,gold.casting gold.windup gold.order,1396,444,0,1517,0,103,reversed
+reach,LASER,28,43,145,43,53,blue.casting blue.windup blue.order,1453,0,360,1515,413,0,reversed
+reach,HAMMER,28,43,79,43,53,gold.casting gold.windup gold.order,1435,351,0,1517,0,347,reversed
+reach,LASER,29,99,100,99,109,blue.casting blue.windup blue.order,1452,0,392,1515,265,0,reversed
+reach,HAMMER,29,104,106,104,114,gold.casting gold.windup gold.order,1522,28,0,1523,0,118,reversed
+reach,LASER,30,65,109,65,75,blue.casting blue.windup blue.order,1538,514,0,1522,500,0,same
+reach,HAMMER,30,47,240,47,57,gold.casting gold.windup gold.order,1489,113,0,1498,0,588,reversed
+reach,LASER,31,45,118,45,55,blue.casting blue.windup blue.order,1508,261,0,1477,0,79,reversed
+reach,HAMMER,31,43,122,43,53,gold.casting gold.windup gold.order,1462,0,440,1486,0,197,same
+reach,LASER,32,36,74,36,68,blue.casting blue.windup blue.order,1463,0,122,1499,220,0,reversed
+reach,HAMMER,32,36,74,36,46,gold.casting gold.windup gold.order,1475,251,0,1513,0,439,reversed
+reach,LASER,33,20,67,20,37,blue.casting blue.windup blue.order,1495,0,18,1513,343,0,reversed
+reach,HAMMER,33,20,55,20,38,gold.casting gold.windup gold.order,1463,0,238,1526,0,469,same
+reach,LASER,34,42,77,42,52,blue.casting blue.windup blue.order,1473,326,0,1431,754,0,same
+reach,HAMMER,34,59,98,59,69,gold.casting gold.windup gold.order,1492,166,0,1502,0,509,reversed
+reach,LASER,35,71,101,71,81,blue.casting blue.windup blue.order,1487,0,167,1494,0,142,same
+reach,HAMMER,35,72,106,72,82,gold.casting gold.windup gold.order,1442,23,0,1427,0,433,reversed
+reach,LASER,36,114,175,114,124,blue.casting blue.windup blue.order,1487,79,0,1537,285,0,same
+reach,HAMMER,36,114,175,114,124,gold.casting gold.windup gold.order,1467,0,6,1549,0,194,same
+reach,LASER,37,45,52,45,78,blue.casting blue.windup blue.order,1500,116,0,1463,268,0,same
+reach,HAMMER,37,112,203,112,122,gold.casting gold.windup gold.order,1490,0,160,1433,0,594,same
+reach,LASER,38,16,63,16,26,blue.casting blue.windup blue.order,1499,0,134,1543,137,0,reversed
+reach,HAMMER,38,16,60,16,26,gold.casting gold.windup gold.order,1440,0,419,1492,0,766,same
+reach,LASER,39,44,95,44,54,blue.casting blue.windup blue.order,1461,44,0,1481,469,0,same
+reach,HAMMER,39,44,88,44,86,gold.casting gold.windup gold.order,1513,5,0,1532,0,248,reversed
+reach,LASER,40,112,321,112,122,blue.casting blue.windup blue.order,1457,0,199,1485,37,0,reversed
+reach,HAMMER,40,112,198,112,122,gold.casting gold.windup gold.order,1529,0,4,1466,0,334,same
+reach,LASER,41,41,104,41,102,blue.casting blue.windup blue.order,1518,69,0,1531,0,41,reversed
+reach,HAMMER,41,43,101,43,105,gold.casting gold.windup gold.order,1541,30,0,1568,0,113,reversed
+reach,LASER,42,111,254,111,121,blue.casting blue.windup blue.order,1490,448,0,1492,680,0,same
+reach,HAMMER,42,111,141,111,121,gold.casting gold.windup gold.order,1463,0,260,1471,0,302,same
+reach,LASER,43,85,111,85,95,blue.casting blue.windup blue.order,1523,0,55,1532,447,0,reversed
+reach,HAMMER,43,89,124,89,99,gold.casting gold.windup gold.order,1499,53,0,1498,0,256,reversed
+reach,LASER,44,32,74,32,42,blue.casting blue.windup blue.order,1438,303,0,1518,368,0,same
+reach,HAMMER,44,32,73,32,42,gold.casting gold.windup gold.order,1514,0,77,1515,0,463,same
+reach,LASER,45,14,71,14,24,blue.casting blue.windup blue.order,1514,58,0,1531,207,0,same
+reach,HAMMER,45,14,71,14,24,gold.casting gold.windup gold.order,1480,0,137,1527,0,728,same
+reach,LASER,46,112,274,112,122,blue.casting blue.windup blue.order,1432,247,0,1533,0,206,reversed
+reach,HAMMER,46,112,186,112,122,gold.casting gold.windup gold.order,1543,0,107,1529,0,282,same
+reach,LASER,47,44,166,44,54,blue.casting blue.windup blue.order,1456,0,334,1550,284,0,reversed
+reach,HAMMER,47,43,80,43,53,gold.casting gold.windup gold.order,1504,0,202,1470,0,987,same
+reach,LASER,48,32,72,32,42,blue.casting blue.windup blue.order,1492,144,0,1452,769,0,same
+reach,HAMMER,48,31,73,31,56,gold.casting gold.windup gold.order,1450,191,0,1492,0,474,reversed
+reach,LASER,49,32,182,32,42,blue.casting blue.windup blue.order,1461,153,0,1490,359,0,same
+reach,HAMMER,49,32,92,32,42,gold.casting gold.windup gold.order,1516,167,0,1476,0,544,reversed
+reach,LASER,467,114,170,114,124,blue.casting blue.windup blue.order,1499,222,0,1526,311,0,same
+reach,HAMMER,467,114,200,114,124,gold.casting gold.windup gold.order,1445,73,0,1497,0,715,reversed
+overclock,LASER,0,1213,1302,1261,1213,gold.hp,1454,0,342,1972,404,0,reversed
+overclock,HAMMER,0,1202,1428,1371,1202,blue.hp,1466,450,0,2058,0,148,reversed
+overclock,LASER,1,1218,1238,1235,1218,blue.hp blue.energy blue.stacks,1415,0,193,1939,56,0,reversed
+overclock,HAMMER,1,1219,1263,1259,1219,gold.hp gold.energy,1516,0,237,1890,0,398,same
+overclock,LASER,2,1214,1325,1324,1214,gold.hp,1461,0,97,1955,451,0,reversed
+overclock,HAMMER,2,1214,1310,1302,1214,blue.hp,1497,0,515,1931,0,407,same
+overclock,LASER,3,1213,1334,1281,1213,gold.hp,1503,0,82,2009,451,0,reversed
+overclock,HAMMER,3,1208,,1309,1208,gold.hp gold.energy gold.absorbed,1418,0,445,1934,0,273,same
+overclock,LASER,4,1210,1327,1277,1210,gold.hp blue.hp,1490,0,163,2036,123,0,reversed
+overclock,HAMMER,4,1201,1306,1246,1201,gold.hp,1500,0,603,1972,0,481,same
+overclock,LASER,5,1213,1371,1371,1213,gold.hp,1472,76,0,1926,296,0,same
+overclock,HAMMER,5,1203,1444,1328,1203,blue.hp,1533,0,67,1917,0,409,same
+overclock,LASER,6,1217,1404,1357,1217,blue.hp blue.energy,1496,0,429,1961,215,0,reversed
+overclock,HAMMER,6,1205,1308,1317,1205,gold.hp gold.energy,1465,0,493,2007,0,278,same
+overclock,LASER,7,1204,1512,1509,1204,blue.hp blue.energy,1519,34,0,1929,0,85,reversed
+overclock,HAMMER,7,1212,1335,1335,1212,blue.hp,1500,0,170,1964,0,249,same
+overclock,LASER,8,1203,1364,1319,1203,blue.hp,1533,0,123,2011,205,0,reversed
+overclock,HAMMER,8,1201,1376,1354,1201,gold.hp,1524,26,0,2116,0,66,reversed
+overclock,LASER,9,1220,1328,1323,1220,blue.hp blue.energy,1480,0,238,1997,354,0,reversed
+overclock,HAMMER,9,1207,1356,1352,1207,gold.hp gold.absorbed,1475,0,74,1945,0,285,same
+overclock,LASER,10,1205,1391,1271,1205,blue.hp blue.energy,1424,0,325,2001,151,0,reversed
+overclock,HAMMER,10,1211,1381,1338,1211,blue.hp,1505,0,224,2010,0,371,same
+overclock,LASER,11,1208,1273,1272,1208,blue.hp,1462,0,117,1986,0,81,same
+overclock,HAMMER,11,1202,1315,1273,1202,gold.hp,1560,114,0,2101,0,255,reversed
+overclock,LASER,12,1207,1445,1444,1207,blue.hp blue.energy,1456,480,0,1866,398,0,same
+overclock,HAMMER,12,1204,1327,1278,1204,gold.hp gold.energy,1471,508,0,2102,0,204,reversed
+overclock,LASER,13,1205,1424,1422,1205,gold.hp,1474,378,0,1965,290,0,same
+overclock,HAMMER,13,1204,1299,1297,1204,blue.hp,1525,0,133,1979,0,232,same
+overclock,LASER,14,1211,1280,1259,1211,blue.hp blue.energy,1431,0,115,1941,0,71,same
+overclock,HAMMER,14,1208,,1320,1208,gold.hp,1462,0,226,1916,0,418,same
+overclock,LASER,15,1214,1303,1298,1214,blue.hp blue.energy,1436,0,153,1936,238,0,reversed
+overclock,HAMMER,15,1202,1296,1295,1202,blue.hp,1460,0,229,2020,0,56,same
+overclock,LASER,16,1209,1332,1331,1209,blue.hp blue.energy,1436,0,218,2031,139,0,reversed
+overclock,HAMMER,16,1220,1440,1391,1220,blue.hp,1499,148,0,1979,0,255,reversed
+overclock,LASER,17,1218,1372,1277,1218,blue.hp blue.energy,1496,0,385,2014,52,0,reversed
+overclock,HAMMER,17,1202,1305,1263,1202,blue.hp,1540,0,55,2017,0,57,same
+overclock,LASER,18,1201,1394,1332,1201,blue.hp blue.energy,1483,0,94,1936,414,0,reversed
+overclock,HAMMER,18,1205,1455,1418,1205,blue.hp,1472,302,0,1970,0,156,reversed
+overclock,LASER,19,1221,1461,1282,1221,blue.hp blue.energy,1471,315,0,1975,240,0,same
+overclock,HAMMER,19,1211,1307,1306,1211,blue.hp,1490,239,0,1996,0,15,reversed
+overclock,LASER,20,1203,,1458,1203,gold.hp blue.hp,1468,0,116,2002,40,0,reversed
+overclock,HAMMER,20,1202,1431,1333,1202,blue.hp,1455,0,575,1926,0,407,same
+overclock,LASER,21,1207,1320,1329,1207,blue.hp blue.energy,1456,0,113,1921,334,0,reversed
+overclock,HAMMER,21,1210,1399,1276,1210,gold.hp,1503,422,0,1970,0,217,reversed
+overclock,LASER,22,1204,1388,1387,1204,blue.hp,1555,156,0,2053,223,0,same
+overclock,HAMMER,22,1211,1270,1267,1211,blue.hp,1507,0,93,2035,0,59,same
+overclock,LASER,23,1215,1278,1256,1215,blue.hp blue.energy,1516,0,161,2015,478,0,reversed
+overclock,HAMMER,23,1211,1376,1375,1211,gold.hp gold.energy,1524,0,162,2028,0,139,same
+overclock,LASER,24,1216,1283,1282,1216,blue.hp blue.energy,1452,257,0,1899,323,0,same
+overclock,HAMMER,24,1210,1283,1282,1210,gold.hp gold.energy,1469,0,192,1959,0,444,same
+overclock,LASER,25,1215,1289,1239,1215,gold.hp,1474,196,0,2012,291,0,same
+overclock,HAMMER,25,1261,1315,1304,1261,blue.hp,1483,126,0,2011,22,0,same
+overclock,LASER,26,1252,1317,1316,1252,blue.hp blue.energy blue.absorbed,1503,0,69,1933,0,71,same
+overclock,HAMMER,26,1207,1484,1443,1207,gold.hp,1500,18,0,1924,0,339,reversed
+overclock,LASER,27,1202,1366,1365,1202,blue.hp,1494,0,110,1989,189,0,reversed
+overclock,HAMMER,27,1209,1297,1258,1209,gold.hp gold.absorbed,1396,444,0,1955,0,142,reversed
+overclock,LASER,28,1222,,1453,1222,gold.hp,1453,0,360,1972,175,0,reversed
+overclock,HAMMER,28,1220,1371,1262,1220,gold.hp gold.energy,1435,351,0,1981,12,0,same
+overclock,LASER,29,1201,1436,1341,1201,blue.hp,1452,0,392,1963,80,0,reversed
+overclock,HAMMER,29,1215,1341,1270,1215,gold.hp gold.energy,1522,28,0,1999,0,335,reversed
+overclock,LASER,30,1210,1451,1328,1210,blue.hp blue.energy,1538,514,0,2013,337,0,same
+overclock,HAMMER,30,1201,,1254,1201,gold.hp,1489,113,0,2013,0,157,reversed
+overclock,LASER,31,1212,1320,1319,1212,blue.hp,1508,261,0,1985,175,0,same
+overclock,HAMMER,31,1217,1358,1353,1217,blue.hp,1462,0,440,1916,0,359,same
+overclock,LASER,32,1205,1332,1331,1205,blue.hp blue.absorbed,1463,0,122,1964,41,0,reversed
+overclock,HAMMER,32,1233,1352,1303,1233,gold.hp gold.energy,1475,251,0,1962,0,419,reversed
+overclock,LASER,33,1216,1389,1268,1216,blue.hp blue.energy,1495,0,18,1991,282,0,reversed
+overclock,HAMMER,33,1215,1359,1354,1215,blue.hp,1463,0,238,1943,0,473,same
+overclock,LASER,34,1211,1418,1322,1211,blue.hp,1473,326,0,1921,300,0,same
+overclock,HAMMER,34,1206,1381,1266,1206,gold.hp gold.energy,1492,166,0,1970,0,38,reversed
+overclock,LASER,35,1216,1359,1265,1216,blue.hp blue.energy,1487,0,167,1945,130,0,reversed
+overclock,HAMMER,35,1219,1373,1372,1219,blue.hp,1442,23,0,1923,0,241,reversed
+overclock,LASER,36,1206,1317,1313,1206,gold.hp,1487,79,0,1932,161,0,same
+overclock,HAMMER,36,1218,1300,1298,1218,blue.hp,1467,0,6,1974,0,239,same
+overclock,LASER,37,1212,1246,1233,1212,gold.hp,1500,116,0,1923,230,0,same
+overclock,HAMMER,37,1211,1260,1248,1211,gold.hp gold.energy,1490,0,160,1953,0,18,same
+overclock,LASER,38,1221,1355,1355,1221,blue.hp blue.energy,1499,0,134,2054,37,0,reversed
+overclock,HAMMER,38,1212,,1418,1212,blue.hp,1440,0,419,1980,0,260,same
+overclock,LASER,39,1236,,1325,1236,gold.hp,1461,44,0,1970,328,0,same
+overclock,HAMMER,39,1209,1253,1253,1209,gold.hp,1513,5,0,1952,0,206,reversed
+overclock,LASER,40,1205,1250,1249,1205,gold.hp blue.hp blue.energy,1457,0,199,1864,243,0,reversed
+overclock,HAMMER,40,1205,1283,1282,1205,blue.hp,1529,0,4,2038,19,0,reversed
+overclock,LASER,41,1206,1408,1280,1206,blue.hp blue.absorbed,1518,69,0,1960,434,0,same
+overclock,HAMMER,41,1211,1222,1223,1211,gold.hp gold.energy blue.hp,1541,30,0,2008,0,352,reversed
+overclock,LASER,42,1215,1449,1340,1215,blue.hp blue.energy,1490,448,0,1938,426,0,same
+overclock,HAMMER,42,1213,1295,1294,1213,gold.hp gold.energy,1463,0,260,2031,0,307,same
+overclock,LASER,43,1210,1341,1257,1210,blue.hp blue.energy blue.absorbed,1523,0,55,1968,213,0,reversed
+overclock,HAMMER,43,1206,1342,1303,1206,gold.hp gold.energy,1499,53,0,2032,0,261,reversed
+overclock,LASER,44,1205,1375,1372,1205,blue.hp,1438,303,0,1905,424,0,same
+overclock,HAMMER,44,1202,1279,1271,1202,blue.hp,1514,0,77,1962,0,60,same
+overclock,LASER,45,1202,1351,1350,1202,blue.hp,1514,58,0,2073,334,0,same
+overclock,HAMMER,45,1207,1369,1357,1207,gold.hp,1480,0,137,1934,0,221,same
+overclock,LASER,46,1215,,1274,1215,blue.hp blue.energy,1432,247,0,1964,238,0,same
+overclock,HAMMER,46,1201,,1288,1201,blue.hp,1543,0,107,2063,0,220,same
+overclock,LASER,47,1213,1250,1242,1213,gold.hp,1456,0,334,1939,280,0,reversed
+overclock,HAMMER,47,1206,1309,1249,1206,gold.hp gold.energy,1504,0,202,1876,0,392,same
+overclock,LASER,48,1209,1341,1256,1209,gold.hp blue.hp blue.energy,1492,144,0,1971,244,0,same
+overclock,HAMMER,48,1201,1305,1304,1201,gold.hp,1450,191,0,2016,0,258,reversed
+overclock,LASER,49,1208,1260,1294,1208,gold.hp,1461,153,0,1996,92,0,same
+overclock,HAMMER,49,1201,1348,1348,1201,gold.hp,1516,167,0,1970,0,134,reversed
+overclock,LASER,467,1208,,1269,1208,blue.hp,1499,222,0,1952,113,0,same
+overclock,HAMMER,467,1211,1340,1339,1211,gold.hp gold.energy,1445,73,0,1927,0,420,reversed
+recoil,LASER,0,14,14,144,144,blue.x blue.z,1454,0,342,1506,0,27,same
+recoil,HAMMER,0,20,20,112,104,gold.x gold.z,1466,450,0,1571,0,79,reversed
+recoil,LASER,1,20,20,218,228,blue.x blue.z,1415,0,193,1464,111,0,reversed
+recoil,HAMMER,1,18,18,50,60,gold.x gold.z,1516,0,237,1408,240,0,reversed
+recoil,LASER,2,18,18,51,51,blue.x blue.z,1461,0,97,1448,0,146,same
+recoil,HAMMER,2,18,18,51,51,gold.x gold.z,1497,0,515,1474,0,91,same
+recoil,LASER,3,18,18,173,186,blue.x blue.z,1503,0,82,1499,0,97,same
+recoil,HAMMER,3,17,17,189,36,gold.x gold.z,1418,0,445,1479,0,188,same
+recoil,LASER,4,16,16,57,67,blue.x blue.z,1490,0,163,1517,41,0,reversed
+recoil,HAMMER,4,14,14,45,55,gold.x gold.z,1500,0,603,1478,188,0,reversed
+recoil,LASER,5,17,17,47,57,blue.x blue.z,1472,76,0,1444,343,0,same
+recoil,HAMMER,5,19,19,146,146,gold.x gold.z,1533,0,67,1510,0,324,same
+recoil,LASER,6,19,19,111,101,blue.x blue.z,1496,0,429,1570,226,0,reversed
+recoil,HAMMER,6,19,19,111,101,gold.x gold.z,1465,0,493,1541,44,0,reversed
+recoil,LASER,7,19,19,45,39,blue.x blue.z,1519,34,0,1422,0,485,reversed
+recoil,HAMMER,7,14,14,47,57,gold.x gold.z,1500,0,170,1455,0,302,same
+recoil,LASER,8,15,15,62,72,blue.x blue.z,1533,0,123,1444,310,0,reversed
+recoil,HAMMER,8,17,17,61,71,gold.x gold.z gold.vx gold.vz blue.z,1524,26,0,1504,19,0,same
+recoil,LASER,9,14,14,68,68,blue.x blue.z,1480,0,238,1449,0,218,same
+recoil,HAMMER,9,19,19,60,70,gold.x gold.z,1475,0,74,1461,68,0,reversed
+recoil,LASER,10,19,19,107,117,blue.x blue.z,1424,0,325,1494,0,101,same
+recoil,HAMMER,10,18,18,41,41,gold.x gold.z,1505,0,224,1504,0,147,same
+recoil,LASER,11,20,20,67,77,blue.x blue.z,1462,0,117,1469,0,45,same
+recoil,HAMMER,11,18,18,69,79,gold.x gold.z,1560,114,0,1455,0,156,reversed
+recoil,LASER,12,14,14,59,34,blue.x blue.z,1456,480,0,1539,223,0,same
+recoil,HAMMER,12,18,18,58,69,gold.x gold.z,1471,508,0,1468,101,0,same
+recoil,LASER,13,20,20,236,246,blue.x blue.z,1474,378,0,1440,752,0,same
+recoil,HAMMER,13,20,20,221,144,gold.x gold.z,1525,0,133,1517,0,9,same
+recoil,LASER,14,18,18,68,68,blue.x blue.z,1431,0,115,1456,0,93,same
+recoil,HAMMER,14,17,17,110,110,gold.x gold.z,1462,0,226,1501,0,128,same
+recoil,LASER,15,17,17,51,61,blue.x blue.z,1436,0,153,1470,0,470,same
+recoil,HAMMER,15,19,19,41,40,gold.x gold.z,1460,0,229,1470,0,51,same
+recoil,LASER,16,14,14,120,130,blue.x blue.z,1436,0,218,1502,0,0,draw
+recoil,HAMMER,16,14,14,120,130,gold.x gold.z,1499,148,0,1475,0,525,reversed
+recoil,LASER,17,19,19,51,61,blue.x blue.z,1496,0,385,1539,62,0,reversed
+recoil,HAMMER,17,19,19,51,61,gold.x gold.z,1540,0,55,1515,0,22,same
+recoil,LASER,18,14,14,47,122,blue.x blue.z,1483,0,94,1422,0,480,same
+recoil,HAMMER,18,14,14,47,122,gold.x gold.z,1472,302,0,1456,0,368,reversed
+recoil,LASER,19,16,16,182,192,blue.x blue.z,1471,315,0,1429,459,0,same
+recoil,HAMMER,19,18,18,283,286,gold.x gold.z,1490,239,0,1466,137,0,same
+recoil,LASER,20,19,19,195,208,blue.x blue.z,1468,0,116,1527,0,77,same
+recoil,HAMMER,20,20,20,143,143,gold.x gold.z,1455,0,575,1422,382,0,reversed
+recoil,LASER,21,16,16,23,33,blue.x blue.z,1456,0,113,1483,53,0,reversed
+recoil,HAMMER,21,15,15,21,31,gold.x gold.z,1503,422,0,1462,0,404,reversed
+recoil,LASER,22,19,19,312,267,blue.x blue.z,1555,156,0,1557,286,0,same
+recoil,HAMMER,22,15,15,212,137,gold.x gold.z,1507,0,93,1567,0,75,same
+recoil,LASER,23,14,14,44,57,blue.x blue.z,1516,0,161,1451,0,98,same
+recoil,HAMMER,23,14,14,44,57,gold.x gold.z,1524,0,162,1432,361,0,reversed
+recoil,LASER,24,16,16,110,127,blue.x blue.z,1452,257,0,1466,0,295,reversed
+recoil,HAMMER,24,20,20,119,119,gold.x gold.z,1469,0,192,1470,0,247,same
+recoil,LASER,25,14,14,46,35,blue.x blue.z,1474,196,0,1446,0,107,reversed
+recoil,HAMMER,25,17,17,49,59,gold.x gold.z gold.vx gold.vz blue.z,1483,126,0,1449,0,273,reversed
+recoil,LASER,26,20,20,210,41,blue.x blue.z,1503,0,69,1449,0,177,same
+recoil,HAMMER,26,19,19,392,207,gold.x gold.z,1500,18,0,1468,0,555,reversed
+recoil,LASER,27,14,14,110,34,blue.x blue.z,1494,0,110,1468,0,194,same
+recoil,HAMMER,27,19,19,45,55,gold.x gold.z,1396,444,0,1465,267,0,same
+recoil,LASER,28,14,14,85,96,blue.x blue.z,1453,0,360,1511,0,233,same
+recoil,HAMMER,28,17,17,110,105,gold.x gold.z,1435,351,0,1489,51,0,same
+recoil,LASER,29,14,14,99,109,blue.x blue.z,1452,0,392,1465,0,244,same
+recoil,HAMMER,29,19,19,101,111,gold.x gold.z,1522,28,0,1466,167,0,same
+recoil,LASER,30,19,19,65,75,blue.x blue.z,1538,514,0,1429,224,0,same
+recoil,HAMMER,30,18,18,47,57,gold.x gold.z gold.vx gold.vz,1489,113,0,1488,0,235,reversed
+recoil,LASER,31,19,19,45,55,blue.x blue.z,1508,261,0,1492,79,0,same
+recoil,HAMMER,31,17,17,43,53,gold.x gold.z,1462,0,440,1412,0,504,same
+recoil,LASER,32,15,15,43,56,gold.x gold.z gold.vx gold.vz blue.x blue.z,1463,0,122,1424,0,474,same
+recoil,HAMMER,32,14,14,43,46,gold.x gold.z,1475,251,0,1467,0,132,reversed
+recoil,LASER,33,16,16,112,122,blue.x blue.z,1495,0,18,1546,63,0,reversed
+recoil,HAMMER,33,17,17,112,122,gold.x gold.z,1463,0,238,1518,157,0,reversed
+recoil,LASER,34,18,18,42,37,blue.x blue.z,1473,326,0,1565,280,0,same
+recoil,HAMMER,34,15,15,59,69,gold.x gold.z gold.vx gold.vz blue.x,1492,166,0,1498,0,408,reversed
+recoil,LASER,35,18,18,114,124,blue.x blue.z,1487,0,167,1498,20,0,reversed
+recoil,HAMMER,35,14,14,72,82,gold.x gold.z,1442,23,0,1468,0,294,reversed
+recoil,LASER,36,16,16,113,98,blue.x blue.z,1487,79,0,1470,0,131,reversed
+recoil,HAMMER,36,16,16,113,98,gold.x gold.z,1467,0,6,1472,208,0,reversed
+recoil,LASER,37,15,15,45,78,blue.x blue.z,1500,116,0,1448,262,0,same
+recoil,HAMMER,37,16,16,188,187,gold.x gold.z,1490,0,160,1464,0,285,same
+recoil,LASER,38,14,14,56,56,blue.x blue.z,1499,0,134,1463,0,456,same
+recoil,HAMMER,38,17,17,26,26,gold.x gold.z,1440,0,419,1473,0,34,same
+recoil,LASER,39,14,14,44,54,blue.x blue.z,1461,44,0,1410,512,0,same
+recoil,HAMMER,39,19,19,44,55,gold.x gold.z,1513,5,0,1505,0,626,reversed
+recoil,LASER,40,16,16,238,258,blue.x blue.z,1457,0,199,1499,0,68,same
+recoil,HAMMER,40,18,18,155,185,gold.x gold.z,1529,0,4,1445,0,98,same
+recoil,LASER,41,17,17,48,61,blue.x blue.z,1518,69,0,1501,56,0,same
+recoil,HAMMER,41,20,20,43,118,gold.x gold.z,1541,30,0,1511,176,0,same
+recoil,LASER,42,16,16,131,79,blue.x blue.z,1490,448,0,1434,373,0,same
+recoil,HAMMER,42,20,20,215,83,gold.x gold.z,1463,0,260,1442,0,483,same
+recoil,LASER,43,16,16,85,95,blue.x blue.z,1523,0,55,1529,474,0,reversed
+recoil,HAMMER,43,19,19,134,144,gold.x gold.z,1499,53,0,1500,151,0,same
+recoil,LASER,44,15,15,86,104,blue.x blue.z,1438,303,0,1452,643,0,same
+recoil,HAMMER,44,14,14,76,100,gold.x gold.z,1514,0,77,1426,0,519,same
+recoil,LASER,45,14,14,108,97,blue.x blue.z,1514,58,0,1526,601,0,same
+recoil,HAMMER,45,14,14,108,97,gold.x gold.z,1480,0,137,1526,0,601,same
+recoil,LASER,46,17,17,206,162,blue.x blue.z,1432,247,0,1422,550,0,same
+recoil,HAMMER,46,19,19,111,121,gold.x gold.z,1543,0,107,1469,306,0,reversed
+recoil,LASER,47,14,14,43,53,blue.x blue.z,1456,0,334,1473,0,205,same
+recoil,HAMMER,47,19,19,43,53,gold.x gold.z,1504,0,202,1518,0,124,same
+recoil,LASER,48,14,14,85,111,blue.x blue.z,1492,144,0,1399,360,0,same
+recoil,HAMMER,48,15,15,31,42,gold.x gold.z,1450,191,0,1479,89,0,same
+recoil,LASER,49,20,20,62,62,blue.x blue.z,1461,153,0,1498,0,21,reversed
+recoil,HAMMER,49,14,14,156,160,gold.x gold.z,1516,167,0,1441,0,444,reversed
+recoil,LASER,467,20,20,146,81,blue.x blue.z,1499,222,0,1462,0,336,reversed
+recoil,HAMMER,467,17,17,214,37,gold.x gold.z,1445,73,0,1474,0,146,reversed
+interval,LASER,0,8,43,22,35,gold.recovery,1454,0,342,1677,0,104,same
+interval,HAMMER,0,14,62,28,41,blue.recovery,1466,450,0,1653,236,0,same
+interval,LASER,1,14,41,27,40,gold.recovery,1415,0,193,1626,0,186,same
+interval,HAMMER,1,12,47,25,38,blue.recovery,1516,0,237,1635,0,124,same
+interval,LASER,2,12,34,25,38,gold.recovery,1461,0,97,1592,0,332,same
+interval,HAMMER,2,12,34,25,38,blue.recovery,1497,0,515,1669,0,222,same
+interval,LASER,3,12,54,24,37,gold.recovery,1503,0,82,1658,0,215,same
+interval,HAMMER,3,11,50,23,36,blue.recovery,1418,0,445,1639,0,110,same
+interval,LASER,4,10,58,24,37,gold.recovery,1490,0,163,1688,0,153,same
+interval,HAMMER,4,8,37,22,35,blue.recovery,1500,0,603,1699,0,38,same
+interval,LASER,5,11,48,24,37,gold.recovery,1472,76,0,1605,0,319,reversed
+interval,HAMMER,5,13,35,26,39,blue.recovery,1533,0,67,1612,365,0,reversed
+interval,LASER,6,13,41,26,39,gold.recovery,1496,0,429,1653,0,171,same
+interval,HAMMER,6,13,41,26,39,blue.recovery,1465,0,493,1662,206,0,reversed
+interval,LASER,7,13,60,26,39,gold.recovery,1519,34,0,1585,0,412,reversed
+interval,HAMMER,7,8,33,21,34,blue.recovery,1500,0,170,1677,0,180,same
+interval,LASER,8,9,34,25,38,gold.recovery,1533,0,123,1669,0,160,same
+interval,HAMMER,8,11,34,25,38,blue.recovery,1524,26,0,1646,206,0,same
+interval,LASER,9,8,45,21,34,gold.recovery,1480,0,238,1660,0,166,same
+interval,HAMMER,9,13,50,26,39,blue.recovery,1475,0,74,1645,512,0,reversed
+interval,LASER,10,13,33,27,40,gold.recovery,1424,0,325,1674,0,274,same
+interval,HAMMER,10,12,33,26,39,blue.recovery,1505,0,224,1688,195,0,reversed
+interval,LASER,11,14,43,27,40,gold.recovery,1462,0,117,1631,125,0,reversed
+interval,HAMMER,11,12,42,25,38,blue.recovery,1560,114,0,1626,64,0,same
+interval,LASER,12,8,39,21,34,gold.recovery,1456,480,0,1608,0,338,reversed
+interval,HAMMER,12,12,97,25,38,blue.recovery,1471,508,0,1592,420,0,same
+interval,LASER,13,14,35,26,39,gold.recovery,1474,378,0,1672,0,125,reversed
+interval,HAMMER,13,14,35,26,39,blue.recovery,1525,0,133,1697,451,0,reversed
+interval,LASER,14,12,61,24,37,gold.recovery,1431,0,115,1616,0,200,same
+interval,HAMMER,14,11,38,23,36,blue.recovery,1462,0,226,1677,154,0,reversed
+interval,LASER,15,11,47,25,38,gold.recovery,1436,0,153,1690,0,135,same
+interval,HAMMER,15,13,38,27,40,blue.recovery,1460,0,229,1629,365,0,reversed
+interval,LASER,16,8,51,20,33,gold.recovery,1436,0,218,1661,0,191,same
+interval,HAMMER,16,8,51,20,33,blue.recovery,1499,148,0,1631,243,0,same
+interval,LASER,17,13,36,27,40,gold.recovery,1496,0,385,1760,68,0,reversed
+interval,HAMMER,17,13,36,27,40,blue.recovery,1540,0,55,1735,347,0,reversed
+interval,LASER,18,8,58,20,33,gold.recovery,1483,0,94,1775,0,101,same
+interval,HAMMER,18,8,58,20,33,blue.recovery,1472,302,0,1619,193,0,same
+interval,LASER,19,10,35,23,36,gold.recovery,1471,315,0,1681,0,241,reversed
+interval,HAMMER,19,12,37,25,38,blue.recovery,1490,239,0,1708,0,242,reversed
+interval,LASER,20,13,35,26,39,gold.recovery,1468,0,116,1674,0,8,same
+interval,HAMMER,20,14,42,27,40,blue.recovery,1455,0,575,1632,482,0,reversed
+interval,LASER,21,10,30,23,33,gold.recovery,1456,0,113,1691,0,211,same
+interval,HAMMER,21,9,30,22,35,blue.recovery,1503,422,0,1691,49,0,same
+interval,LASER,22,13,38,25,38,gold.recovery,1555,156,0,1646,0,593,reversed
+interval,HAMMER,22,9,36,21,34,blue.recovery,1507,0,93,1633,626,0,reversed
+interval,LASER,23,8,30,21,34,gold.recovery,1516,0,161,1748,6,0,reversed
+interval,HAMMER,23,8,30,21,34,blue.recovery,1524,0,162,1649,233,0,reversed
+interval,LASER,24,10,35,23,36,gold.recovery,1452,257,0,1589,0,589,reversed
+interval,HAMMER,24,14,44,27,40,blue.recovery,1469,0,192,1635,221,0,reversed
+interval,LASER,25,8,33,22,35,gold.recovery,1474,196,0,1705,0,35,reversed
+interval,HAMMER,25,11,36,25,38,blue.recovery,1483,126,0,1554,488,0,same
+interval,LASER,26,14,37,28,41,gold.recovery,1503,0,69,1641,0,186,same
+interval,HAMMER,26,13,67,27,40,blue.recovery,1500,18,0,1615,405,0,same
+interval,LASER,27,8,30,21,34,gold.recovery,1494,0,110,1715,0,420,same
+interval,HAMMER,27,13,35,26,39,blue.recovery,1396,444,0,1610,227,0,same
+interval,LASER,28,8,33,20,33,gold.recovery,1453,0,360,1685,0,133,same
+interval,HAMMER,28,11,36,23,36,blue.recovery,1435,351,0,1728,0,36,reversed
+interval,LASER,29,8,43,21,34,gold.recovery,1452,0,392,1659,0,18,same
+interval,HAMMER,29,13,35,26,39,blue.recovery,1522,28,0,1628,385,0,same
+interval,LASER,30,13,47,27,40,gold.recovery,1538,514,0,1623,0,226,reversed
+interval,HAMMER,30,12,48,26,39,blue.recovery,1489,113,0,1585,384,0,same
+interval,LASER,31,13,50,27,40,gold.recovery,1508,261,0,1673,0,117,reversed
+interval,HAMMER,31,11,34,25,38,blue.recovery,1462,0,440,1728,270,0,reversed
+interval,LASER,32,9,32,23,36,gold.recovery,1463,0,122,1608,0,328,same
+interval,HAMMER,32,8,31,22,35,blue.recovery,1475,251,0,1702,47,0,same
+interval,LASER,33,10,39,24,37,gold.recovery,1495,0,18,1665,0,449,same
+interval,HAMMER,33,11,56,25,38,blue.recovery,1463,0,238,1630,239,0,reversed
+interval,LASER,34,12,37,24,37,gold.recovery,1473,326,0,1651,64,0,same
+interval,HAMMER,34,9,47,21,34,blue.recovery,1492,166,0,1654,175,0,same
+interval,LASER,35,12,45,30,43,gold.recovery,1487,0,167,1570,0,788,same
+interval,HAMMER,35,8,42,29,42,blue.recovery,1442,23,0,1608,382,0,same
+interval,LASER,36,10,46,24,37,gold.recovery,1487,79,0,1743,16,0,same
+interval,HAMMER,36,10,46,24,37,blue.recovery,1467,0,6,1602,544,0,reversed
+interval,LASER,37,9,38,23,36,gold.recovery,1500,116,0,1654,0,111,reversed
+interval,HAMMER,37,10,33,24,37,blue.recovery,1490,0,160,1661,204,0,reversed
+interval,LASER,38,8,63,21,34,gold.recovery,1499,0,134,1656,0,313,same
+interval,HAMMER,38,11,33,24,37,blue.recovery,1440,0,419,1651,253,0,reversed
+interval,LASER,39,8,44,22,35,gold.recovery,1461,44,0,1659,0,298,reversed
+interval,HAMMER,39,13,47,27,40,blue.recovery,1513,5,0,1619,317,0,same
+interval,LASER,40,10,35,22,35,gold.recovery,1457,0,199,1701,87,0,reversed
+interval,HAMMER,40,12,33,24,37,blue.recovery,1529,0,4,1685,125,0,reversed
+interval,LASER,41,11,36,25,38,gold.recovery,1518,69,0,1601,0,309,reversed
+interval,HAMMER,41,14,45,28,41,blue.recovery,1541,30,0,1626,285,0,same
+interval,LASER,42,10,35,23,36,gold.recovery,1490,448,0,1693,252,0,same
+interval,HAMMER,42,14,54,27,40,blue.recovery,1463,0,260,1715,248,0,reversed
+interval,LASER,43,10,44,22,35,gold.recovery,1523,0,55,1682,0,99,same
+interval,HAMMER,43,13,52,25,38,blue.recovery,1499,53,0,1700,132,0,same
+interval,LASER,44,9,32,23,36,gold.recovery,1438,303,0,1728,0,310,reversed
+interval,HAMMER,44,8,50,22,35,blue.recovery,1514,0,77,1712,167,0,reversed
+interval,LASER,45,8,29,20,33,gold.recovery,1514,58,0,1684,0,211,reversed
+interval,HAMMER,45,8,29,20,33,blue.recovery,1480,0,137,1684,211,0,reversed
+interval,LASER,46,11,38,23,36,gold.recovery,1432,247,0,1684,9,0,same
+interval,HAMMER,46,13,40,25,38,blue.recovery,1543,0,107,1715,41,0,reversed
+interval,LASER,47,8,33,21,34,gold.recovery,1456,0,334,1760,19,0,reversed
+interval,HAMMER,47,13,38,26,39,blue.recovery,1504,0,202,1625,675,0,reversed
+interval,LASER,48,8,48,20,33,gold.recovery,1492,144,0,1682,0,96,reversed
+interval,HAMMER,48,9,50,21,34,blue.recovery,1450,191,0,1625,587,0,same
+interval,LASER,49,14,33,28,41,gold.recovery,1461,153,0,1604,0,360,reversed
+interval,HAMMER,49,8,48,22,35,blue.recovery,1516,167,0,1624,289,0,same
+interval,LASER,467,14,36,27,40,gold.recovery,1499,222,0,1665,0,246,reversed
+interval,HAMMER,467,11,33,24,37,blue.recovery,1445,73,0,1710,135,0,same
+factor,LASER,0,13,281,279,13,blue.hp,1454,0,342,1325,0,195,same
+factor,HAMMER,0,19,354,352,19,gold.hp gold.energy,1466,450,0,1266,0,387,reversed
+factor,LASER,1,19,132,126,19,blue.hp blue.energy,1415,0,193,1213,155,0,reversed
+factor,HAMMER,1,17,134,133,17,gold.hp gold.energy,1516,0,237,1237,0,88,same
+factor,LASER,2,17,263,262,17,blue.hp blue.energy,1461,0,97,1249,503,0,reversed
+factor,HAMMER,2,17,231,230,17,gold.hp gold.energy,1497,0,515,1279,509,0,reversed
+factor,LASER,3,17,160,156,17,blue.hp blue.energy,1503,0,82,1329,108,0,reversed
+factor,HAMMER,3,16,954,676,16,gold.hp gold.energy,1418,0,445,1237,0,352,same
+factor,LASER,4,15,376,375,15,blue.hp,1490,0,163,1260,0,316,same
+factor,HAMMER,4,13,398,397,13,gold.hp,1500,0,603,1310,82,0,reversed
+factor,LASER,5,16,976,313,16,blue.hp blue.energy,1472,76,0,1214,557,0,same
+factor,HAMMER,5,18,207,206,18,gold.hp gold.energy,1533,0,67,1262,391,0,reversed
+factor,LASER,6,18,320,314,18,blue.hp blue.energy,1496,0,429,1302,0,321,same
+factor,HAMMER,6,18,397,311,18,gold.hp gold.energy,1465,0,493,1279,246,0,reversed
+factor,LASER,7,18,165,164,18,blue.hp blue.energy,1519,34,0,1254,0,286,reversed
+factor,HAMMER,7,13,876,619,13,gold.hp,1500,0,170,1195,0,478,same
+factor,LASER,8,14,358,315,14,blue.hp,1533,0,123,1271,292,0,reversed
+factor,HAMMER,8,16,237,236,16,gold.hp gold.energy,1524,26,0,1288,353,0,same
+factor,LASER,9,13,266,265,13,blue.hp blue.energy,1480,0,238,1272,0,455,same
+factor,HAMMER,9,18,312,289,18,gold.hp gold.energy,1475,0,74,1286,337,0,reversed
+factor,LASER,10,18,358,266,18,blue.hp blue.energy,1424,0,325,1307,0,167,same
+factor,HAMMER,10,17,362,360,17,gold.hp gold.energy,1505,0,224,1305,180,0,reversed
+factor,LASER,11,19,127,131,19,blue.hp blue.energy,1462,0,117,1219,157,0,reversed
+factor,HAMMER,11,17,240,234,17,gold.hp gold.energy,1560,114,0,1217,0,269,reversed
+factor,LASER,12,13,475,442,13,blue.hp blue.energy,1456,480,0,1194,387,0,same
+factor,HAMMER,12,17,166,165,17,gold.hp gold.energy,1471,508,0,1334,0,149,reversed
+factor,LASER,13,19,765,389,19,blue.hp blue.energy,1474,378,0,1246,480,0,same
+factor,HAMMER,13,19,160,159,19,gold.hp gold.energy,1525,0,133,1318,0,46,same
+factor,LASER,14,17,204,203,17,blue.hp blue.energy,1431,0,115,1245,0,532,same
+factor,HAMMER,14,16,248,247,16,gold.hp gold.energy,1462,0,226,1259,0,190,same
+factor,LASER,15,16,231,230,16,blue.hp blue.energy,1436,0,153,1234,80,0,reversed
+factor,HAMMER,15,18,206,205,18,gold.hp gold.energy,1460,0,229,1236,0,16,same
+factor,LASER,16,13,230,226,13,blue.hp blue.energy,1436,0,218,1274,0,376,same
+factor,HAMMER,16,13,302,301,13,gold.hp gold.energy,1499,148,0,1254,0,387,reversed
+factor,LASER,17,18,736,447,18,blue.hp blue.energy,1496,0,385,1268,366,0,reversed
+factor,HAMMER,17,18,156,155,18,gold.hp gold.energy,1540,0,55,1238,571,0,reversed
+factor,LASER,18,13,300,299,13,blue.hp,1483,0,94,1355,66,0,reversed
+factor,HAMMER,18,13,381,337,13,gold.hp,1472,302,0,1305,0,261,reversed
+factor,LASER,19,15,682,620,15,blue.hp,1471,315,0,1191,544,0,same
+factor,HAMMER,19,17,169,168,17,gold.hp gold.energy,1490,239,0,1260,362,0,same
+factor,LASER,20,18,149,148,18,blue.hp blue.energy,1468,0,116,1288,146,0,reversed
+factor,HAMMER,20,19,257,256,19,gold.hp gold.energy,1455,0,575,1229,0,209,same
+factor,LASER,21,15,187,186,15,blue.hp blue.energy,1456,0,113,1261,42,0,reversed
+factor,HAMMER,21,14,264,263,14,gold.hp gold.energy,1503,422,0,1247,0,53,reversed
+factor,LASER,22,18,354,313,18,blue.hp blue.energy,1555,156,0,1306,0,292,reversed
+factor,HAMMER,22,14,403,312,14,gold.hp gold.energy,1507,0,93,1330,92,0,reversed
+factor,LASER,23,13,311,270,13,blue.hp,1516,0,161,1289,85,0,reversed
+factor,HAMMER,23,13,304,303,13,gold.hp,1524,0,162,1311,311,0,reversed
+factor,LASER,24,15,203,202,15,blue.hp,1452,257,0,1223,144,0,same
+factor,HAMMER,24,19,176,175,19,gold.hp gold.energy,1469,0,192,1265,0,142,same
+factor,LASER,25,13,254,253,13,blue.hp blue.energy,1474,196,0,1213,101,0,same
+factor,HAMMER,25,16,202,201,16,gold.hp gold.energy,1483,126,0,1231,492,0,same
+factor,LASER,26,19,217,210,19,blue.hp blue.energy,1503,0,69,1264,0,21,same
+factor,HAMMER,26,18,260,259,18,gold.hp gold.energy,1500,18,0,1239,0,115,reversed
+factor,LASER,27,13,305,283,13,blue.hp,1494,0,110,1322,0,153,same
+factor,HAMMER,27,18,310,309,18,gold.hp gold.energy,1396,444,0,1277,316,0,same
+factor,LASER,28,13,386,344,13,blue.hp,1453,0,360,1229,458,0,reversed
+factor,HAMMER,28,16,233,229,16,gold.hp gold.energy,1435,351,0,1305,348,0,same
+factor,LASER,29,13,961,892,13,blue.hp,1452,0,392,1228,177,0,reversed
+factor,HAMMER,29,18,200,199,18,gold.hp gold.energy,1522,28,0,1276,285,0,same
+factor,LASER,30,18,939,428,18,blue.hp blue.energy,1538,514,0,1249,417,0,same
+factor,HAMMER,30,17,523,318,17,gold.hp gold.energy,1489,113,0,1295,133,0,same
+factor,LASER,31,18,229,228,18,blue.hp blue.energy,1508,261,0,1239,0,395,reversed
+factor,HAMMER,31,16,316,260,16,gold.hp gold.energy,1462,0,440,1237,0,433,same
+factor,LASER,32,14,185,184,14,blue.hp,1463,0,122,1270,8,0,reversed
+factor,HAMMER,32,13,289,288,13,gold.hp,1475,251,0,1235,0,63,reversed
+factor,LASER,33,15,288,287,15,blue.hp blue.energy,1495,0,18,1335,0,68,same
+factor,HAMMER,33,16,354,253,16,gold.hp gold.energy,1463,0,238,1282,0,46,same
+factor,LASER,34,17,394,343,17,blue.hp blue.energy,1473,326,0,1192,479,0,same
+factor,HAMMER,34,14,142,141,14,gold.hp,1492,166,0,1298,355,0,same
+factor,LASER,35,17,242,240,17,blue.hp blue.energy,1487,0,167,1310,0,271,same
+factor,HAMMER,35,13,350,275,13,gold.hp,1442,23,0,1308,169,0,same
+factor,LASER,36,15,251,247,15,blue.hp,1487,79,0,1278,0,351,reversed
+factor,HAMMER,36,15,270,269,15,gold.hp,1467,0,6,1274,389,0,reversed
+factor,LASER,37,14,157,156,14,blue.hp,1500,116,0,1227,255,0,same
+factor,HAMMER,37,15,154,153,15,gold.hp,1490,0,160,1258,411,0,reversed
+factor,LASER,38,13,228,227,13,blue.hp blue.energy,1499,0,134,1282,0,313,same
+factor,HAMMER,38,16,995,667,16,gold.hp gold.energy,1440,0,419,1245,0,308,same
+factor,LASER,39,13,354,311,13,blue.hp blue.energy,1461,44,0,1230,559,0,same
+factor,HAMMER,39,18,232,231,18,gold.hp gold.energy,1513,5,0,1298,318,0,same
+factor,LASER,40,15,134,133,15,blue.hp blue.energy,1457,0,199,1312,0,65,same
+factor,HAMMER,40,17,156,155,17,gold.hp gold.energy,1529,0,4,1211,0,224,same
+factor,LASER,41,16,290,289,16,blue.hp blue.energy,1518,69,0,1321,0,121,reversed
+factor,HAMMER,41,19,352,348,19,gold.hp gold.energy,1541,30,0,1234,0,389,reversed
+factor,LASER,42,15,233,232,15,blue.hp blue.energy,1490,448,0,1250,158,0,same
+factor,HAMMER,42,19,588,354,19,gold.hp gold.energy,1463,0,260,1273,73,0,reversed
+factor,LASER,43,15,334,328,15,blue.hp,1523,0,55,1291,147,0,reversed
+factor,HAMMER,43,18,310,309,18,gold.hp gold.energy,1499,53,0,1272,401,0,same
+factor,LASER,44,14,224,223,14,blue.hp,1438,303,0,1221,55,0,same
+factor,HAMMER,44,13,140,139,13,gold.hp,1514,0,77,1235,0,73,same
+factor,LASER,45,13,329,307,13,blue.hp blue.energy,1514,58,0,1345,0,319,reversed
+factor,HAMMER,45,13,329,307,13,gold.hp gold.energy,1480,0,137,1345,319,0,reversed
+factor,LASER,46,16,314,292,16,blue.hp blue.energy,1432,247,0,1219,538,0,same
+factor,HAMMER,46,18,155,154,18,gold.hp gold.energy,1543,0,107,1271,345,0,reversed
+factor,LASER,47,13,131,130,13,blue.hp,1456,0,334,1259,0,373,same
+factor,HAMMER,47,18,366,377,18,gold.hp gold.energy,1504,0,202,1241,0,394,same
+factor,LASER,48,13,887,339,13,blue.hp,1492,144,0,1238,176,0,same
+factor,HAMMER,48,14,131,130,14,gold.hp,1450,191,0,1263,311,0,same
+factor,LASER,49,19,212,213,19,blue.hp blue.energy,1461,153,0,1270,141,0,same
+factor,HAMMER,49,13,249,248,13,gold.hp,1516,167,0,1279,456,0,same
+factor,LASER,467,19,137,136,19,blue.hp blue.energy,1499,222,0,1276,0,540,reversed
+factor,HAMMER,467,16,890,441,16,gold.hp gold.energy,1445,73,0,1198,0,549,reversed
+bundle,LASER,0,0,14,22,13,gold.evadeIn blue.evadeIn,1454,0,342,2115,674,0,reversed
+bundle,HAMMER,0,0,20,28,19,gold.evadeIn blue.evadeIn,1466,450,0,1850,0,714,reversed
+bundle,LASER,1,0,20,27,19,gold.evadeIn blue.evadeIn,1415,0,193,1809,914,0,reversed
+bundle,HAMMER,1,0,18,25,17,gold.evadeIn blue.evadeIn,1516,0,237,2129,0,468,same
+bundle,LASER,2,0,18,25,17,gold.evadeIn blue.evadeIn,1461,0,97,1846,749,0,reversed
+bundle,HAMMER,2,0,18,25,17,gold.evadeIn blue.evadeIn,1497,0,515,1852,0,911,same
+bundle,LASER,3,0,18,24,17,gold.evadeIn blue.evadeIn,1503,0,82,1807,848,0,reversed
+bundle,HAMMER,3,0,17,23,16,gold.evadeIn blue.evadeIn,1418,0,445,2070,0,727,same
+bundle,LASER,4,0,12,24,15,gold.evadeIn blue.evadeIn,1490,0,163,1865,987,0,reversed
+bundle,HAMMER,4,0,10,22,13,gold.evadeIn blue.evadeIn,1500,0,603,1834,0,828,same
+bundle,LASER,5,0,13,24,16,gold.evadeIn blue.evadeIn,1472,76,0,2115,623,0,same
+bundle,HAMMER,5,0,19,26,18,gold.evadeIn blue.evadeIn,1533,0,67,2373,0,340,same
+bundle,LASER,6,0,19,26,18,gold.evadeIn blue.evadeIn,1496,0,429,1840,918,0,reversed
+bundle,HAMMER,6,0,19,26,18,gold.evadeIn blue.evadeIn,1465,0,493,1909,0,898,same
+bundle,LASER,7,0,19,26,18,gold.evadeIn blue.evadeIn,1519,34,0,1866,957,0,same
+bundle,HAMMER,7,0,10,21,13,gold.evadeIn blue.evadeIn,1500,0,170,1897,0,898,same
+bundle,LASER,8,0,11,25,14,gold.evadeIn blue.evadeIn,1533,0,123,1894,912,0,reversed
+bundle,HAMMER,8,0,13,25,16,gold.evadeIn blue.evadeIn,1524,26,0,1794,0,907,reversed
+bundle,LASER,9,0,10,21,13,gold.evadeIn blue.evadeIn,1480,0,238,2145,638,0,reversed
+bundle,HAMMER,9,0,15,26,18,gold.evadeIn blue.evadeIn,1475,0,74,1744,0,1041,same
+bundle,LASER,10,0,19,27,18,gold.evadeIn blue.evadeIn,1424,0,325,2078,792,0,reversed
+bundle,HAMMER,10,0,18,26,17,gold.evadeIn blue.evadeIn,1505,0,224,2145,0,710,same
+bundle,LASER,11,0,16,27,19,gold.evadeIn blue.evadeIn,1462,0,117,1836,898,0,reversed
+bundle,HAMMER,11,0,14,25,17,gold.evadeIn blue.evadeIn,1560,114,0,1876,0,784,reversed
+bundle,LASER,12,0,10,21,13,gold.evadeIn blue.evadeIn,1456,480,0,1837,986,0,same
+bundle,HAMMER,12,0,18,25,17,gold.evadeIn blue.evadeIn,1471,508,0,2364,0,422,reversed
+bundle,LASER,13,0,20,26,19,gold.evadeIn blue.evadeIn,1474,378,0,1772,1095,0,same
+bundle,HAMMER,13,0,20,26,19,gold.evadeIn blue.evadeIn,1525,0,133,2089,0,724,same
+bundle,LASER,14,0,18,24,17,gold.evadeIn blue.evadeIn,1431,0,115,2123,462,0,reversed
+bundle,HAMMER,14,0,17,23,16,gold.evadeIn blue.evadeIn,1462,0,226,1823,0,880,same
+bundle,LASER,15,0,17,25,16,gold.evadeIn blue.evadeIn,1436,0,153,1836,952,0,reversed
+bundle,HAMMER,15,0,19,27,18,gold.evadeIn blue.evadeIn,1460,0,229,2284,0,357,same
+bundle,LASER,16,0,10,20,13,gold.evadeIn blue.evadeIn,1436,0,218,2099,623,0,reversed
+bundle,HAMMER,16,0,10,20,13,gold.evadeIn blue.evadeIn,1499,148,0,1828,0,951,reversed
+bundle,LASER,17,0,19,27,18,gold.evadeIn blue.evadeIn,1496,0,385,1861,837,0,reversed
+bundle,HAMMER,17,0,19,27,18,gold.evadeIn blue.evadeIn,1540,0,55,1796,0,932,same
+bundle,LASER,18,0,14,20,13,gold.evadeIn blue.evadeIn,1483,0,94,2132,744,0,reversed
+bundle,HAMMER,18,0,14,20,13,gold.evadeIn blue.evadeIn,1472,302,0,1819,0,1105,reversed
+bundle,LASER,19,0,16,23,15,gold.evadeIn blue.evadeIn,1471,315,0,1766,1003,0,same
+bundle,HAMMER,19,0,17,25,17,gold.evadeIn blue.evadeIn,1490,239,0,2094,0,377,reversed
+bundle,LASER,20,0,19,26,18,gold.evadeIn blue.evadeIn,1468,0,116,1956,688,0,reversed
+bundle,HAMMER,20,0,20,27,19,gold.evadeIn blue.evadeIn,1455,0,575,1845,0,962,same
+bundle,LASER,21,0,16,23,15,gold.evadeIn blue.evadeIn,1456,0,113,2113,762,0,reversed
+bundle,HAMMER,21,0,15,21,14,gold.evadeIn blue.evadeIn,1503,422,0,2047,0,797,reversed
+bundle,LASER,22,0,19,25,18,gold.evadeIn blue.evadeIn,1555,156,0,1912,827,0,same
+bundle,HAMMER,22,0,15,21,14,gold.evadeIn blue.evadeIn,1507,0,93,2108,0,807,same
+bundle,LASER,23,0,14,21,13,gold.evadeIn blue.evadeIn,1516,0,161,1769,1040,0,reversed
+bundle,HAMMER,23,0,14,21,13,gold.evadeIn blue.evadeIn,1524,0,162,2107,0,840,same
+bundle,LASER,24,0,12,23,15,gold.evadeIn blue.evadeIn,1452,257,0,2094,676,0,same
+bundle,HAMMER,24,0,16,27,19,gold.evadeIn blue.evadeIn,1469,0,192,2120,0,473,same
+bundle,LASER,25,0,10,22,13,gold.evadeIn blue.evadeIn,1474,196,0,2093,610,0,same
+bundle,HAMMER,25,0,13,25,16,gold.evadeIn blue.evadeIn,1483,126,0,1826,0,1016,reversed
+bundle,LASER,26,0,20,28,19,gold.evadeIn blue.evadeIn,1503,0,69,2278,471,0,reversed
+bundle,HAMMER,26,0,19,27,18,gold.evadeIn blue.evadeIn,1500,18,0,1867,0,868,reversed
+bundle,LASER,27,0,10,21,13,gold.evadeIn blue.evadeIn,1494,0,110,1864,893,0,reversed
+bundle,HAMMER,27,0,19,26,18,gold.evadeIn blue.evadeIn,1396,444,0,2391,0,545,reversed
+bundle,LASER,28,0,10,20,13,gold.evadeIn blue.evadeIn,1453,0,360,2106,750,0,reversed
+bundle,HAMMER,28,0,17,23,16,gold.evadeIn blue.evadeIn,1435,351,0,1882,0,877,reversed
+bundle,LASER,29,0,14,21,13,gold.evadeIn blue.evadeIn,1452,0,392,1928,821,0,reversed
+bundle,HAMMER,29,0,16,26,18,gold.evadeIn blue.evadeIn,1522,28,0,2076,0,641,reversed
+bundle,LASER,30,0,15,27,18,gold.evadeIn blue.evadeIn,1538,514,0,2053,651,0,same
+bundle,HAMMER,30,0,14,26,17,gold.evadeIn blue.evadeIn,1489,113,0,2332,0,356,reversed
+bundle,LASER,31,0,19,27,18,gold.evadeIn blue.evadeIn,1508,261,0,1831,854,0,same
+bundle,HAMMER,31,0,17,25,16,gold.evadeIn blue.evadeIn,1462,0,440,1837,0,794,same
+bundle,LASER,32,0,15,23,14,gold.evadeIn blue.evadeIn,1463,0,122,1836,792,0,reversed
+bundle,HAMMER,32,0,14,22,13,gold.evadeIn blue.evadeIn,1475,251,0,2116,0,800,reversed
+bundle,LASER,33,0,16,20,15,gold.evadeIn blue.evadeIn,1495,0,18,1872,794,0,reversed
+bundle,HAMMER,33,0,17,20,16,gold.evadeIn blue.evadeIn,1463,0,238,1874,0,916,same
+bundle,LASER,34,0,18,24,17,gold.evadeIn blue.evadeIn,1473,326,0,1869,908,0,same
+bundle,HAMMER,34,0,11,21,14,gold.evadeIn blue.evadeIn,1492,166,0,2140,0,692,reversed
+bundle,LASER,35,0,14,30,17,gold.evadeIn blue.evadeIn,1487,0,167,2093,501,0,reversed
+bundle,HAMMER,35,0,10,29,13,gold.evadeIn blue.evadeIn,1442,23,0,1822,0,955,reversed
+bundle,LASER,36,0,16,24,15,gold.evadeIn blue.evadeIn,1487,79,0,1803,918,0,same
+bundle,HAMMER,36,0,16,24,15,gold.evadeIn blue.evadeIn,1467,0,6,1779,0,958,same
+bundle,LASER,37,0,15,23,14,gold.evadeIn blue.evadeIn,1500,116,0,2089,552,0,same
+bundle,HAMMER,37,0,16,24,15,gold.evadeIn blue.evadeIn,1490,0,160,1869,0,843,same
+bundle,LASER,38,0,14,16,13,gold.evadeIn blue.evadeIn,1499,0,134,2401,393,0,reversed
+bundle,HAMMER,38,0,17,16,16,gold.evadeIn blue.evadeIn,1440,0,419,1855,0,972,same
+bundle,LASER,39,0,14,22,13,gold.evadeIn blue.evadeIn,1461,44,0,2067,628,0,same
+bundle,HAMMER,39,0,19,27,18,gold.evadeIn blue.evadeIn,1513,5,0,2066,0,764,reversed
+bundle,LASER,40,0,16,22,15,gold.evadeIn blue.evadeIn,1457,0,199,2118,621,0,reversed
+bundle,HAMMER,40,0,18,24,17,gold.evadeIn blue.evadeIn,1529,0,4,2110,0,512,same
+bundle,LASER,41,0,17,25,16,gold.evadeIn blue.evadeIn,1518,69,0,2079,735,0,same
+bundle,HAMMER,41,0,20,28,19,gold.evadeIn blue.evadeIn,1541,30,0,1843,0,943,reversed
+bundle,LASER,42,0,16,23,15,gold.evadeIn blue.evadeIn,1490,448,0,2165,480,0,same
+bundle,HAMMER,42,0,20,27,19,gold.evadeIn blue.evadeIn,1463,0,260,1776,0,924,same
+bundle,LASER,43,0,14,22,15,gold.evadeIn blue.evadeIn,1523,0,55,2073,726,0,reversed
+bundle,HAMMER,43,0,15,25,18,gold.evadeIn blue.evadeIn,1499,53,0,1840,0,930,reversed
+bundle,LASER,44,0,15,23,14,gold.evadeIn blue.evadeIn,1438,303,0,1838,840,0,same
+bundle,HAMMER,44,0,14,22,13,gold.evadeIn blue.evadeIn,1514,0,77,2084,0,598,same
+bundle,LASER,45,0,14,14,13,gold.evadeIn blue.evadeIn,1514,58,0,2101,924,0,same
+bundle,HAMMER,45,0,14,14,13,gold.evadeIn blue.evadeIn,1480,0,137,1835,0,882,same
+bundle,LASER,46,0,14,23,16,gold.evadeIn blue.evadeIn,1432,247,0,1876,924,0,same
+bundle,HAMMER,46,0,15,25,18,gold.evadeIn blue.evadeIn,1543,0,107,2113,0,581,same
+bundle,LASER,47,0,10,21,13,gold.evadeIn blue.evadeIn,1456,0,334,1840,858,0,reversed
+bundle,HAMMER,47,0,19,26,18,gold.evadeIn blue.evadeIn,1504,0,202,2112,0,711,same
+bundle,LASER,48,0,14,20,13,gold.evadeIn blue.evadeIn,1492,144,0,2040,692,0,same
+bundle,HAMMER,48,0,15,21,14,gold.evadeIn blue.evadeIn,1450,191,0,2134,0,416,reversed
+bundle,LASER,49,0,20,28,19,gold.evadeIn blue.evadeIn,1461,153,0,1840,902,0,same
+bundle,HAMMER,49,0,14,22,13,gold.evadeIn blue.evadeIn,1516,167,0,1815,0,1105,reversed
+bundle,LASER,467,0,20,27,19,gold.evadeIn blue.evadeIn,1499,222,0,1895,873,0,same
+bundle,HAMMER,467,0,17,24,16,gold.evadeIn blue.evadeIn,1445,73,0,1838,0,954,reversed
