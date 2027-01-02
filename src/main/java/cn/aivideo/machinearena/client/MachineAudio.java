@@ -166,7 +166,12 @@ final class MachineAudio {
         private void action(MachineEntity actor, CombatEvent.Type action) {
             switch (action) {
                 case BRACE: case REFRACT: cue(actor, "case.block", 0.44f); break;
+                case GLIDE: case CALIBRATE: case RUSH:
                 case SIDECUT: cue(actor, "case.dash", 0.54f); break;
+                case SHIELD: cue(actor, "case.shield", 0.50f); break;
+                case DISCHARGE: cue(actor, "arc.hit", 0.74f); break;
+                case BRITTLE: case VENT: cue(actor, "frost.hit", 0.42f); break;
+                case FRACTURE: cue(actor, "case.glass", 0.65f); break;
                 case CAPACITOR: cue(actor, "case.boost", 0.28f); break;
                 case RETURN_FIRE: cue(actor, "arc.hit", 0.47f); break;
                 case INSULATE: cue(actor, "case.shield", 0.51f); break;

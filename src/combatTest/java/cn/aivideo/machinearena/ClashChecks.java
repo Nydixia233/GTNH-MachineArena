@@ -48,6 +48,7 @@ public final class ClashChecks {
         body.vz = 0;
         body.path.begin(body);
         fighter.recover(20);
+        fighter.kit.start();
     }
 
     // Both attacks land on the step that first touches. Only marks from the previous tick may pay.
@@ -58,6 +59,8 @@ public final class ClashChecks {
         duel.tick = 50;
         place(duel.left, -2.7, 1);
         place(duel.right, 2.7, -1);
+        // Isolate simultaneous impacts from the new pre-contact calibration slide.
+        laser.kit.technique.spend(50, 115);
         laser.kit.stacks = marks;
         new AttackFactory(hammer, duel.radius).mallet(laser.motion, 49, Loadout.HAMMER.reach, false);
         new AttackFactory(laser, duel.radius).ray(BEAM, hammer.motion, 46, 0, 5, 0.34, 0);

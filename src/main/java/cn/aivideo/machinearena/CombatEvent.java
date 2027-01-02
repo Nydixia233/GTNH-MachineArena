@@ -13,7 +13,11 @@ public final class CombatEvent {
         SHATTER("冰甲破裂", 0xCCF7FF), REEL("断网收索", 0xFFC07A),
         RECALL("提前收盘", 0xFDCD7C), INTERCEPT("回盘拦截", 0xFFE170),
         FRAY("钢索磨损", 0xACF5FF), SEVER("飞盘断索", 0xFF7040),
-        SNARE("电网锁定", 0xFFBD37), ESCAPE("挣脱电网", 0x8DEEFF);
+        SNARE("电网锁定", 0xFFBD37), ESCAPE("挣脱电网", 0x8DEEFF),
+        CALIBRATE("横移校准", 0x8DEEFF), GLIDE("滑步切割", 0xBAFF90),
+        SHIELD("电磁护盾", 0xBD98FF), VENT("低温退喷", 0x8DEEFF),
+        DISCHARGE("储电引爆", 0xCA93FF), BRITTLE("冻结", 0x9DEFFF),
+        FRACTURE("碎冰", 0xDEFFFF), RUSH("液压冲锋", 0xFFCA82);
 
         public final String label;
         public final int color;

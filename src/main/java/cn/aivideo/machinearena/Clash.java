@@ -48,6 +48,8 @@ public final class Clash {
         boolean incoming = hammer.casting == Duel.NORMAL || hammer.malletInFlight
             || hammer.casting == Duel.NONE && hammer.recovery <= SHIELD_TICKS - DefensePlan.basicTime(Loadout.HAMMER);
         if (owner.kit.stacks < 3 || owner.stun > 0 || owner.casting == Duel.SPECIAL) return;
+        // Preserve the full mark multiplier for the upcoming ultimate.
+        if (body.cruise != null && owner.energy() >= 65) return;
         if (body.path.touch >= 0 && tick >= shieldUntil && incoming) {
             owner.kit.stacks = 0;
             shieldUntil = tick + SHIELD_TICKS;

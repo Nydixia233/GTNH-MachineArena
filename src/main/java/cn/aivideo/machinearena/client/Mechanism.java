@@ -258,9 +258,6 @@ final class Mechanism {
 
     private double rotorAngle() {
         // A full extra turn per basic stroke, continuous when the next stroke starts.
-        for (CombatEvent event : actor.events()) {
-            if (event.type == CombatEvent.Type.LOCK && time - event.tick < 16) return event.tick * 0.14;
-        }
         return time * 0.14 + TAU * smooth(age / 9);
     }
 

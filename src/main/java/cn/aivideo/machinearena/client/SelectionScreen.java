@@ -267,11 +267,7 @@ final class SelectionScreen extends GuiScreen {
             boolean bouncing = ricochet();
             int interval = bouncing ? Ricochet.BASIC_INTERVAL : type.kit.interval;
             speed = type.kit.basic + "  " + interval / 20f + " 秒/次   " + type.kit.source;
-            if (bouncing) {
-                speed += type == Machine.HAMMER ? "   短冲格挡后反锤" : "   满印近挡远狙";
-            } else if (type.kit.absorption > 0) {
-                speed += "   " + type.kit.defense() + "减伤" + Math.round(type.kit.absorption * 100) + "%";
-            }
+            speed += "   " + type.kit.technique();
         }
         String info = hover ? size : speed;
         int room = bayWidth - 10;

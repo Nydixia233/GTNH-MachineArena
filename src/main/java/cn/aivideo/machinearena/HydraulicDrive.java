@@ -47,7 +47,7 @@ final class HydraulicDrive {
         if (launchAt == tick) {
             launchAt = -1;
             if (hammer.stun == 0 && hammer.casting != Duel.SPECIAL && gap > hammer.kit.basicReach()) {
-                launch(body);
+                launch(body, tick);
             }
         }
         body.hydraulicPhase = launchAt > tick ? WARNING + 1 - (launchAt - tick) : 0;
@@ -59,7 +59,7 @@ final class HydraulicDrive {
         BodyContact.advance(hammer.motion, rival.motion, hammer.kind.lift(hammer.casting, hammer.windup), 0, true);
     }
 
-    private void launch(Movement body) {
+    private void launch(Movement body, int tick) {
         double dx = targetX - body.x;
         double dz = targetZ - body.z;
         double distance = Math.hypot(dx, dz);
@@ -68,6 +68,11 @@ final class HydraulicDrive {
         body.vx = dx * factor;
         body.vz = dz * factor;
         remaining = DURATION;
+        if (body.cruise != null) hammer.signal(CombatEvent.Type.RUSH, tick, 0);
+    }
+
+    int cooldown(int tick) {
+        return Math.max(0, readyAt - tick);
     }
 
     void finishTick() {

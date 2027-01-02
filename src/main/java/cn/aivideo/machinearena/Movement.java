@@ -71,6 +71,7 @@ final class Movement extends MotionState {
             return;
         }
         if (pilot != null) {
+            if (cruise != null) self.kit.technique.choose(self, tick, gap);
             if (self.kit.maneuver.active(tick)) {
                 self.kit.maneuver.drive(this, tick);
                 return;

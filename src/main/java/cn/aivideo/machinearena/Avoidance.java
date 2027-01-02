@@ -112,7 +112,9 @@ final class Avoidance {
         boolean ready = body.evadeIn == 0 && self.bound == 0;
         Loadout kit = self.kind.kit;
         if (ReturnGuard.covered(self, primary.shot, tick, primary.delay)) return;
-        if (ready && spendResource(self, enemy, tick, primary, risk)) {
+        boolean useTool = body.cruise == null || self.kind == Machine.WIRE && self.kit.technique.ready(tick);
+        if (ready && useTool && spendResource(self, enemy, tick, primary, risk)) {
+            if (body.cruise != null) self.kit.technique.spend(tick, 90);
             body.evadeIn = kit.defenseDelay + (int) (body.random.getAsDouble() * 24);
             return;
         }
@@ -134,6 +136,7 @@ final class Avoidance {
             body.evadeIn = kit.defenseDelay + (int) (body.random.getAsDouble() * 24);
             return;
         }
+        if (body.cruise != null && (self.kind == Machine.MIXER || self.kind == Machine.ARC)) return;
         if (kit.guardTicks > 0 && (!minor || primary.shot.shape.disc() || self.hp < self.kind.health / 3)) {
             body.guard = kit.guardTicks;
             body.evadeIn = kit.defenseDelay + (int) (body.random.getAsDouble() * 24);

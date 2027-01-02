@@ -245,7 +245,7 @@ final class BattleHud {
         if (actor.value(CAST) == Duel.SPECIAL) {
             if (actor.rules() == Rules.REWORK) {
                 if (skill == Machine.Skill.ARC && released > 0) return "落雷 " + released + "/3";
-                if (skill == Machine.Skill.ETCH && actor.value(WINDUP) <= 8) return "锁向 " + seconds(actor.value(WINDUP));
+                if (skill == Machine.Skill.ETCH && actor.value(WINDUP) <= Loadout.ETCH_LOCK) return "锁向 " + seconds(actor.value(WINDUP));
             }
             if (released == 0) return "蓄力 " + seconds(actor.value(WINDUP));
             return skill == Machine.Skill.SLASH ? CUTS[released] : released + "/" + skill.hits;
@@ -393,6 +393,14 @@ final class BattleHud {
             tab(x, y, width, event.label(), 0xFF000000 | event.type.color, true);
             return;
         }
+        int technique = actor.techniqueCooldown();
+        if (technique >= 0 && actor.hydraulicPhase() == 0 && actor.guard() == 0
+                && actor.reaction() == Clash.Cue.NONE && actor.dodge() == 0) {
+            String name = actor.kind().kit.technique();
+            String text = technique == 0 ? name : name + " " + seconds(technique);
+            tab(x, y, width, text, technique == 0 ? 0xFF91F8D1 : MUTED, technique == 0);
+            return;
+        }
         if (actor.ricochet() || actor.hydraulicPhase() > 0) {
             Clash.Cue cue = actor.reaction();
             if (cue != Clash.Cue.NONE) {
@@ -458,7 +466,7 @@ final class BattleHud {
                     case HAMMER: state = progress > 0 ? "蓄势 ×" + progress : "液压待命"; break;
                     case CRYO: state = "寒冷 " + progress + "/8"; break;
                     case CUTTER: state = "进给 " + progress + "/3"; break;
-                    case ARC: state = "反冲待命"; break;
+                    case ARC: state = progress == 0 ? "反冲待命" : "储电 +" + progress; break;
                     case CENTRIFUGE: state = "转速 " + progress + "/3"; break;
                     case MIXER: state = progress == 4 ? "满速穿甲" : "混合 " + progress + "/4"; break;
                     case WIRE: state = "导电 " + progress + "/3"; break;

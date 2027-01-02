@@ -26,6 +26,9 @@ final class Rework {
     private int armorUntil;
     private boolean reinforced;
     final Maneuver maneuver = new Maneuver();
+    final Technique technique = new Technique();
+    private int brittleUntil = -1;
+    private int frozenAt = -1;
     private int lastPeakCast = -1;
     int boost, stacks;
     Clash clash;
@@ -43,8 +46,13 @@ final class Rework {
 
     int energy() { return charge / UNIT; }
 
+    // Directed pre-cruise matches replay the original laser charge and damage curves.
+    private int naturalGain() {
+        return kit == Loadout.LASER && self.motion.cruise == null ? 44 : kit.natural;
+    }
+
     int naturalDelay() {
-        return (MAX_CHARGE - charge + kit.natural - 1) / kit.natural;
+        return (MAX_CHARGE - charge + naturalGain() - 1) / naturalGain();
     }
 
     private int lossCharge(int oldLoss, int newLoss) {
@@ -54,7 +62,7 @@ final class Rework {
 
     boolean fullBeforeAttack(int delay, int incoming) {
         int lost = self.kind.health - self.hp;
-        return charge + delay * kit.natural + lossCharge(lost, lost + incoming) >= MAX_CHARGE;
+        return charge + delay * naturalGain() + lossCharge(lost, lost + incoming) >= MAX_CHARGE;
     }
 
     // The public meter truncates fractional EU. Use the midpoint of the visible
@@ -110,9 +118,9 @@ final class Rework {
     }
 
     void advance(int tick, double gap) {
-        gain(kit.natural);
+        gain(naturalGain());
         if (boost > 0) boost--;
-        if (kit == Loadout.MIXER && !locked(tick)) {
+        if (kit == Loadout.MIXER && (self.motion.cruise != null || !locked(tick))) {
             if (gap <= kit.reach) {
                 if (++primed >= 20) {
                     if (stacks < 4) {
@@ -124,7 +132,7 @@ final class Rework {
                 decay = 15;
             } else {
                 primed = 0;
-                if (stacks > 0 && --decay <= 0) {
+                if (stacks > 0 && !locked(tick) && --decay <= 0) {
                     stacks--;
                     decay = 15;
                 }
@@ -147,10 +155,7 @@ final class Rework {
     boolean fire(int tick, Fighter enemy) {
         if (clash != null) clash.prepare(tick, enemy.motion, attacks);
         if (kit == Loadout.ARC) allocateCapacitor(tick, enemy);
-        if (kit == Loadout.CUTTER && tick == self.castStart + kit.windup + Loadout.OVERDRIVE
-                && self.released > 0 && self.stun == 0) {
-            attacks.swing(CROSS, enemy.motion, tick, 1, 3, kit.reach(1), 0);
-        }
+        if (self.motion.cruise != null) technique.afterMove(self, enemy.motion, attacks, tick);
         if (self.casting == NONE || self.stun > 0) return false;
         if (self.casting == SPECIAL) {
             lock(tick, enemy.motion);
@@ -183,10 +188,6 @@ final class Rework {
             case HAMMER:
                 return attacks.mallet(target, tick, basicReach(), stacks > 0);
             case CUTTER:
-                if (boost > 0) {
-                    attacks.swing(ECHO, target, tick, 1, 6, kit.reach(boost), -side);
-                    if (stacks == 2) self.motion.recoil(-0.88);
-                }
                 return attacks.swing(SWEEP, target, tick, 0, 2, kit.reach(boost), side * (boost > 0 ? 2 : 1));
             case CENTRIFUGE:
                 return attacks.disc(target, tick, 0, 0);
@@ -229,9 +230,10 @@ final class Rework {
             int phase = self.released + 1;
             double lead = phase == 1 ? 0 : phase == 2 ? 8 : 4;
             attacks.site(STORM, target, tick, phase, wait, phase == 3 ? 5.3 : 3.1, lead);
-        } else if (kit == Loadout.LASER && wait == 8) {
+        } else if (kit == Loadout.LASER && wait == (self.motion.cruise == null ? 8 : Loadout.ETCH_LOCK)) {
             double width = 1.24 + 0.06 * stacks + 1.35 * dispersion(target);
-            attacks.ray(ETCH, target, tick, 1, wait, width, 4);
+            if (self.motion.cruise != null && stacks == 3) width += 0.65;
+            attacks.ray(ETCH, target, tick, 1, wait, width, self.motion.cruise == null ? 4 : wait);
         }
     }
 
@@ -286,6 +288,10 @@ final class Rework {
             if (shot.shape == GRID) GridHold.catchTarget(shot, enemy, tick);
             if (shot.shape.sample(shot, self.motion, enemy.motion, tick)) {
                 self.shotRevision++;
+                if (shot.shape == ICE && shot.part == Projectile.RETURN) {
+                    if (shot.hit) enemy.chill = Math.max(enemy.chill, 12);
+                    continue;
+                }
                 self.stats.resolve(shot);
                 if (clash != null) clash.resolved(shot, tick);
                 if (shot.hit) {
@@ -298,9 +304,8 @@ final class Rework {
                             lastPeakCast = self.castStart;
                         }
                     }
-                    int cold = stacks;
+                    boolean fracture = (shot.shape == SPRAY || shot.shape == ICE) && shatters(tick);
                     int amount = damage(shot, tick, enemy);
-                    boolean fracture = (shot.shape == SPRAY || shot.shape == ICE) && stacks < cold;
                     int left = Math.max(0, enemy.hp - total);
                     amount = enemy.kit.defend(shot, tick, amount, left, fracture);
                     if (left > 0) displacement(shot.shape, enemy.kit, tick);
@@ -315,9 +320,18 @@ final class Rework {
             }
             if (age == shot.duration) {
                 if (shot.shape == DISC_OUT && !shot.intercepted) recall(shot, tick);
-                if (shot.shape == DISC_BACK && shot.part == 0) collect(tick, shot.hit);
-                if (shot.shape == STORM && shot.part == 3) {
-                    attacks.field(ELECTRIC, tick, 36, 5.3, shot.atX(age), shot.atZ(age));
+                if (shot.shape == DISC_BACK) {
+                    if (shot.part == 0) collect(tick, shot.hit);
+                    else if (!shot.intercepted) gain((shot.hit ? 4 : 2) * UNIT);
+                }
+                if (shot.shape == STORM) {
+                    boolean finalBolt = shot.part == 3;
+                    attacks.field(ELECTRIC, tick, finalBolt ? 36 : 24, finalBolt ? 5.3 : 3.2,
+                        shot.atX(age), shot.atZ(age));
+                    if (finalBolt && stacks > 0) {
+                        self.signal(CombatEvent.Type.DISCHARGE, tick, stacks, shot.atX(age), shot.atZ(age));
+                        stacks = 0;
+                    }
                 }
             }
         }
@@ -336,7 +350,7 @@ final class Rework {
         reinforced = true;
         self.motion.guard = kit.guardTicks;
         lockUntil = tick + kit.guardTicks;
-        stacks = 0;
+        if (self.motion.cruise == null) stacks = 0;
         primed = 0;
         self.signal(CombatEvent.Type.LOCK, tick, 0);
     }
@@ -354,7 +368,7 @@ final class Rework {
     }
 
     private void displacement(AttackShape shape, Rework victim, int tick) {
-        if (shape == VORTEX && locked(tick)) return;
+        if (victim.locked(tick) || shape == VORTEX && locked(tick) && self.motion.cruise == null) return;
         if (tick < victim.armorUntil) {
             victim.armorUntil = 0;
             victim.self.signal(CombatEvent.Type.SHATTER, tick, 0);
@@ -381,6 +395,7 @@ final class Rework {
         } else return amount;
         int saved = Math.min(left, amount) - Math.min(left, reduced);
         self.stats.absorbed += saved;
+        if (kit == Loadout.ARC && saved > 0) stacks = Math.min(120, stacks + saved);
         if (event != null && left > 0) self.signal(event, tick, saved);
         return reduced;
     }
@@ -420,6 +435,10 @@ final class Rework {
     private void passive(int tick) {
         self.lastPassive = tick;
         self.stats.passives++;
+    }
+
+    private boolean shatters(int tick) {
+        return tick > frozenAt && tick < brittleUntil;
     }
 
     private int damage(Projectile shot, int tick, Fighter enemy) {
@@ -468,6 +487,7 @@ final class Rework {
                 break;
             case STORM:
                 power = enemy.kind.health * (shot.part == 1 ? 0.032 : shot.part == 2 ? 0.035 : 0.045);
+                if (shot.part == 3) power += stacks;
                 armor = 0;
                 break;
             case ELECTRIC:
@@ -479,22 +499,29 @@ final class Rework {
                     power *= 0.90 + Math.min(0.005 * Math.max(0, gap - 5), 0.04);
                 }
                 if (!basic) {
-                    power = 20;
+                    power = 8;
                     slowed = true;
                 }
                 decay = 42;
                 stacks += basic ? 1 : 2;
+                if (shatters(tick)) {
+                    power += 22;
+                    armor = 0;
+                    brittleUntil = -1;
+                    passive(tick);
+                    self.signal(CombatEvent.Type.FRACTURE, tick, 0, enemy.motion.x, enemy.motion.z);
+                }
                 if (stacks >= 8) {
                     stacks -= 8;
-                    power += clearance(enemy) > 5 ? 10 : 11;
-                    armor = 0;
                     frozen = true;
-                    passive(tick);
+                    frozenAt = tick;
+                    brittleUntil = tick + 48;
+                    self.signal(CombatEvent.Type.BRITTLE, tick, 0, enemy.motion.x, enemy.motion.z);
                 }
                 break;
             case ROTOR:
                 power += 0.62 * stacks;
-                if (stacks == 4) armor = Math.max(0, armor - 8);
+                armor = Math.max(0, armor - stacks * 2);
                 if (clearance(enemy) > 3) power *= 1.06;
                 break;
             case VORTEX:
@@ -519,7 +546,7 @@ final class Rework {
                 }
                 break;
             case ETCH:
-                power = etchPower(enemy.kind, stacks);
+                power = etchPower(enemy.kind, stacks, self.motion.cruise != null);
                 armor = 0;
                 if (stacks > 0) {
                     stacks = 0;
@@ -530,7 +557,7 @@ final class Rework {
         }
         if (basic) {
             if (clash != null) power = Clash.power(shot, power);
-            gain(kit.onHit);
+            gain(kit == Loadout.LASER && self.motion.cruise == null ? 580 : kit.onHit);
             self.critical |= shot.critical;
             boolean steady = self.motion.ricochet && (shot.shape == MALLET || shot.shape == BEAM);
             double roll = steady ? 1 + (shot.roll - 1) * 0.2 : shot.roll;
@@ -539,8 +566,8 @@ final class Rework {
         return strikeAmount(kit, power, armor, tick, basic);
     }
 
-    static double etchPower(Machine target, int marks) {
-        return target.health * (0.15 + 0.01 * marks);
+    static double etchPower(Machine target, int marks, boolean cruise) {
+        return target.health * (cruise ? 0.17 + 0.025 * marks : 0.15 + 0.01 * marks);
     }
 
     private static double slamOffset(Projectile shot, Footprint target) {
@@ -628,17 +655,17 @@ final class Rework {
         }
 
         Rework hit = attacker.kit;
-        if (!self.motion.ricochet) {
+        if (!self.motion.ricochet && !locked(tick)) {
             if (hit.pulled) self.motion.pull(attacker.motion.x, attacker.motion.z, SUCTION);
             else if (hit.heavyRecoil) self.motion.recoil(SLAM_RECOIL);
             else if (hit.recoiled) self.motion.recoil(0.045);
         }
         boolean heated = boost > 0 || kit == Loadout.CENTRIFUGE && stacks >= 2
             || kit == Loadout.MIXER && (stacks > 0 || self.motion.guard > 0);
-        if (hit.slowed) self.chill = heated ? 2 : 7;
+        if (hit.slowed) self.chill = Math.max(self.chill, heated ? 10 : 18);
         if (hit.frozen) {
-            self.chill = heated ? 2 : 10;
-            if (self.casting != SPECIAL) self.stun = heated ? 2 : 5;
+            self.chill = Math.max(self.chill, heated ? 12 : 24);
+            if (self.casting != SPECIAL) self.stun = heated ? 6 : 12;
         }
         // One follow-up can cash in a clean center hit. Resolve it before releasing the target.
         if (hit.malletHit && tick < pinnedUntil) {

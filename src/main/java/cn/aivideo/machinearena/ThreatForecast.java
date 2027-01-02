@@ -61,7 +61,7 @@ final class ThreatForecast {
                 delay = 1;
             }
             if (p.shape == ETCH && seen.charging(reaction)) {
-                int burn = Rework.amount(Rework.etchPower(self.kind, seen.stacks), 0, tick, false);
+                int burn = Rework.amount(Rework.etchPower(self.kind, seen.stacks, other.cruise != null), 0, tick, false);
                 delay = burn >= self.hp ? 2 : Math.max(2, reaction - 1);
             }
             if (age < delay && !desperate) continue;
@@ -274,7 +274,7 @@ final class ThreatForecast {
                     dashCancelled |= path.move == DefensePlan.Move.DASH;
                 } else if (p.shape == ICE) {
                     path.restricted = true;
-                    chillUntil = i + 7;
+                    chillUntil = i + (p.part == Projectile.RETURN ? 12 : 18);
                 }
             }
             if (i + 1 == Math.min(path.duration, riskEnd)) path.gap = gap();
@@ -302,7 +302,7 @@ final class ThreatForecast {
             case SLAM:
                 return Rework.amount(Rework.slamPower(p, actor), 0, tick, false);
             case ETCH:
-                return Rework.amount(Rework.etchPower(actor.kind, marks), 0, tick, false);
+                return Rework.amount(Rework.etchPower(actor.kind, marks, other.cruise != null), 0, tick, false);
             case BEAM:
                 power *= 1 - 0.2 * Rework.dispersion(gap());
                 break;
@@ -313,10 +313,14 @@ final class ThreatForecast {
                 break;
             case STORM:
                 power = actor.kind.health * (p.part == 1 ? 0.032 : p.part == 2 ? 0.035 : 0.045);
+                if (p.part == 3) power += marks;
                 armor = 0;
                 break;
             case ELECTRIC: power = 6; break;
-            case ICE: power = 20; break;
+            case ICE:
+                if (p.part == Projectile.RETURN) return 0;
+                power = 8;
+                break;
             case VORTEX: power = 12; break;
             case GRID:
                 power = 24 + 6 * marks;
@@ -333,7 +337,7 @@ final class ThreatForecast {
             case ECHO: power *= 0.43; break;
             case ROTOR:
                 power += 0.62 * marks;
-                if (marks == 4) armor = Math.max(0, armor - 8);
+                armor = Math.max(0, armor - marks * 2);
                 if (gap() > 3) power *= 1.06;
                 break;
             case DISC_OUT: case DISC_BACK:

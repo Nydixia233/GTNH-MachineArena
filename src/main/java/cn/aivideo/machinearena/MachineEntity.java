@@ -69,7 +69,8 @@ public final class MachineEntity extends Entity {
     }
 
     // Upper bits share the existing status updates. A zero budget is a normal-speed match.
-    public int filmLength() { return frame.values[WINDUP] >>> 8; }
+    public int filmLength() { return frame.values[WINDUP] >>> 8 & 0xFFFF; }
+    public int techniqueCooldown() { return (frame.values[WINDUP] >>> 24) - 1; }
     public int filmElapsed() { return frame.values[CHILL] >>> 8; }
     public int bound() { return frame.values[STUN] >>> 8 & 255; }
     public int boost() { return frame.values[BREACH] >>> 8 & 255; }

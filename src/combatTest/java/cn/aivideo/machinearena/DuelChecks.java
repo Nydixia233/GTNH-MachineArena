@@ -11,6 +11,7 @@ public final class DuelChecks {
     public static void main(String[] args) {
         HullChecks.run();
         CruiseChecks.run();
+        RosterChecks.run();
         ClashChecks.run();
         ReactionChecks.run();
         trajectories();

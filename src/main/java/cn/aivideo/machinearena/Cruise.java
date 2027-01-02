@@ -83,6 +83,10 @@ final class Cruise {
         else if (fullAt < 0) fullAt = tick;
     }
 
+    int techniqueCooldown(int tick) {
+        return ram == null ? self.kit.technique.remaining(tick) : ram.cooldown(tick);
+    }
+
     boolean canIntercept(int tick, double gap) {
         boolean exposed = seen.charging(body.kind.tactic.reaction);
         return exposed || seen.energy < 90 || gap > 12 || tick > Duel.OVERCLOCK;
@@ -131,6 +135,7 @@ final class Cruise {
         hz = hx * route.sin(turn) + hz * route.cos(turn);
         hx = x;
         double pace = speed;
+        if (body.kind == CUTTER && self.kit.boost > 0) pace *= 1.35;
         if (self.chill > 0) pace *= Pilot.CHILLED;
         if (self.bound > 0) pace *= 0.76;
         if (self.casting == Duel.SPECIAL && !body.ricochet) pace *= body.kind == LASER ? 0.18 : 0.44;

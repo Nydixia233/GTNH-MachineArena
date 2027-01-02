@@ -31,6 +31,10 @@ final class FighterFrame {
             if (sendPath(body, other)) path = body.path;
         }
         values[WINDUP] = fighter.windup | budget << 8;
+        // A 16-bit film budget leaves one byte for the independent technique clock.
+        if (body.cruise != null && duel.tick >= 0) {
+            values[WINDUP] |= (body.cruise.techniqueCooldown(duel.tick) + 1) << 24;
+        }
         values[STUN] = fighter.stun | fighter.bound << 8 | (fighter.lastGraze + 1) << 16;
         values[CHILL] = fighter.chill | elapsed << 8;
         values[BREACH] = fighter.breach | (fighter.kit == null ? 0 : fighter.kit.boost << 8) | body.guard << 16;

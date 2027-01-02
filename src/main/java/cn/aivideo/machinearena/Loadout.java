@@ -2,39 +2,40 @@ package cn.aivideo.machinearena;
 
 /** Machine duel rework. Reach is measured from the two safe turning circles at contact. */
 public enum Loadout {
-    HAMMER("近身砸击", 28, 34, 3.6, 12, 17, 1.55, 0, 204,
+    HAMMER("重型砸击", 28, 34, 3.6, 12, 17, 1.55, 0, 204,
         1.93, 9, 64, 20, 0.30,
         "电磁重锤", "锁点跃击，正中延长眩晕，追击命中即解控",
         "液压蓄势", "每损失 1/8 耐久，下一锤更远更重", "受击蓄能"),
     CUTTER("左右挥斩", 14, 17, 3.9, 8, 10, 1.8, 2.9, 0,
         2.12, 9, 39, 0, 0,
-        "并行超载", "6 秒内攻速 +70%，追加延迟刀和收尾斩",
-        "精密进给", "第三刀穿甲，超载时向前突进", "命中蓄能"),
-    CENTRIFUGE("回旋飞盘", 12, 27, 21, 22, 12, 2.9, 0, 0,
+        "并行超载", "6 秒内攻速 +70%，移速 +35%，刀距 +2.2 格",
+        "精密进给", "每三次挥斩或滑切命中，第三刀穿甲", "命中蓄能"),
+    CENTRIFUGE("回旋飞盘", 12, 27, 21, 22, 12, 3.8, 0, 0,
         2.12, 10, 53, 0, 0,
-        "极限离心", "五枚飞盘散射，随本机走位收回",
+        "极限离心", "五盘齐射，回收每盘返还 2～4 EU",
         "转子惯性", "回程命中提速，至多积累三层", "回收蓄能"),
-    ARC("脉冲放电", 26, 36, 24, 26, 22, 3.35, 0, 130,
+    ARC("脉冲放电", 26, 36, 24, 26, 22, 2.55, 0, 96,
         0, 0, 83, 21, 0.43,
-        "三相雷暴", "三次落雷，终击扩大并留下电场",
+        "三相雷暴", "前两雷封路，第三雷引爆护盾储电",
         "电容反冲", "每损失 1/6 耐久，反击一次", "自然＋受击"),
     CRYO("扇形喷流", 4, 22, 12, 17, 12, 5.2, 0.9, 0,
         2, 10, 55, 0, 0,
-        "极寒泄放", "在预判点铺开冰面，持续 3 秒",
-        "脆性断裂", "叠满八层寒冷，冻结并碎冰", "喷流蓄能"),
+        "极寒泄放", "冰场持续 3 秒，降低移速和攻速，加快积寒",
+        "脆性断裂", "满八层冻结，下一击碎冰", "喷流蓄能"),
     MIXER("环形搅拌", 8, 12, 4.4, 10, 14, 3.5, 1.2, 0,
         1.87, 9, 70, 16, 0.27,
         "失控涡旋", "持续 4 秒，将对手吸向转子",
-        "充分混合", "贴身提效，四层穿甲 8 点并强化稳轴", "贴身蓄能"),
+        "充分混合", "贴身每层穿甲 2 点，最多四层", "贴身蓄能"),
     WIRE("线缆抽击", 15, 18, 12, 18, 12, 2.55, 1.25, 0,
         2.08, 9, 58, 0, 0,
         "高压输电网", "入网锁定，每半秒放电；出手3次或承伤240挣脱",
         "导电线芯", "抽击叠加导电，电网消耗印记增伤", "抽击蓄能"),
-    LASER("脉冲刻印", 26, 34, 24, 30, 36, 2.20, 1.45, 0,
+    LASER("脉冲激光", 26, 34, 24, 30, 36, 1.75, 1.1, 0,
         2.38, 10, 60, 0, 0,
-        "终极蚀刻", "蓄力 1.8 秒，最后 0.4 秒锁向贯穿",
+        "终极蚀刻", "蓄力 1.8 秒，最后 0.3 秒锁向贯穿",
         "焦点校准", "刻印引爆，远距普攻衰减、大招变宽", "刻印蓄能");
 
+    public static final int ETCH_LOCK = 6;
     public static final int OVERDRIVE = 120;
     public static final int STORM_GAP = 14;
     public final String basic, skill, skillText, passive, passiveText, source;
@@ -70,6 +71,20 @@ public enum Loadout {
         this.passive = passive;
         this.passiveText = passiveText;
         this.source = source;
+    }
+
+    public String technique() {
+        switch (this) {
+            case HAMMER: return "液压冲锋";
+            case LASER: return "横移校准";
+            case CUTTER: return "滑步切割";
+            case ARC: return "电磁护盾";
+            case MIXER: return "强制稳轴";
+            case CRYO: return "低温退喷";
+            case WIRE: return "锚点回卷";
+            case CENTRIFUGE: return "提前收盘";
+            default: throw new AssertionError(this);
+        }
     }
 
     public String defense() {

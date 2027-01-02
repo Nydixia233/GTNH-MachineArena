@@ -79,6 +79,7 @@ final class RouteForecast {
 
     private double evaluate(double hx, double hz, int turn) {
         double pace = speed * (self.chill > 0 ? Pilot.CHILLED : 1);
+        if (body.kind == CUTTER && self.kit.boost > 0) pace *= 1.35;
         me.reset(body, hx * pace, hz * pace);
         them.reset(enemy.motion, seen.vx, seen.vz);
         // Observed velocity already includes recoil. Never add the rival's hidden impulse.

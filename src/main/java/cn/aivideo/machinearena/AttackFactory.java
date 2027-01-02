@@ -73,6 +73,10 @@ final class AttackFactory {
         return add(shape, tick, part, duration, radius, 0, body.x, body.z, x * scale, z * scale);
     }
 
+    void trail(int tick) {
+        add(ICE, tick, Projectile.RETURN, 34, 1.7, 0, body.x, body.z, body.x, body.z);
+    }
+
     Projectile field(AttackShape shape, int tick, int duration, double radius, double x, double z) {
         int angle = 0;
         if (shape == GRID) {
@@ -111,7 +115,17 @@ final class AttackFactory {
         // Against a visible charging barrel, turn this ordinary disc before it enters the furnace.
         // It still has to intersect the actual round on the way back.
         Observation seen = body.pilot.rival;
-        if (part == 0 && target.kind == Machine.ARC && seen.casting == Duel.NORMAL
+        if (part == 0 && body.cruise != null && owner.kit.technique.ready(tick)
+                && owner.bound == 0 && duration >= 5) {
+            // Call back just beyond the near face when there is room for a return lane.
+            int turn = Math.max(3, (int) Math.ceil((distance + 0.5) / 1.47));
+            if (turn < duration) {
+                duration = turn;
+                range = turn * 1.47;
+                owner.kit.technique.spend(tick, 68);
+                owner.signal(CombatEvent.Type.RECALL, tick, 0);
+            }
+        } else if (part == 0 && body.cruise == null && target.kind == Machine.ARC && seen.casting == Duel.NORMAL
                 && seen.basicAge >= body.kind.tactic.reaction && seen.windup > 0) {
             double open = distance - target.kind.depth * 0.5;
             // The first tick of the visible remainder elapses before this launch.

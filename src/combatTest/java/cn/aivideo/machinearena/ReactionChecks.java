@@ -38,6 +38,7 @@ final class ReactionChecks {
         Duel duel = new Duel(reverse ? LASER : HAMMER, reverse ? HAMMER : LASER, 467, Rules.REWORK);
         Duel.Fighter laser = reverse ? duel.left : duel.right;
         Duel.Fighter hammer = reverse ? duel.right : duel.left;
+        laser.kit.start();
         laser.motion.path.touch = 0;
         laser.kit.stacks = 3;
         hammer.recover(20);
@@ -131,11 +132,13 @@ final class ReactionChecks {
         mixer.kit.stacks = 4;
         cold.motion.pilot.observe(mixer, 40);
         mixer.kit.lockShaft(40);
-        check(cold.motion.pilot.rival.lockUntil == 0 && mixer.kit.stacks == 0, "Read the new order");
+        check(cold.motion.pilot.rival.lockUntil == 0 && mixer.kit.stacks == 4, "Read the new order");
         if (spend) cold.kit.armor(40);
         new AttackFactory(cold, duel.radius).field(ICE, 39, 60, 8, mixer.motion.x, mixer.motion.z);
         int damage = cold.kit.resolve(40, mixer);
         check(cold.kit.stacks == (spend ? 5 : 1), "Spent a new layer twice");
+        check(mixer.events[mixer.events.length - 1].type == Type.LOCK, "Freeze spent the shatter guard");
+        cold.kit.resolve(50, mixer);
         check((mixer.events[mixer.events.length - 1].type == Type.ABSORB) == !spend, "Wrong fracture");
         check(damage > 0 && mixer.kit.locked(55) && !mixer.kit.locked(56), "Lock duration");
     }
@@ -148,7 +151,7 @@ final class ReactionChecks {
         Duel.Fighter mixer = reverse ? d.left : d.right;
         d.tick = 99;
         locate(mixer.motion, 0);
-        locate(cold.motion, 14.7);
+        locate(cold.motion, 8.5);
         cold.recover(20);
         mixer.recover(20);
         cold.motion.evadeIn = mixer.motion.evadeIn = 0;
@@ -159,9 +162,10 @@ final class ReactionChecks {
         AttackFactory tools = new AttackFactory(mixer, d.radius);
         tools.field(VORTEX, 91, 80, tools.reach(cold.motion, 7.6), 0, 0);
         d.step();
-        check(mixer.kit.locked(100) && cold.kit.stacks == 5, "Simultaneous actions depended on seat");
-        check(cold.motion.kickX == 0 && cold.motion.kickZ == 0, "Stopped vortex moved target");
-        check(cold.events.length == 1 && cold.events[0].type == Type.ARMOR, "Paused pull broke ice");
+        check(mixer.kit.locked(100) && mixer.kit.stacks == 4, "Stabilizer spent the mixed charge");
+        check(cold.kit.stacks == 1 && cold.events[0].type == Type.VENT, "Retreat lost the cold burst");
+        check(cold.motion.kickX != 0, "Shaft lock disabled the vortex");
+        check(cold.shots.stream().anyMatch(p -> p.shape == ICE && p.part == Projectile.RETURN), "No ice trail");
     }
 
     private static void sever(boolean reverse, boolean reel) {
@@ -287,45 +291,50 @@ final class ReactionChecks {
 
     private static void capacitor() {
         Duel d = preview27(ARC, HAMMER, 475);
-        boolean resisted = false;
-        while (d.endedAt < 0 && !resisted) {
-            int previousHp = d.left.hp;
-            d.step();
-            for (CombatEvent e : d.left.events) {
-                if (e.type != Type.RESIST || e.tick != d.tick) continue;
-                check(d.left.hp < previousHp && d.left.casting == Duel.SPECIAL && d.left.released == 0,
-                    "Resistance must retain damage and the unspent first strike");
-                resisted = true;
-            }
-        }
-        check(resisted, "Missing capacitor resistance");
-        while (d.left.released == 0 && d.endedAt < 0 && d.tick < 930) d.step();
-        check(d.left.released > 0, "Protected cast did not release");
+        // A stored reaction and a visible hammer wind-up must protect one release.
+        Duel.Fighter furnace = d.left, hammer = d.right;
+        furnace.hp -= 400;
+        furnace.damage = 400;
+        furnace.kit.receive(10, hammer, 0, 400);
+        hammer.beginAttack(11, true);
+        furnace.motion.pilot.observe(hammer, 12);
+        furnace.beginAttack(12, true);
+        furnace.kit.fire(12, hammer);
+        new AttackFactory(hammer, d.radius).site(SLAM, furnace.motion, 12, 1, 8, 5.2, 0);
+        int hit = hammer.kit.resolve(20, furnace);
+        furnace.hp -= hit;
+        furnace.damage = hit;
+        furnace.kit.receive(20, hammer, 400, 400 + hit);
+        check(hit > 0 && furnace.casting == Duel.SPECIAL && furnace.released == 0
+            && furnace.events[furnace.events.length - 1].type == Type.RESIST, "Missing capacitor resistance");
+        furnace.windup = 0;
+        furnace.kit.fire(34, hammer);
+        check(furnace.released == 1, "Protected cast did not release");
     }
 
     private static void escape() {
-        Duel ice = preview27(CRYO, MIXER, 79);
-        // The selected cast now spends its four layers at 1827, one step after the first pulse.
-        while (ice.tick < 1826 && ice.endedAt < 0) ice.step();
+        Duel ice = preview27(CRYO, MIXER, 0);
+        // The selected cast now spends its four layers at 1574.
+        while (ice.tick < 1573 && ice.endedAt < 0) ice.step();
         int frost = ice.left.kit.stacks;
-        ice.step();
+        while (ice.tick < 1574) ice.step();
         check(frost - ice.left.kit.stacks == 4 && ice.left.casting == Duel.NONE, "Slide did not spend frost");
         check(ice.left.recoveryLeft() >= ice.left.motion.dodge + CRYO.kit.interval - 1, "Free spray on slide");
-        while (ice.tick < 1833 && ice.endedAt < 0) ice.step();
+        while (ice.tick < 1577 && ice.endedAt < 0) ice.step();
         double residualX = ice.left.motion.kickX * MotionState.DRAG;
         double residualZ = ice.left.motion.kickZ * MotionState.DRAG;
         int health = ice.left.hp;
-        ice.step();
+        while (ice.tick < 1578) ice.step();
         int remaining = ice.left.motion.dodge;
-        check(remaining >= VORTEX.period && ice.left.lastHit == 1834, "Ice spent without taking the pull");
+        check(remaining >= VORTEX.period && ice.left.lastHit == 1578, "Ice spent without taking the pull");
         check(ice.left.hp < health && ice.left.motion.kickX == residualX
             && ice.left.motion.kickZ == residualZ, "Slide must take damage and absorb only the new pull");
         Projectile field = null;
         for (Projectile p : ice.right.shots) {
-            if (p.shape == VORTEX && p.contactTick == 1834) field = p;
+            if (p.shape == VORTEX && p.contactTick == 1578) field = p;
         }
         check(field != null, "No live vortex for exit check");
-        while (ice.tick < 1842 && ice.endedAt < 0) ice.step();
+        while (ice.tick < 1586 && ice.endedAt < 0) ice.step();
         check(field.fired + field.duration >= ice.tick && !field.hit
             && distance(ice.left.motion, ice.right.motion.x, ice.right.motion.z) > field.radius,
             "Slide still exposed to next pulse");
@@ -334,19 +343,19 @@ final class ReactionChecks {
         Duel captured = preview27(WIRE, CENTRIFUGE, 160);
         while (captured.tick < 405) captured.step();
         check(captured.right.net != null, "Missed the first grid contact");
-        check(captured.right.net.caughtAt == 405, "Capture tick moved");
+        check(captured.right.net.caughtAt == 389, "Capture tick moved");
         Duel wire = new Duel(WIRE, CENTRIFUGE, 5, Rules.REWORK);
-        while (wire.tick < 388 && wire.endedAt < 0) wire.step();
+        while (wire.tick < 884 && wire.endedAt < 0) wire.step();
         int hp = wire.left.hp;
-        check(wire.left.kit.maneuver.active(388), "Reel never started");
-        // The live pilot reels before the return leg at 399. Another shot lands at 434.
-        while (wire.tick < 399 && wire.endedAt < 0) wire.step();
+        check(wire.left.kit.maneuver.active(884), "Reel never started");
+        // The live pilot reels before the return leg at 896. Another shot lands at 941.
+        while (wire.tick < 896 && wire.endedAt < 0) wire.step();
         Projectile returning = null;
         for (Projectile p : wire.right.shots) {
-            if (p.shape == DISC_BACK && p.fired == 399) returning = p;
+            if (p.shape == DISC_BACK && p.fired == 896) returning = p;
         }
-        check(returning != null && returning.duration == 9, "No return through the reel window");
-        while (wire.tick < 433 && wire.endedAt < 0) wire.step();
+        check(returning != null && returning.duration == 11, "No return through the reel window");
+        while (wire.tick < 940 && wire.endedAt < 0) wire.step();
         check(wire.left.hp == hp && !returning.hit, "Disc still struck through a predicted exit");
         wire.step();
         check(wire.left.hp < hp, "Reel should not grant immunity to the next disc");
@@ -360,7 +369,7 @@ final class ReactionChecks {
             compareStart(CUTTER, ARC, 15, reverse);
         }
 
-        // Here the first strike of the storm and the boosted third blade are both in flight.
+        // Replay the same warning with and without a committed boosted blade.
         Duel actual = lunge();
         Duel control = lunge();
         for (Projectile p : control.left.shots) {
@@ -375,8 +384,8 @@ final class ReactionChecks {
     }
 
     private static Duel lunge() {
-        Duel d = new Duel(CUTTER, ARC, 22, Rules.REWORK, TrialCourse.Mode.EXCHANGE);
-        while (d.tick < 962 && d.endedAt < 0) d.step();
+        Duel d = new Duel(CUTTER, ARC, 83, Rules.REWORK, TrialCourse.Mode.EXCHANGE);
+        while (d.tick < 286 && d.endedAt < 0) d.step();
         check(d.left.kit.stacks == 2 && d.left.motion.course.committedBlade(d.left), "Missing a loaded third blade");
         return d;
     }

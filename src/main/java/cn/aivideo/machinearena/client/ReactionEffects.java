@@ -55,6 +55,7 @@ final class ReactionEffects {
                     flash(q, 0.92, color, fade);
                 }
                 break;
+            case CALIBRATE: case GLIDE: case RUSH: case VENT:
             case SIDECUT:
                 double theta = Math.atan2(at.zCoord, at.xCoord);
                 for (int i = -1; i <= 1; i += 2) {
@@ -65,7 +66,7 @@ final class ReactionEffects {
                     band(floor, radius + 0.41, 0.26, theta + i * 0.76 - 0.57, 1.14, color, fade);
                 }
                 break;
-            case CAPACITOR: case RETURN_FIRE: case INSULATE: case RESIST:
+            case SHIELD: case CAPACITOR: case RETURN_FIRE: case INSULATE: case RESIST:
                 for (int i = 0; i < 3; i++) {
                     Vec3 tip = local(actor, i - 3, 10.36, i == 1 ? 2 : 4);
                     double t = smooth(age / 10);
@@ -114,6 +115,17 @@ final class ReactionEffects {
             case FRAY:
                 sparks(at.addVector(0, 1.7, 0), color, 12, 2.4, smooth(age / 9));
                 ring(at, 1.3, 0.12, color, fade);
+                break;
+            case BRITTLE:
+                ring(at, 3.2, 0.25, color, fade);
+                for (int i = 0; i < 10; i++) {
+                    Vec3 foot = polar(at, i * TAU / 10, 2.8, 0);
+                    shard(foot, foot.addVector(0, 2 + random(i) * 2, 0), 0.38, fade);
+                }
+                break;
+            case FRACTURE: case DISCHARGE:
+                flash(at.addVector(0, 2, 0), 3.6 * fade, color, fade);
+                sparks(at.addVector(0, 1.8, 0), color, 24, 5, smooth(age / 12));
                 break;
             case ESCAPE:
                 sparks(at.addVector(0, 1.8, 0), color, 24, 5, smooth(age / 12));

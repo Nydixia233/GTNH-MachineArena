@@ -57,12 +57,12 @@ final class ReworkChecks {
         at(d.left.motion, -11, 0);
         Movement other = at(d.right.motion, 11, 0);
         d.left.casting = Duel.SPECIAL;
-        d.left.windup = 8;
+        d.left.windup = Loadout.ETCH_LOCK;
         d.left.kit.fire(50, d.right);
         Projectile beam = d.left.shots.get(0);
         check(beam.shape == ETCH && Math.abs(beam.radius - 2.59) < 0.001, "Missing long-range spread");
         at(other, 0, 8);
-        check(d.left.kit.resolve(58, d.right) == 0 && !beam.hit, "Spread followed the target");
+        check(d.left.kit.resolve(50 + Loadout.ETCH_LOCK, d.right) == 0 && !beam.hit, "Spread followed the target");
     }
 
     private static void defense() {
@@ -72,14 +72,14 @@ final class ReworkChecks {
         at(d.left.motion, -11, 0);
         body.evadeIn = 0;
         AttackFactory factory = new AttackFactory(d.left, d.radius);
-        factory.site(SLAM, body, 0, 1, 10, 5.2, 0);
+        factory.site(SLAM, body, 30, 1, 10, 5.2, 0);
         furnace.bound = 1;
-        body.steer(furnace, d.left, 5, 5);
+        body.steer(furnace, d.left, 5, 35);
         check(body.guard == 0 && body.dodge == 0, "Defended while bound");
         furnace.bound = 0;
-        body.steer(furnace, d.left, 5, 6);
-        check(body.guard == ARC.kit.guardTicks && body.evadeIn > body.guard && body.dodge == 0, "Missing shield");
-        int damage = d.left.kit.resolve(10, furnace);
+        body.steer(furnace, d.left, 5, 36);
+        check(body.guard == ARC.kit.guardTicks && furnace.kit.technique.remaining(36) > body.guard && body.dodge == 0, "Missing shield");
+        int damage = d.left.kit.resolve(40, furnace);
         int stopped = furnace.stats.absorbed;
         check(stopped > 0 && stopped + damage == Math.round(ARC.health * 0.12), "Shield amount");
         check(d.left.stats.skillDamage == damage && BattleStats.decode(furnace.stats.encode()).absorbed == stopped,
@@ -88,8 +88,8 @@ final class ReworkChecks {
         FighterFrame frame = new FighterFrame();
         frame.capture(d, furnace, 0, 0);
         check(frame.values[MachineEntity.BREACH] == body.guard << 16, "Guard overlaps boost");
-        for (int t = 11; t < 11 + ARC.kit.guardTicks; t++) body.steer(furnace, d.left, 5, t);
-        check(body.guard == 0 && body.evadeIn > 0, "Guard did not expire");
+        for (int t = 37; t < 37 + ARC.kit.guardTicks; t++) body.steer(furnace, d.left, 5, t);
+        check(body.guard == 0 && furnace.kit.technique.remaining(57) > 0 && furnace.kit.stacks == Math.min(120, stopped), "Guard did not expire");
     }
 
     private static void chilledRecovery() {
@@ -166,23 +166,25 @@ final class ReworkChecks {
     private static void overdrive() {
         Duel d = new Duel(CUTTER, CENTRIFUGE, 1491, Rules.REWORK);
         int active = 0;
-        boolean echo = false, finish = false;
+        boolean used = false;
         int prior = 0;
-        while (d.endedAt < 0 && !finish) {
+        while (d.endedAt < 0) {
             int before = d.tick;
             d.step();
             if (d.tick == before) continue;
             if (d.left.kit.boost == Loadout.OVERDRIVE) {
                 check(d.left.stats.skillDamage == prior && d.left.lastSpecial != d.tick, "Activation inflicted damage");
             }
-            if (d.left.kit.boost > 0) active++;
+            if (d.left.kit.boost > 0) {
+                active++;
+                used = true;
+            } else if (used) break;
             for (Projectile s : d.left.shots) {
-                if (s.shape == ECHO && s.hit) echo = true;
-                if (s.shape == CROSS) finish = true;
+                check(s.shape != ECHO && s.shape != CROSS, "Overdrive must only enhance basic strikes");
             }
             prior = d.left.stats.skillDamage;
         }
-        check(active == 120 && echo && finish, "Missing six-second enhanced cycle");
+        check(active == 120 && d.left.stats.skillDamage == 0, "Missing six-second enhanced cycle");
         check(CUTTER.kit.interval(120, 0) == 10 && CUTTER.kit.interval(0, 0) == 17, "Boost speed");
     }
 
@@ -241,12 +243,13 @@ final class ReworkChecks {
             earliest = Math.min(earliest, first);
             latest = Math.max(latest, first);
             BattleStats report = d.left.stats;
-            check(first > 0 && report.skillDamage > 0 && report.skillDamage <= HAMMER.health - d.right.hp,
+            check(first > 0 && (kind == CUTTER ? report.skillDamage == 0 : report.skillDamage > 0)
+                && report.skillDamage <= HAMMER.health - d.right.hp,
                 "Invalid special damage " + kind);
             check(BattleStats.decode(report.encode()).skillDamage == report.skillDamage, "Invalid damage in report");
         }
         check(latest - earliest >= 160, "First casts synchronized");
-        check(seen.equals(EnumSet.complementOf(EnumSet.of(LEGACY))), "Missing attack shape " + seen);
+        check(seen.equals(EnumSet.complementOf(EnumSet.of(LEGACY, ECHO, CROSS))), "Missing attack shape " + seen);
     }
 
     private static void check(boolean ok, String message) {

@@ -70,10 +70,10 @@ final class CruiseChecks {
 
     private static void hammerPin() {
         Duel d = new Duel(LASER, HAMMER, 467, Rules.REWORK);
-        while (d.tick < 189) d.step();
+        while (d.tick < 194) d.step();
         check(d.left.stun == 30, "Clean slam did not open a follow-up");
         int hits = d.right.stats.basicHits;
-        while (d.tick < 215) {
+        while (d.tick < 220) {
             d.step();
             check(d.left.stun > 0, "A release or near miss ended the stun");
         }
