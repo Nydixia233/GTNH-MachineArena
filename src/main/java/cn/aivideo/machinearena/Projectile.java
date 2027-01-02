@@ -28,6 +28,25 @@ public final class Projectile {
     public int variant, contactTick = -1;
     public int finished = -1;
     public boolean intercepted;
+    boolean spentCut;
+    // One byte per lead: zero means intact, 1..255 locates the contact.
+    private int frayedEdges;
+
+    void markCable(int edge, double fraction) {
+        int shift = 8 * edge;
+        int location = 1 + (int) Math.round(254 * fraction);
+        frayedEdges = (frayedEdges & ~(255 << shift)) | (location << shift);
+    }
+
+    public boolean frayed(int edge) {
+        return ((frayedEdges >>> (8 * edge)) & 255) != 0;
+    }
+
+    public double cableContact(int edge) {
+        int value = (frayedEdges >>> (8 * edge)) & 255;
+        return value == 0 ? 0.5 : (value - 1) / 254.0;
+    }
+
     public int cutEdge = -1, anchor = -1, cutAt = -1;
     public double travel;
     public boolean hit;
@@ -193,9 +212,10 @@ public final class Projectile {
             if (s.shape != AttackShape.LEGACY) {
                 out.append(',').append(s.shape.ordinal()).append(',').append((float) s.radius)
                     .append(',').append(s.variant).append(',').append(s.contactTick);
-                if (s.intercepted || s.cutEdge >= 0) {
+                if (s.intercepted || s.cutEdge >= 0 || s.frayedEdges != 0) {
                     out.append(',').append(s.intercepted ? 1 : 0).append(',').append(s.cutEdge)
                         .append(',').append(s.anchor).append(',').append(s.cutAt);
+                    if (s.frayedEdges != 0) out.append(',').append(s.frayedEdges);
                 }
             }
             out.append(';');
@@ -227,6 +247,7 @@ public final class Projectile {
                 shot.cutEdge = Integer.parseInt(v[17]);
                 shot.anchor = Integer.parseInt(v[18]);
                 shot.cutAt = Integer.parseInt(v[19]);
+                if (v.length >= 21) shot.frayedEdges = Integer.parseInt(v[20]);
             }
             result.add(shot);
         }

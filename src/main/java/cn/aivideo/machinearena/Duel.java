@@ -159,6 +159,8 @@ public final class Duel {
         if (rules == Rules.REWORK) {
             ReturnGuard.resolve(left, right, tick);
             ReturnGuard.resolve(right, left, tick);
+            CableCut.resolve(left, right, tick);
+            CableCut.resolve(right, left, tick);
         }
 
         // Both volleys are in flight before either side can be stunned or destroyed.

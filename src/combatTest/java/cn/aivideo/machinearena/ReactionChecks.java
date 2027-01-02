@@ -13,6 +13,8 @@ final class ReactionChecks {
     static void run() {
         for (boolean reverse : new boolean[] { false, true }) {
             prism(reverse);
+            sever(reverse, true);
+            sever(reverse, false);
             intercept(reverse, BOLT, 0, true);
             intercept(reverse, BOLT, Projectile.RETURN, false);
             intercept(reverse, DISC_OUT, 0, true);
@@ -158,6 +160,43 @@ final class ReactionChecks {
         check(mixer.kit.locked(100) && cold.kit.stacks == 5, "Simultaneous actions depended on seat");
         check(cold.motion.kickX == 0 && cold.motion.kickZ == 0, "Stopped vortex moved target");
         check(cold.events.length == 1 && cold.events[0].type == Type.ARMOR, "Paused pull broke ice");
+    }
+
+    private static void sever(boolean reverse, boolean reel) {
+        Duel d = new Duel(reverse ? CENTRIFUGE : WIRE, reverse ? WIRE : CENTRIFUGE, 156, Rules.REWORK);
+        Duel.Fighter wire = reverse ? d.right : d.left;
+        Duel.Fighter discs = reverse ? d.left : d.right;
+        double sign = reverse ? -1 : 1;
+        locate(wire.motion, 15 * sign);
+        Projectile grid = new AttackFactory(wire, d.radius).field(GRID, 0, 160, 8.5, 0, 0);
+        grid.variant = reverse ? 8192 : 0;
+        Projectile outgoing = shot(DISC_OUT, 0, -6 * sign, 0, 4 * sign, 0);
+        discs.shots.add(outgoing);
+        CableCut.resolve(discs, wire, 1);
+        check(grid.frayed(1) && grid.cutEdge < 0 && outgoing.spentCut, "First pass must fray one lead");
+        Projectile copy = Projectile.decode(Projectile.encode(wire.shots)).get(0);
+        check(copy.frayed(1) && copy.cableContact(1) == 0.5, "Lost cable wear on late join");
+        discs.shots.add(shot(DISC_BACK, 0, -10 * sign, 0, 4 * sign, 0));
+        discs.shots.add(shot(DISC_OUT, 1, -10 * sign, 0, 4 * sign, 0));
+        Projectile intercepted = shot(DISC_OUT, 0, -10 * sign, 0, 4 * sign, 0);
+        intercepted.intercepted = true;
+        discs.shots.add(intercepted);
+        CableCut.resolve(discs, wire, 2);
+        check(grid.cutEdge < 0, "Ineligible blade severed the lead");
+        if (reel) {
+            wire.kit.maneuver.cut(grid, 0, 1);
+            wire.kit.maneuver.commitCut(wire, 3);
+        }
+        discs.shots.add(shot(DISC_OUT, 0, -14 * sign, 1, 4 * sign, 0));
+        CableCut.resolve(discs, wire, 3);
+        copy = Projectile.decode(Projectile.encode(wire.shots)).get(0);
+        check(copy.cutAt == 3 && copy.cutEdge == (reel ? 0 : 1), "Cut order changed");
+        check(copy.anchor == (reel ? 1 : -1), "Enemy cut created a reel");
+        check(discs.events.length == (reel ? 1 : 2), "Missing or duplicate cut signal");
+        locate(discs.motion, -4.25 * sign);
+        check(touchesGrid(copy, discs.motion) == reel, "Wrong lead remained live");
+        locate(discs.motion, 8.5 * sign);
+        check(touchesGrid(copy, discs.motion), "Remaining leads stopped conducting");
     }
 
     private static void grid() {

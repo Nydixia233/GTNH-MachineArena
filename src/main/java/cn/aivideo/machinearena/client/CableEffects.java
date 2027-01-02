@@ -57,11 +57,13 @@ final class CableEffects {
         for (Vec3 foot : posts) post(foot, fade, pulse);
         // A severed edge has no floor strip or current. The two loose ends retract to their posts.
         if (shot.cutEdge >= 0) {
-            double loose = 0.48 * (1 - smooth((time - shot.cutAt) / 7));
+            double retract = smooth((time - shot.cutAt) / 9);
+            double split = shot.anchor < 0 ? shot.cableContact(shot.cutEdge) : 0.5;
             Vec3 a = posts[shot.cutEdge], b = posts[(shot.cutEdge + 1) % 3];
             for (int i = 0; i < 2; i++) {
                 Vec3 foot = i == 0 ? a : b;
-                Vec3 tip = along(foot, i == 0 ? b : a, 0.07 + loose);
+                double reach = i == 0 ? split : 1 - split;
+                Vec3 tip = along(foot, i == 0 ? b : a, mix(reach, Math.min(0.07, reach), retract));
                 stroke(foot.addVector(0, 2.1, 0), tip, 0.10, 0.048, 0x745D50, fade);
             }
         }
@@ -90,6 +92,14 @@ final class CableEffects {
         for (int i = 0; i < 3; i++) {
             Vec3 a = posts[i], b = posts[(i + 1) % 3];
             if (i == shot.cutEdge) continue;
+            if (shot.frayed(i)) {
+                Vec3 mark = along(a, b, shot.cableContact(i)).addVector(0, 1.6, 0);
+                glow(mark, 2.3, 0x71FCFF, fade);
+                for (int j = 0; j < 8; j++) {
+                    stroke(cable(a, b, j / 8.0, 0, fade), cable(a, b, (j + 0.76) / 8.0, 0, fade),
+                        0.21, 0.21, 0x87F7FF, fade);
+                }
+            }
             Vec3 normal = screenNormal(a, b);
             for (int row = 0; row < 2; row++) {
                 Vec3 last = cable(a, b, 0, row, fade);

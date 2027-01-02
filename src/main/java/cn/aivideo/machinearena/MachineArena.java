@@ -9,7 +9,7 @@ import cpw.mods.fml.common.event.FMLServerStartingEvent;
 import cpw.mods.fml.common.event.FMLServerStoppingEvent;
 import cpw.mods.fml.common.registry.EntityRegistry;
 
-@Mod(modid = "machinearena", name = "GTNH 机器斗蛐蛐", version = "2.2.0-preview.30", acceptedMinecraftVersions = "[1.7.10]",
+@Mod(modid = "machinearena", name = "GTNH 机器斗蛐蛐", version = "2.2.0-preview.31", acceptedMinecraftVersions = "[1.7.10]",
      dependencies = "required-after:gregtech;required-after:structurelib;after:blockrenderer6343")
 public final class MachineArena {
     @SidedProxy(clientSide = "cn.aivideo.machinearena.client.ArenaClient",

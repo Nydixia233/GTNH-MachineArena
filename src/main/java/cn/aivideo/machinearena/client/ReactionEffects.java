@@ -14,13 +14,24 @@ final class ReactionEffects {
     static void draw(MachineEntity actor, Vec3 floor, double radius, double yaw, float partial) {
         CombatEvent event = actor.latestEvent(CombatEvent.KEEP);
         if (event == null) return;
+        for (CombatEvent previous : actor.events()) {
+            if (previous != event && (previous.type == CombatEvent.Type.FRAY
+                    || previous.type == CombatEvent.Type.SEVER)) {
+                drawEvent(actor, floor, radius, yaw, partial, previous);
+            }
+        }
+        drawEvent(actor, floor, radius, yaw, partial, event);
+    }
+
+    private static void drawEvent(MachineEntity actor, Vec3 floor, double radius, double yaw, float partial,
+                                  CombatEvent event) {
         double age = actor.value(MachineEntity.TIME) - event.tick + actor.combatPartial(partial);
         double fade = 1 - smooth((age - 6) / 9);
         if (age < 0 || fade <= 0) return;
         int color = event.type.color;
         Vec3 at = point(actor.worldX(event.x, event.z) - actor.renderX(partial), floor.yCoord,
             actor.worldZ(event.x, event.z) - actor.renderZ(partial));
-        if (actor.dodge() > 0 && actor.hasEvent(CombatEvent.Type.ARMOR, 10)) {
+        if (event == actor.latestEvent(CombatEvent.KEEP) && actor.dodge() > 0 && actor.hasEvent(CombatEvent.Type.ARMOR, 10)) {
             // The two ice tracks point along actual travel, including a slide against the rail.
             double heading = Math.atan2(actor.lastTickPosZ - actor.posZ, actor.lastTickPosX - actor.posX);
             for (int sign = -1; sign <= 1; sign += 2) {
@@ -100,6 +111,11 @@ final class ReactionEffects {
             case RECALL:
                 ring(local(actor, 0, 4.14, -0.5), 1.2, 0.17, color, fade);
                 break;
+            case FRAY:
+                sparks(at.addVector(0, 1.7, 0), color, 12, 2.4, smooth(age / 9));
+                ring(at, 1.3, 0.12, color, fade);
+                break;
+            case SEVER:
             case INTERCEPT:
                 Vec3 hit = at.addVector(0, 2.47, 0);
                 double t = smooth(age / 12);

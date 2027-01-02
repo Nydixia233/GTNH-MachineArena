@@ -286,6 +286,9 @@ final class Avoidance {
             int before = (best + 2) % 3, after = (best + 1) % 3;
             int cutEdge = square(postX(grid, before) - body.x, postZ(grid, before) - body.z)
                 < square(postX(grid, after) - body.x, postZ(grid, after) - body.z) ? before : best;
+            // Salvage a damaged lead when it can reach the same safe post.
+            int otherEdge = cutEdge == before ? best : before;
+            if (!grid.frayed(cutEdge) && grid.frayed(otherEdge)) cutEdge = otherEdge;
             self.kit.maneuver.cut(grid, cutEdge, best);
         }
         self.kit.maneuver.start(self, tick, lead, bestX / Maneuver.TRAVEL, bestZ / Maneuver.TRAVEL);
