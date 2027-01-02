@@ -1,0 +1,67 @@
+{
+  "version": "2.2.0-preview.30",
+  "commit": "d5781a01eb465c66e1500ae4dfc9de7b771044a4",
+  "jar": "GTNH-MachineArena-2.2.0-preview.30.jar",
+  "sha256": "f539971382b882ced34e353c481848bbf442282e981730554da30ee6ef8b9b7e",
+  "environment": "GTNH 2.9.3",
+  "rules": "REWORK",
+  "camera": "FOLLOW",
+  "review": 126,
+  "cases": [
+    {
+      "batch": "Pin30",
+      "case": "Pin30NORMAL",
+      "seed": 467,
+      "gold": "laser",
+      "blue": "hammer",
+      "mode": "normal",
+      "frames": 5135,
+      "video": "467-激光机对锻造锤.mp4",
+      "plan_sha256": "0bb039a6d3a1612d9ef8fb289d074f6361f17bf590f6d275918eb4fe033ca911",
+      "export_sha256": "fa74f1085c596218621839116bbdccdde393358fa357f3daf0b1fb0fa946d8da",
+      "trial": null,
+      "command": "/dq rework laser hammer 467",
+      "server_frames": 1713,
+      "recorded_poses": 5126,
+      "contact_ticks": 2,
+      "verified_contact_ticks": 1,
+      "ko_tick": 1512,
+      "gold_hp": 0,
+      "blue_hp": 104,
+      "anchors": 10,
+      "max_residual_ms": 38.605,
+      "trimmed_tail_frames": 6,
+      "events": 106,
+      "missing_events": 1
+    }
+  ],
+  "fps": 60,
+  "excerpts": [
+    {
+      "video": "片段/467-正中追击前后对照.mp4",
+      "frames": 840,
+      "fps": 60,
+      "sha256": "2fbec775e0d14760f3a285125763842d66c8d0c731b3304b6f36e8f6ec49ca40",
+      "segments": [
+        {
+          "case": "Fix29Chase29",
+          "source_version": "2.2.0-preview.29",
+          "start_tick": 139,
+          "end_tick": 270,
+          "source_frame": 600,
+          "frames": 420,
+          "output_frame": 0
+        },
+        {
+          "case": "Pin30NORMAL",
+          "source_version": "2.2.0-preview.30",
+          "start_tick": 139,
+          "end_tick": 271,
+          "source_frame": 600,
+          "frames": 420,
+          "output_frame": 420
+        }
+      ]
+    }
+  ]
+}
